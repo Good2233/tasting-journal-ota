@@ -709,6 +709,7 @@ window.TJ = window.TJ || {};
   }
 
   function closeModal() {
+    if (window.TJ_STOP_SCANNER) window.TJ_STOP_SCANNER();
     const root = document.getElementById('modal-root');
     if (!root || !root.classList.contains('show')) return;
     clearTimeout(modalCloseTimer);
@@ -719,7 +720,7 @@ window.TJ = window.TJ || {};
       root.classList.remove('show', 'is-closing');
       root.setAttribute('aria-hidden', 'true');
       root.innerHTML = '';
-    }, 180);
+    }, 260);
   }
 
   function runModalConfirm() {
@@ -893,10 +894,33 @@ window.TJ = window.TJ || {};
     );
   }
 
+  function openBarcodeSheet() {
+    const canCam = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && ('BarcodeDetector' in window));
+    showModal(
+      '<div class="modal-sheet barcode-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<div class="color-sheet-head"><h3>条码查重 / 快速建档</h3>'
+      + '<button type="button" class="link-btn" data-act="close-barcode">关闭</button></div>'
+      + (canCam
+        ? '<div class="barcode-video-wrap" id="barcode-video-wrap">'
+          + '<video id="barcode-video" autoplay playsinline muted></video>'
+          + '<div class="barcode-scan-line"></div></div>'
+        : '<p class="hint">当前环境不支持实时摄像头识别，可直接输入包装背面的条形码数字查询。</p>')
+      + '<div class="barcode-input-row">'
+      + '<input id="barcode-manual-input" type="text" inputmode="numeric" placeholder="输入 8–13 位条形码数字">'
+      + '<button type="button" class="btn btn-primary btn-small" data-act="lookup-barcode">查询</button>'
+      + '</div>'
+      + '<div id="barcode-result-box" class="barcode-result-card is-hidden"></div>'
+      + '<p class="hint">优先查本地产品库（已录过直接跳「再记一次」）；未收录时将联网查询 Open Food Facts 公开食品库。</p>'
+      + '</div>'
+    );
+  }
+
   TJ.ui = {
     navIcon: navIcon,
     syncSegThumbs: syncSegThumbs,
     openCoverStudioSheet: openCoverStudioSheet,
+    openBarcodeSheet: openBarcodeSheet,
     animateCounters: animateCounters,
     loadingInline: loadingInline,
     burst: burst,

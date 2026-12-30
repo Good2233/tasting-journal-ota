@@ -464,7 +464,13 @@ window.TJ = window.TJ || {};
       catCount[cat] = (catCount[cat] || 0) + 1;
     });
     const topCats = Object.keys(catCount).sort(function (a, b) { return catCount[b] - catCount[a]; }).slice(0, 4);
-    const topRecs = scored.slice().sort(function (a, b) { return Number(b.score) - Number(a.score); }).slice(0, 3);
+    const seenProd = Object.create(null);
+    const topRecs = scored.slice().sort(function (a, b) { return Number(b.score) - Number(a.score); }).filter(function (r) {
+      const k = r.productId || r.id;
+      if (seenProd[k]) return false;
+      seenProd[k] = true;
+      return true;
+    }).slice(0, 3);
 
     const dark = store.isDarkResolved();
     const ink = dark ? '#f4ede4' : '#221d18';
@@ -601,8 +607,348 @@ window.TJ = window.TJ || {};
     };
   }
 
+  // 年度手账长图（900×1420）：总次数、均分、再购率、月度柱图、Top 3 与偏好标签
+  async function renderYearPoster(year) {
+    const y = String(year || TJ.today().slice(0, 4));
+    const dark = store.isDarkResolved();
+    const w = 900;
+    const h = 1420;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const all = store.records().filter(function (r) { return String(r.at || '').slice(0, 4) === y; });
+    const scored = all.filter(function (r) { return Number(r.score) > 0; });
+    const avg = scored.length
+      ? (scored.reduce(function (s, r) { return s + Number(r.score); }, 0) / scored.length).toFixed(1)
+      : '--';
+    const repCount = all.filter(function (r) { return r.repurchase === 'yes'; }).length;
+    const repPct = all.length ? Math.round((repCount / all.length) * 100) + '%' : '--';
+    const prodIds = TJ.unique(all.map(function (r) { return r.productId; }).filter(Boolean));
+    const monthCounts = new Array(12).fill(0);
+    const tagCount = Object.create(null);
+    all.forEach(function (r) {
+      const m = Number(String(r.at || '').slice(5, 7));
+      if (m >= 1 && m <= 12) monthCounts[m - 1] += 1;
+      const p = store.product(r.productId);
+      if (p && Array.isArray(p.tags)) {
+        p.tags.forEach(function (t) { tagCount[t] = (tagCount[t] || 0) + 1; });
+      }
+    });
+    const topTags = Object.keys(tagCount).sort(function (a, b) { return tagCount[b] - tagCount[a]; }).slice(0, 6);
+    const seenProd = Object.create(null);
+    const topRecs = scored.slice().sort(function (a, b) { return Number(b.score) - Number(a.score); }).filter(function (r) {
+      const k = r.productId || r.id;
+      if (seenProd[k]) return false;
+      seenProd[k] = true;
+      return true;
+    }).slice(0, 3);
+
+    const accent = dark ? '#e06a4a' : '#c64a2e';
+    const ink = dark ? '#f4ede2' : '#241d17';
+    const muted = dark ? '#a69888' : '#7a6f62';
+
+    drawBackground(ctx, w, h, dark, accent);
+    ctx.save();
+    roundRect(ctx, 48, 48, w - 96, h - 96, 36);
+    ctx.fillStyle = dark ? 'rgba(34,28,23,0.9)' : 'rgba(255,253,248,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.16)' : 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = accent;
+    ctx.font = '800 20px sans-serif';
+    ctx.fillText('ANNUAL TASTING REPORT', 96, 98);
+    ctx.fillStyle = ink;
+    ctx.font = '800 52px sans-serif';
+    ctx.fillText(y + ' 年度食饮手账', 96, 132);
+    ctx.fillStyle = muted;
+    ctx.font = '500 22px sans-serif';
+    ctx.fillText('这一年尝过的每一口，都有迹可循。', 96, 200);
+
+    // 4 格统计卡
+    const boxW = (w - 192 - 36) / 4;
+    const stats = [
+      [String(all.length), '品鉴次数'],
+      [String(prodIds.length), '尝鲜款数'],
+      [String(avg), '年度均分'],
+      [repPct, '会再购率']
+    ];
+    stats.forEach(function (pair, i) {
+      const bx = 96 + i * (boxW + 12);
+      ctx.fillStyle = dark ? 'rgba(255,238,220,0.06)' : 'rgba(244,236,225,0.75)';
+      roundRect(ctx, bx, 266, boxW, 132, 20);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accent;
+      ctx.font = '800 42px sans-serif';
+      ctx.fillText(pair[0], bx + boxW / 2, 296);
+      ctx.fillStyle = muted;
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(pair[1], bx + boxW / 2, 354);
+    });
+
+    // 12 月柱状曲线
+    ctx.textAlign = 'left';
+    ctx.fillStyle = ink;
+    ctx.font = '800 24px sans-serif';
+    ctx.fillText('月度节奏', 96, 444);
+    const maxM = Math.max.apply(null, monthCounts.concat([1]));
+    const barGap = 14;
+    const barW = (w - 192 - barGap * 11) / 12;
+    const baseLineY = 636;
+    for (let m = 0; m < 12; m += 1) {
+      const x = 96 + m * (barW + barGap);
+      const bh = Math.max(10, Math.round((monthCounts[m] / maxM) * 124));
+      ctx.fillStyle = monthCounts[m] > 0 ? accent : (dark ? 'rgba(255,238,220,0.1)' : 'rgba(132,118,98,0.16)');
+      roundRect(ctx, x, baseLineY - bh, barW, bh, 8);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = muted;
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText((m + 1) + '月', x + barW / 2, baseLineY + 14);
+    }
+
+    // 年度 Top 3
+    let cy = 716;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = ink;
+    ctx.font = '800 24px sans-serif';
+    ctx.fillText('年度高分 Top 3', 96, cy);
+    cy += 48;
+    if (!topRecs.length) {
+      ctx.fillStyle = muted;
+      ctx.font = '500 21px sans-serif';
+      ctx.fillText('这一年还没有打分记录，快去记下第一口吧。', 96, cy);
+      cy += 52;
+    } else {
+      topRecs.forEach(function (rec, idx) {
+        const p = store.product(rec.productId);
+        ctx.fillStyle = dark ? 'rgba(255,238,220,0.06)' : 'rgba(244,236,225,0.7)';
+        roundRect(ctx, 96, cy, w - 192, 92, 20);
+        ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.font = '800 26px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('0' + (idx + 1), 124, cy + 30);
+        ctx.fillStyle = ink;
+        ctx.font = '700 24px sans-serif';
+        const title = wrapCjk(ctx, store.productTitle(p), w - 410, 1)[0] || '未知产品';
+        ctx.fillText(title, 182, cy + 30);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = accent;
+        ctx.font = '800 30px sans-serif';
+        ctx.fillText(rec.score + ' 分', w - 124, cy + 28);
+        cy += 110;
+      });
+    }
+
+    // 年度偏爱标签
+    cy += 22;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = ink;
+    ctx.font = '800 24px sans-serif';
+    ctx.fillText('高频风味词', 96, cy);
+    cy += 48;
+    if (topTags.length) {
+      let tx = 96;
+      topTags.forEach(function (tag) {
+        const label = '#' + tag + ' ' + tagCount[tag];
+        ctx.font = '700 20px sans-serif';
+        const tw = ctx.measureText(label).width + 32;
+        if (tx + tw > w - 96) { tx = 96; cy += 52; }
+        ctx.fillStyle = dark ? 'rgba(224,106,74,0.2)' : 'rgba(248,227,218,0.92)';
+        roundRect(ctx, tx, cy, tw, 40, 20);
+        ctx.fill();
+        ctx.fillStyle = dark ? '#ffb89f' : '#a83c24';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, tx + tw / 2, cy + 20);
+        ctx.textBaseline = 'top';
+        tx += tw + 12;
+      });
+    }
+
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.12)' : 'rgba(132,118,98,0.2)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(96, h - 134);
+    ctx.lineTo(w - 96, h - 134);
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = muted;
+    ctx.font = '500 18px sans-serif';
+    ctx.fillText('品鉴手记 · 本地离线生成', 96, h - 98);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = accent;
+    ctx.font = '700 18px sans-serif';
+    ctx.fillText(y + ' YEARBOOK', w - 96, h - 98);
+
+    return {
+      filename: 'tasting-year-' + y + '.png',
+      dataUrl: canvas.toDataURL('image/png')
+    };
+  }
+
+  // 双款 PK 对比海报（900×1240）
+  async function renderComparePoster(idA, idB) {
+    const a = store.product(idA);
+    const b = store.product(idB);
+    if (!a || !b) return null;
+    const dark = store.isDarkResolved();
+    const w = 900;
+    const h = 1240;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const stats = store.recordStatsMap();
+    const sa = stats[a.id] || { count: 0, avg: null, repurchaseYes: 0 };
+    const sb = stats[b.id] || { count: 0, avg: null, repurchaseYes: 0 };
+    const winA = sa.avg !== null && (sb.avg === null || Number(sa.avg) > Number(sb.avg));
+    const winB = sb.avg !== null && (sa.avg === null || Number(sb.avg) > Number(sa.avg));
+    const accent = dark ? '#e06a4a' : '#c64a2e';
+    const ink = dark ? '#f4ede2' : '#241d17';
+    const muted = dark ? '#a69888' : '#7a6f62';
+
+    drawBackground(ctx, w, h, dark, accent);
+    ctx.save();
+    roundRect(ctx, 48, 48, w - 96, h - 96, 36);
+    ctx.fillStyle = dark ? 'rgba(34,28,23,0.9)' : 'rgba(255,253,248,0.92)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = accent;
+    ctx.font = '800 20px sans-serif';
+    ctx.fillText('TASTING VS DUEL', w / 2, 96);
+    ctx.fillStyle = ink;
+    ctx.font = '800 44px sans-serif';
+    ctx.fillText('横向风味对决', w / 2, 130);
+
+    const colW = (w - 192 - 36) / 2;
+    async function drawCol(prod, stat, isWin, x) {
+      const ct = TJ.colorTheme(store.productColor(prod), '#8A5A3C');
+      ctx.save();
+      roundRect(ctx, x, 214, colW, 330, 26);
+      ctx.fillStyle = ct.softBg;
+      ctx.fill();
+      ctx.strokeStyle = isWin ? accent : ct.softBorder;
+      ctx.lineWidth = isWin ? 3 : 1.5;
+      ctx.stroke();
+      ctx.restore();
+      let drawn = false;
+      if (prod.coverPhotoId) {
+        const durl = await store.photoGet(prod.coverPhotoId);
+        if (durl) {
+          const img = await loadImage(durl);
+          if (img) {
+            const fit = Math.min((colW - 44) / img.width, 190 / img.height);
+            const dw = img.width * fit;
+            const dh = img.height * fit;
+            ctx.drawImage(img, x + (colW - dw) / 2, 238 + (190 - dh) / 2, dw, dh);
+            drawn = true;
+          }
+        }
+      }
+      if (!drawn) {
+        ctx.fillStyle = ct.base;
+        roundRect(ctx, x + colW / 2 - 58, 250, 116, 148, 20);
+        ctx.fill();
+        ctx.fillStyle = ct.ink;
+        ctx.font = '800 54px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(prod.brand || prod.name || '品').slice(0, 1), x + colW / 2, 324);
+        ctx.textBaseline = 'top';
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accent;
+      ctx.font = '800 44px sans-serif';
+      ctx.fillText(stat.avg ? stat.avg + ' 分' : '未评分', x + colW / 2, 444);
+      ctx.fillStyle = isWin ? accent : muted;
+      ctx.font = '700 18px sans-serif';
+      ctx.fillText(isWin ? '★ 本场胜出' : (stat.count + ' 次记录'), x + colW / 2, 502);
+
+      ctx.fillStyle = ink;
+      ctx.font = '800 24px sans-serif';
+      wrapCjk(ctx, store.productTitle(prod), colW - 12, 2).forEach(function (ln, idx) {
+        ctx.fillText(ln, x + colW / 2, 568 + idx * 32);
+      });
+    }
+
+    await drawCol(a, sa, winA, 96);
+    await drawCol(b, sb, winB, 96 + colW + 36);
+
+    ctx.fillStyle = dark ? '#322820' : '#f2e8da';
+    ctx.beginPath();
+    ctx.arc(w / 2, 379, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.font = '800 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('VS', w / 2, 380);
+    ctx.textBaseline = 'top';
+
+    const rows = [
+      ['产地', a.origin || '—', b.origin || '—'],
+      ['包装', a.packaging || '—', b.packaging || '—'],
+      ['参考价', TJ.formatPrice(a.price, a.currency, a.priceUnit), TJ.formatPrice(b.price, b.currency, b.priceUnit)],
+      ['品鉴次数', sa.count + ' 次', sb.count + ' 次'],
+      ['再购率', sa.count ? TJ.percent(sa.repurchaseYes, sa.count) + '%' : '—', sb.count ? TJ.percent(sb.repurchaseYes, sb.count) + '%' : '—']
+    ];
+    let ry = 678;
+    rows.forEach(function (row) {
+      ctx.strokeStyle = dark ? 'rgba(255,238,220,0.08)' : 'rgba(132,118,98,0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(96, ry);
+      ctx.lineTo(w - 96, ry);
+      ctx.stroke();
+      ctx.fillStyle = muted;
+      ctx.font = '600 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(row[0], w / 2, ry + 20);
+      ctx.fillStyle = ink;
+      ctx.font = '700 22px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(wrapCjk(ctx, row[1], 240, 1)[0] || '—', 96, ry + 52);
+      ctx.textAlign = 'right';
+      ctx.fillText(wrapCjk(ctx, row[2], 240, 1)[0] || '—', w - 96, ry + 52);
+      ry += 92;
+    });
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = muted;
+    ctx.font = '500 18px sans-serif';
+    ctx.fillText('品鉴手记 · 本地离线生成', 96, h - 86);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = accent;
+    ctx.font = '700 18px sans-serif';
+    ctx.fillText(TJ.today(), w - 96, h - 86);
+
+    return {
+      filename: 'tasting-pk-' + TJ.today() + '.png',
+      dataUrl: canvas.toDataURL('image/png')
+    };
+  }
+
   TJ.poster = {
     renderRecordPoster: renderRecordPoster,
-    renderMonthlyPoster: renderMonthlyPoster
+    renderMonthlyPoster: renderMonthlyPoster,
+    renderYearPoster: renderYearPoster,
+    renderComparePoster: renderComparePoster
   };
 })(window.TJ);

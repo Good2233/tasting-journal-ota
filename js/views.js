@@ -94,6 +94,35 @@ window.TJ = window.TJ || {};
           + '<button type="button" class="link-btn" data-act="discard-draft">丢弃</button>'
           + '</div></section>'
         : '')
+      + (function () {
+        const alerts = store.pantryAlerts().slice(0, 3);
+        if (!alerts.length) return '';
+        return '<div class="section-head"><span class="section-title">赏味 / 囤货提醒</span><span class="muted">' + alerts.length + ' 项</span></div>'
+          + '<div class="pantry-strip">'
+          + alerts.map(function (entry) {
+            const p = entry.product;
+            const st = entry.status;
+            let badgeHtml = '';
+            let desc = '';
+            if (st.urgency === 'expired') {
+              badgeHtml = '<span class="pantry-badge is-expired">已过赏味</span>';
+              desc = '已开封 ' + st.daysOpen + ' 天（建议 ' + st.shelfDays + ' 天内）';
+            } else if (st.urgency === 'soon') {
+              badgeHtml = '<span class="pantry-badge is-soon">剩 ' + st.daysLeft + ' 天</span>';
+              desc = '已开封 ' + st.daysOpen + ' 天，风味黄金期快过';
+            } else {
+              badgeHtml = '<span class="pantry-badge is-low">库存 ' + st.stockCount + ' 份</span>';
+              desc = '快见底了，可以准备补货';
+            }
+            return '<div class="card pantry-row is-clickable" data-nav="#product/' + esc(p.id) + '">'
+              + '<div class="pantry-main"><b>' + badgeHtml + esc(store.productTitle(p)) + '</b><small>' + esc(desc) + '</small></div>'
+              + (st.stockCount !== null && st.stockCount > 0
+                ? '<button type="button" class="mini-pill" data-act="stock-delta" data-id="' + esc(p.id) + '" data-delta="-1">-1</button>'
+                : '<button type="button" class="mini-pill primary" data-act="record-product" data-id="' + esc(p.id) + '">记一次</button>')
+              + '</div>';
+          }).join('')
+          + '</div>';
+      })()
       + '<div class="section-head"><span class="section-title-group"><span class="section-title">最近品鉴</span>'
       + '<span class="month-badge">本月已记 ' + monthCount + ' 次</span></span>'
       + (allRecords.length ? '<a class="section-link" href="#records">全部</a>' : '') + '</div>'
@@ -305,9 +334,88 @@ window.TJ = window.TJ || {};
       + '<div><strong>' + esc(avg) + '</strong><span>平均分</span></div>'
       + '<div><strong>' + TJ.percent(repurchase, all.length) + '%</strong><span>再购率</span></div>'
       + '</div>'
-      + '<button type="button" class="btn btn-ghost full btn-small poster-entry-btn" data-act="month-poster">'
-      + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5"/><circle cx="15.5" cy="15.5" r="2"/></svg>'
-      + '<span>生成 ' + esc(curMonth) + ' 品鉴手账海报</span></button>'
+      + '<div class="poster-btn-pair">'
+      + '<button type="button" class="btn btn-ghost btn-small poster-entry-btn" data-act="month-poster">'
+      + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5"/></svg>'
+      + '<span>' + esc(curMonth.slice(5)) + '月手账海报</span></button>'
+      + '<button type="button" class="btn btn-ghost btn-small poster-entry-btn" data-act="year-poster">'
+      + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8"/></svg>'
+      + '<span>' + esc(curMonth.slice(0, 4)) + ' 年度长图</span></button>'
+      + '</div>'
+      + (function () {
+        // 味觉画像：高分偏爱标签 vs 易踩雷标签
+        const tagStats = Object.create(null);
+        const brandStats = Object.create(null);
+        all.forEach(function (rec) {
+          const sc = Number(rec.score || 0);
+          if (sc <= 0) return;
+          const p = prodMap[rec.productId];
+          if (!p) return;
+          if (p.brand) {
+            brandStats[p.brand] = brandStats[p.brand] || { name: p.brand, count: 0, repYes: 0, sum: 0 };
+            brandStats[p.brand].count += 1;
+            brandStats[p.brand].sum += sc;
+            if (rec.repurchase === 'yes') brandStats[p.brand].repYes += 1;
+          }
+          (p.tags || []).forEach(function (tag) {
+            tagStats[tag] = tagStats[tag] || { tag: tag, count: 0, sum: 0 };
+            tagStats[tag].count += 1;
+            tagStats[tag].sum += sc;
+          });
+        });
+        const tagArr = Object.keys(tagStats).map(function (k) {
+          const t = tagStats[k];
+          return { tag: t.tag, count: t.count, avg: t.sum / t.count };
+        });
+        const loveTags = tagArr.filter(function (t) { return t.avg >= 8; }).sort(function (a, b) { return b.avg - a.avg || b.count - a.count; }).slice(0, 5);
+        const avoidTags = tagArr.filter(function (t) { return t.avg <= 5.5; }).sort(function (a, b) { return a.avg - b.avg; }).slice(0, 5);
+        const valueList = allProducts.map(function (p) {
+          const price = Number(p.price);
+          if (!Number.isFinite(price) || price <= 0 || (p.currency && p.currency !== 'CNY')) return null;
+          const recs = all.filter(function (r) { return r.productId === p.id && Number(r.score) > 0; });
+          if (!recs.length) return null;
+          const avgS = recs.reduce(function (s, r) { return s + Number(r.score); }, 0) / recs.length;
+          return { product: p, avg: avgS, price: price, ratio: (avgS / price) * 10 };
+        }).filter(Boolean).sort(function (a, b) { return b.ratio - a.ratio; }).slice(0, 5);
+        const topBrands = Object.keys(brandStats).map(function (k) {
+          const b = brandStats[k];
+          return { name: b.name, count: b.count, repPct: Math.round((b.repYes / b.count) * 100), avg: (b.sum / b.count).toFixed(1) };
+        }).sort(function (a, b) { return b.repPct - a.repPct || b.count - a.count; }).slice(0, 4);
+
+        let html = '';
+        if (loveTags.length || avoidTags.length) {
+          html += '<div class="section-head"><span class="section-title">味觉画像</span><span class="muted">基于评分自动归纳</span></div>'
+            + '<div class="profile-grid">'
+            + '<div class="profile-box"><h4>偏爱风味（≥8 分）</h4><div class="profile-chip-list">'
+            + (loveTags.length ? loveTags.map(function (t) { return '<span class="profile-pill is-love">' + esc(t.tag) + ' ' + t.avg.toFixed(1) + '</span>'; }).join('') : '<span class="muted">待更多高分记录</span>')
+            + '</div></div>'
+            + '<div class="profile-box"><h4>易踩雷（≤5.5 分）</h4><div class="profile-chip-list">'
+            + (avoidTags.length ? avoidTags.map(function (t) { return '<span class="profile-pill is-avoid">' + esc(t.tag) + ' ' + t.avg.toFixed(1) + '</span>'; }).join('') : '<span class="muted">暂未踩雷</span>')
+            + '</div></div></div>';
+        }
+        if (valueList.length) {
+          html += '<div class="section-head"><span class="section-title">性价比 Top 榜</span><span class="muted">均分 ÷ 参考价</span></div>'
+            + '<section class="card progress-card">'
+            + valueList.map(function (v, idx) {
+              return '<div class="rank-row is-clickable" data-nav="#product/' + esc(v.product.id) + '">'
+                + '<div class="rank-left"><span class="rank-num">' + (idx + 1) + '</span>'
+                + '<span class="rank-name">' + esc(store.productTitle(v.product)) + '</span></div>'
+                + '<span class="rank-meta">' + v.avg.toFixed(1) + '分 · ¥' + esc(TJ.money(v.price)) + '</span></div>';
+            }).join('')
+            + '</section>';
+        }
+        if (topBrands.length) {
+          html += '<div class="section-head"><span class="section-title">最常回购品牌</span></div>'
+            + '<section class="card progress-card">'
+            + topBrands.map(function (b, idx) {
+              return '<div class="rank-row"><div class="rank-left"><span class="rank-num">' + (idx + 1) + '</span>'
+                + '<span class="rank-name">' + esc(b.name) + '</span></div>'
+                + '<span class="rank-meta">再购 ' + b.repPct + '% · 均 ' + esc(b.avg) + '</span></div>';
+            }).join('')
+            + '</section>';
+        }
+        return html;
+      })()
       + monthFootprintHtml(all, curMonth)
       + (allPurchases.length
         ? '<div class="section-head"><span class="section-title">消费月报</span><span class="muted">' + allPurchases.length + ' 笔购买</span></div>'
@@ -391,6 +499,7 @@ window.TJ = window.TJ || {};
       }).join('')
       + '</div>'
       + '<button type="button" class="mini-pill' + (pkMode ? ' active-accent' : '') + '" data-act="toggle-pk">' + (pkMode ? '取消 PK (' + pkCount + '/2)' : 'PK 对比') + '</button>'
+      + '<button type="button" class="mini-pill" data-act="open-barcode">扫条码</button>'
       + '</div>'
       + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较理念、参数与风味图。</div>' : '')
       + '<div id="library-results">' + libraryResults(state) + '</div>';
@@ -552,7 +661,10 @@ window.TJ = window.TJ || {};
       + cmpRow('再购率', sa.count ? TJ.percent(sa.repurchaseYes, sa.count) + '%' : '—', sb.count ? TJ.percent(sb.repurchaseYes, sb.count) + '%' : '—')
       + cmpRow('设计理念', a.intent, b.intent)
       + '</div></section>'
-      + '<button type="button" class="btn btn-ghost full save-btn" data-act="restart-pk">换一组对比</button>';
+      + '<div class="action-grid">'
+      + '<button type="button" class="btn btn-primary" data-act="compare-poster" data-id-a="' + esc(a.id) + '" data-id-b="' + esc(b.id) + '">生成 PK 海报</button>'
+      + '<button type="button" class="btn btn-ghost" data-act="restart-pk">换一组对比</button>'
+      + '</div>';
   }
 
   function recordComparisonHtml(own, fields) {
@@ -698,6 +810,28 @@ window.TJ = window.TJ || {};
         }).join('') + '</div>'
         : '')
       + '</section>'
+      + (function () {
+        const pst = store.pantryStatusOf(item);
+        const curStock = pst && pst.stockCount !== null ? pst.stockCount : null;
+        const openedLabel = pst && pst.openedAt
+          ? ('已开封 ' + pst.daysOpen + ' 天' + (pst.daysLeft !== null ? (pst.daysLeft <= 0 ? ' · 已过赏味' : ' · 剩 ' + pst.daysLeft + ' 天') : ''))
+          : '未标记开封';
+        return '<div class="section-head"><span class="section-title">囤货与赏味期</span></div>'
+          + '<section class="card pantry-card">'
+          + '<div class="stock-controls">'
+          + '<div><b style="font-size:13px">' + esc(openedLabel) + '</b>'
+          + (item.barcode ? '<div class="muted" style="font-size:11px;margin-top:2px">条码 ' + esc(item.barcode) + '</div>' : '')
+          + '</div>'
+          + '<div class="stock-stepper">'
+          + '<button type="button" data-act="stock-delta" data-id="' + esc(id) + '" data-delta="-1" aria-label="减一份">−</button>'
+          + '<strong>' + (curStock !== null ? curStock + ' 份' : '未设') + '</strong>'
+          + '<button type="button" data-act="stock-delta" data-id="' + esc(id) + '" data-delta="1" aria-label="加一份">＋</button>'
+          + '</div></div>'
+          + '<div class="cover-manage-line">'
+          + '<button type="button" class="mini-pill" data-act="mark-opened" data-id="' + esc(id) + '">' + (pst && pst.openedAt ? '重置为今天开封' : '标记今天开封') + '</button>'
+          + '<button type="button" class="link-btn" data-act="edit-product" data-id="' + esc(id) + '">设赏味期 / 条码</button>'
+          + '</div></section>';
+      })()
       + recordComparisonHtml(own, recFields)
       + '<div class="section-head"><span class="section-title">品鉴记录</span><span class="muted">' + own.length + ' 次</span></div>'
       + (own.length
@@ -822,6 +956,14 @@ window.TJ = window.TJ || {};
           + '<div class="field"><label for="p-price-unit">单位</label><input id="p-price-unit" value="' + esc(d.priceUnit) + '" placeholder="100g"></div>'
           + '</div>'
           + '<div class="field"><label for="p-channel">购买渠道</label><input id="p-channel" value="' + esc(d.channel) + '"></div>'
+          + '<div class="three-col">'
+          + '<div class="field"><label for="p-stock">剩余份数</label><input id="p-stock" type="number" min="0" step="1" inputmode="numeric" value="' + esc(d.stockCount === null || d.stockCount === undefined ? '' : d.stockCount) + '" placeholder="如 3"></div>'
+          + '<div class="field"><label for="p-shelf-days">赏味期(天)</label><input id="p-shelf-days" type="number" min="1" step="1" inputmode="numeric" value="' + esc(d.shelfDays || '') + '" placeholder="如 30"></div>'
+          + '<div class="field"><label for="p-opened-at">开封日</label><input id="p-opened-at" type="date" value="' + esc(d.openedAt || '') + '"></div>'
+          + '</div>'
+          + '<div class="field"><label for="p-barcode">商品条码（可选，扫码查重用）</label>'
+          + '<div class="barcode-input-row"><input id="p-barcode" inputmode="numeric" value="' + esc(d.barcode || '') + '" placeholder="如 6901234567890">'
+          + '<button type="button" class="mini-pill" data-act="open-barcode">扫码</button></div></div>'
           + '<div class="field"><label>卡片主色</label>' + ui.colorSwatches(d.color || store.categoryColor(d.categoryId), 'p-color', 'pick-product-color') + '</div>'
           + '</section>'
           + '<div class="section-head"><span class="section-title">品类字段</span>'

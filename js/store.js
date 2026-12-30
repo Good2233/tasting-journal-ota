@@ -322,6 +322,66 @@ window.TJ = window.TJ || {};
     return wishes().find(function (item) { return item.id === id; }) || null;
   }
 
+  function productByBarcode(code) {
+    const clean = String(code || '').replace(/[^0-9]/g, '');
+    if (!clean) return null;
+    return products().find(function (item) {
+      return String(item.barcode || '').replace(/[^0-9]/g, '') === clean;
+    }) || null;
+  }
+
+  function pantryStatusOf(item) {
+    if (!item) return null;
+    const stock = (item.stockCount !== undefined && item.stockCount !== null && item.stockCount !== '')
+      ? Number(item.stockCount) : null;
+    const shelfDays = Number(item.shelfDays || 0);
+    const openedAt = item.openedAt ? String(item.openedAt).slice(0, 10) : '';
+    let daysOpen = null;
+    let daysLeft = null;
+    let urgency = '';
+    if (openedAt && /^\d{4}-\d{2}-\d{2}$/.test(openedAt)) {
+      const t0 = new Date(openedAt + 'T00:00:00').getTime();
+      const now = new Date(TJ.today() + 'T00:00:00').getTime();
+      if (Number.isFinite(t0) && Number.isFinite(now)) {
+        daysOpen = Math.max(0, Math.round((now - t0) / 86400000));
+        if (shelfDays > 0) {
+          daysLeft = shelfDays - daysOpen;
+          if (daysLeft <= 0) urgency = 'expired';
+          else if (daysLeft <= Math.max(3, Math.ceil(shelfDays * 0.3))) urgency = 'soon';
+        }
+      }
+    }
+    const lowStock = stock !== null && Number.isFinite(stock) && stock <= 1 && stock >= 0;
+    if (!urgency && lowStock) urgency = 'low';
+    if (!openedAt && !shelfDays && stock === null) return null;
+    return {
+      openedAt: openedAt,
+      shelfDays: shelfDays,
+      stockCount: stock,
+      daysOpen: daysOpen,
+      daysLeft: daysLeft,
+      lowStock: lowStock,
+      urgency: urgency
+    };
+  }
+
+  function pantryAlerts() {
+    const out = [];
+    products().forEach(function (item) {
+      const st = pantryStatusOf(item);
+      if (!st || !st.urgency) return;
+      out.push({ product: item, status: st });
+    });
+    const rank = { expired: 0, soon: 1, low: 2 };
+    out.sort(function (a, b) {
+      const ra = rank[a.status.urgency] !== undefined ? rank[a.status.urgency] : 9;
+      const rb = rank[b.status.urgency] !== undefined ? rank[b.status.urgency] : 9;
+      if (ra !== rb) return ra - rb;
+      return (a.status.daysLeft === null ? 999 : a.status.daysLeft) - (b.status.daysLeft === null ? 999 : b.status.daysLeft);
+    });
+    return out;
+  }
+
   function wishByProduct(productId) {
     if (!productId) return null;
     return wishes().find(function (item) { return item.productId === productId; }) || null;
@@ -1741,6 +1801,9 @@ window.TJ = window.TJ || {};
     fieldsFor: fieldsFor,
     products: products,
     product: product,
+    productByBarcode: productByBarcode,
+    pantryStatusOf: pantryStatusOf,
+    pantryAlerts: pantryAlerts,
     productColor: productColor,
     productTitle: productTitle,
     categoryOfProduct: categoryOfProduct,

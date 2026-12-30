@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.0.3-local",
-  "minNativeVersion": 17,
-  "notes": "v2.0.3 收官精装修：记录详情重构、想尝页贴纸统一、产品详情通栏来源胶囊、手账海报按钮、纸纹微噪点与落入动效",
-  "publishedAt": "2026-12-30T16:27:10.651Z",
+  "version": "2.1.0-local",
+  "minNativeVersion": 18,
+  "notes": "v2.1.0 全新陶瓷杯碗朱印图标、物理弹簧动画、味觉画像与性价比榜、开封赏味提醒、条码查重与 Open Food Facts 建档、年度与 PK 海报、桌面快捷入口（需升级 APK 至原生 18）",
+  "publishedAt": "2026-12-30T16:40:18.724Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,13 +27,13 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "fa67daa418d5785d1539ffb12d75eb620c88ed5707ac4b0058ccf7d683f7d76c",
-      "size": 108668
+      "sha256": "a1b44131868c544fb1afeb04bde1373ec9ecf36c856c87414eb76217ac1507f4",
+      "size": 119041
     },
     {
       "path": "js/constants.js",
-      "sha256": "c214d5ce123e0d5661e8352ecaa0b082ac21305275703d0c6ba73a17e779b785",
-      "size": 7555
+      "sha256": "fac1252adb40f57306f2c55a4632a776a2334c4d48f620ec206722c3a353589d",
+      "size": 7576
     },
     {
       "path": "js/cutout.js",
@@ -42,18 +42,18 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "eaf4bcec2d9020674357524f785ed09472249bff0bb64b0e7d4eab9e3ecf7f6f",
-      "size": 21958
+      "sha256": "ea97ef1435e533c72c784effd6cbcc338ac38e5f2e2437044b46762544b15916",
+      "size": 34825
     },
     {
       "path": "js/store.js",
-      "sha256": "18212cd75e720cbbff15af3f11df70231b965b70bcae4d865f309b771fbc6d60",
-      "size": 64771
+      "sha256": "6543bb727535a4b35587f2e84fc0728519895f837e472d05dade47fae7357597",
+      "size": 67166
     },
     {
       "path": "js/ui.js",
-      "sha256": "a876264b5b2109378b6af1ba26bb9eb753069820fb13da7af14959e1942c2e2f",
-      "size": 46969
+      "sha256": "a8d16e04a11892cd81d94d30c9be0effd426a2dacd4e3f51b49244d9335fe062",
+      "size": 48451
     },
     {
       "path": "js/utils.js",
@@ -62,13 +62,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "46d374c4b9a1540e97a36002b0ce3fcc05dc883c3fd60bd39a4852ab5647ab96",
-      "size": 91992
+      "sha256": "37128f790a6a6b7246b1391f38d3cb66e2be09b805abdd1a5e23faf6586bcf56",
+      "size": 102013
     },
     {
       "path": "styles.css",
-      "sha256": "dfd8946ec14a85733ed3480a7ca75f2b4d2c733c3585f845ed7f30e00c136392",
-      "size": 90723
+      "sha256": "b2303d488c810cdcc3c3a03070ebbf1b4b18938bc4bb5dbc9e4e300df1ed919f",
+      "size": 96525
     }
   ]
 }
