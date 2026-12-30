@@ -1556,20 +1556,26 @@ window.TJ = window.TJ || {};
         if (hasNativeOta && window.TastingNative.getOtaState) {
           try { otaState = Object.assign(otaState, JSON.parse(window.TastingNative.getOtaState() || '{}')); } catch (err) { /* ignore */ }
         }
-        const savedUrl = String(store.read(TJ.KEYS.otaUrl, '') || otaState.manifestUrl || TJ.DEFAULT_OTA_URL || '');
+        const sources = Array.isArray(TJ.OTA_SOURCES) ? TJ.OTA_SOURCES : [{ label: '官方主源', url: TJ.DEFAULT_OTA_URL || '' }];
+        const rawSaved = String(store.read(TJ.KEYS.otaUrl, '') || otaState.manifestUrl || TJ.DEFAULT_OTA_URL || '');
+        const savedUrl = sources.some(function (s) { return s.url === rawSaved; }) ? rawSaved : sources[0].url;
         if (!hasNativeOta) {
           return '<section class="card form-card">'
-            + '<p class="section-note">当前处于浏览器预览环境（已支持实时热刷新），远程热更新仅在 Android 安装包内生效。打包安装后，只需填写 GitHub Pages 或静态仓库的 <code>manifest.json</code> 地址即可免重装更新前端。</p>'
+            + '<p class="section-note">当前处于浏览器预览环境（已支持实时热刷新），远程热更新仅在 Android 安装包内生效。打包安装后已锁死官方更新源并启用 ECDSA P-256 签名校验。</p>'
             + '</section>';
         }
         const curLabel = otaState.activeVersion
           ? ('热更新 ' + otaState.activeVersion + '（内置 ' + (otaState.nativeName || TJ.APP_VERSION) + '）')
           : ('内置 ' + (otaState.nativeName || TJ.APP_VERSION) + '（原生 ' + (otaState.nativeCode || '?') + '）');
         return '<section class="card form-card">'
-          + '<p class="section-note">仅在你点击「检查更新」时联网访问 HTTPS 清单并逐文件校验 SHA-256，校验失败或启动异常自动回退内置版本，不影响本机记录与照片。</p>'
+          + '<p class="section-note">原生端已锁死官方更新域并强制校验 ECDSA P-256 清单签名（<code>manifest.sig</code>）与逐文件 SHA-256，防止清单被篡改或误填恶意源；校验失败或启动异常自动回退内置版本。</p>'
           + '<div class="specs">' + ui.spec('当前资源', curLabel) + '</div>'
-          + '<div class="field ota-url-field"><label for="ota-manifest-url">清单地址（manifest.json）</label>'
-          + '<input id="ota-manifest-url" type="url" inputmode="url" value="' + esc(savedUrl) + '" placeholder="https://<用户名>.github.io/<仓库>/manifest.json"></div>'
+          + '<div class="field ota-url-field"><label for="ota-manifest-url">官方更新源（已锁定）</label>'
+          + '<select id="ota-manifest-url">'
+          + sources.map(function (s) {
+            return '<option value="' + esc(s.url) + '"' + (savedUrl === s.url ? ' selected' : '') + '>' + esc(s.label) + '</option>';
+          }).join('')
+          + '</select></div>'
           + '<div id="ota-status-box" class="hint ota-status-box"></div>'
           + '<div class="action-grid">'
           + '<button type="button" class="btn btn-primary btn-small" data-act="check-ota-update">检查更新</button>'

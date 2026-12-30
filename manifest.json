@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.1.0-local",
-  "minNativeVersion": 18,
-  "notes": "v2.1.0 全新陶瓷杯碗朱印图标、物理弹簧动画、味觉画像与性价比榜、开封赏味提醒、条码查重与 Open Food Facts 建档、年度与 PK 海报、桌面快捷入口（需升级 APK 至原生 18）",
-  "publishedAt": "2026-12-30T16:40:18.724Z",
+  "version": "2.1.1-local",
+  "minNativeVersion": 19,
+  "notes": "v2.1.1 安全加固：ECDSA P-256 清单签名(manifest.sig)、锁定官方更新域名白名单、拒绝重定向、严格 CSP（外置 theme-init.js），需升级 APK 至原生 19",
+  "publishedAt": "2026-12-30T16:43:11.299Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -22,8 +22,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "62e019c905b06b11f428fc15f8fc392f9165b452b329cac14fdf7e04b858710a",
-      "size": 2738
+      "sha256": "f725a1579e143ab4aaac2d4630812b39a989d6ecf05bf2aa4fc56b1fac2a805f",
+      "size": 2534
     },
     {
       "path": "js/app.js",
@@ -32,8 +32,8 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "fac1252adb40f57306f2c55a4632a776a2334c4d48f620ec206722c3a353589d",
-      "size": 7576
+      "sha256": "9a576abbe63a83328438fdcf162e05529229430e616d2e1fada9b7ca445c8f01",
+      "size": 7800
     },
     {
       "path": "js/cutout.js",
@@ -51,6 +51,11 @@
       "size": 67166
     },
     {
+      "path": "js/theme-init.js",
+      "sha256": "b5ca5927688eff2dcecf4673ef93c688bdc13584259244d25e88669dcc982c5c",
+      "size": 587
+    },
+    {
       "path": "js/ui.js",
       "sha256": "a8d16e04a11892cd81d94d30c9be0effd426a2dacd4e3f51b49244d9335fe062",
       "size": 48451
@@ -62,8 +67,8 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "37128f790a6a6b7246b1391f38d3cb66e2be09b805abdd1a5e23faf6586bcf56",
-      "size": 102013
+      "sha256": "948a00491ff8e0485dcae701746ac3e67cd587630014b3fa6a9f0c48c9390d95",
+      "size": 102349
     },
     {
       "path": "styles.css",

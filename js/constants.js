@@ -2,8 +2,12 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.1.0-local';
-  TJ.DEFAULT_OTA_URL = 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json';
+  TJ.APP_VERSION = '2.1.1-local';
+  TJ.OTA_SOURCES = [
+    { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
+    { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
+  ];
+  TJ.DEFAULT_OTA_URL = TJ.OTA_SOURCES[0].url;
 
   // 再记一次时沿用的「制作/采购参数」键（评分与感官分不沿用，防止误存旧分）
   TJ.INHERIT_PARAM_KEYS = ['brew', 'dose', 'water', 'temp', 'time', 'vessel'];
