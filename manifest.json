@@ -1,0 +1,74 @@
+{
+  "app": "tasting-journal",
+  "version": "2.0.0-local",
+  "minNativeVersion": 17,
+  "notes": "v2.0.0 贴纸封面工坊、框选裁剪、HEIC 兼容与远程热更新",
+  "publishedAt": "2026-12-30T15:50:36.787Z",
+  "files": [
+    {
+      "path": "data/coffee-products.js",
+      "sha256": "5f0fd44e667dc80905293ae5247f8fbd9df0c0c896965b9300e816a858f3887c",
+      "size": 14614
+    },
+    {
+      "path": "data/products.js",
+      "sha256": "827ec638ddbea6cbc6563ab1429f34bc32251dcba56ef97e5dbe3ae8c94b2382",
+      "size": 7777
+    },
+    {
+      "path": "data/seed-intents.js",
+      "sha256": "1c3179a11c94ccedc9c8c7f830f2f7c7631b8e12084836d6291158a19501296f",
+      "size": 9614
+    },
+    {
+      "path": "index.html",
+      "sha256": "022a4de92720444c32c3d5c7c40c4648ec69e8c0096cd0e74033474299ed6147",
+      "size": 2611
+    },
+    {
+      "path": "js/app.js",
+      "sha256": "e9eb5217927c553610aed5b8e152920377f81dca55f325d0e60f6d2d5fa29ceb",
+      "size": 104430
+    },
+    {
+      "path": "js/constants.js",
+      "sha256": "40e29a8c985fa6a65c4c673329e760900a6f833b3b9e6e7b4df06afff4fe8337",
+      "size": 7555
+    },
+    {
+      "path": "js/cutout.js",
+      "sha256": "aa46d9c6d7e800e9ac53684fbeaaedb2cc02c3a784dd901bca536e5b38907f69",
+      "size": 13124
+    },
+    {
+      "path": "js/poster.js",
+      "sha256": "eaf4bcec2d9020674357524f785ed09472249bff0bb64b0e7d4eab9e3ecf7f6f",
+      "size": 21958
+    },
+    {
+      "path": "js/store.js",
+      "sha256": "18212cd75e720cbbff15af3f11df70231b965b70bcae4d865f309b771fbc6d60",
+      "size": 64771
+    },
+    {
+      "path": "js/ui.js",
+      "sha256": "363434d7a2db26ec51a0a65a7fe94b57a6226b85cf01f23da380452d6c3160fc",
+      "size": 41613
+    },
+    {
+      "path": "js/utils.js",
+      "sha256": "1e84e39866f94aecbb3b1011468dbf32d76194519bb508f439f1a59c69f940c6",
+      "size": 12023
+    },
+    {
+      "path": "js/views.js",
+      "sha256": "eb4372ee211f8a2e1bd9e8d19cf8e550b131e74421cd2515cf7671391bf3fd5b",
+      "size": 87514
+    },
+    {
+      "path": "styles.css",
+      "sha256": "dd0ac0e77e192685d56edad880a4eb66984f47d151e13dcf4ee89730db86f454",
+      "size": 79429
+    }
+  ]
+}

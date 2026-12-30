@@ -1,0 +1,804 @@
+/* 品鉴手记 — 可复用 UI 组件与弹窗 */
+window.TJ = window.TJ || {};
+
+(function (TJ) {
+  const esc = TJ.esc;
+  const store = TJ.store;
+
+  let modalConfirmHandler = null;
+  let modalCloseTimer = null;
+  let activeSelectEl = null;
+  let activeColorTargetId = '';
+  let activeColorCallback = null;
+
+  function showModal(html) {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    clearTimeout(modalCloseTimer);
+    root.classList.remove('is-closing');
+    root.innerHTML = html;
+    root.classList.add('show');
+    root.setAttribute('aria-hidden', 'false');
+  }
+
+  function hslToHex(h, s, l) {
+    const sat = s / 100;
+    const lig = l / 100;
+    const c = (1 - Math.abs(2 * lig - 1)) * sat;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = lig - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    function toHex(v) { return Math.round((v + m) * 255).toString(16).padStart(2, '0'); }
+    return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
+  }
+
+  function hexToHue(hex) {
+    const raw = String(hex || '').replace('#', '');
+    if (raw.length !== 6) return 18;
+    const r = parseInt(raw.slice(0, 2), 16) / 255;
+    const g = parseInt(raw.slice(2, 4), 16) / 255;
+    const b = parseInt(raw.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    if (!d) return 18;
+    let h = 0;
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return Math.round((h * 60 + 360) % 360);
+  }
+
+  function navIcon(id) {
+    const common = 'class="nav-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    if (id === 'home') {
+      return '<svg ' + common + '><path d="M4 10.8 12 4l8 6.8V19a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 19v-8.2Z"/><path d="M9.6 20.8v-5.6h4.8v5.6"/></svg>';
+    }
+    if (id === 'records') {
+      return '<svg ' + common + '><rect x="5" y="3.5" width="14" height="17" rx="2.4"/><path d="M9 8.5h6M9 12.5h6M9 16.5h4"/></svg>';
+    }
+    if (id === 'library') {
+      return '<svg ' + common + '><rect x="4" y="4" width="6.8" height="6.8" rx="1.6"/><rect x="13.2" y="4" width="6.8" height="6.8" rx="1.6"/><rect x="4" y="13.2" width="6.8" height="6.8" rx="1.6"/><rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.6"/></svg>';
+    }
+    return '<svg ' + common + '><path d="M6.5 4.2h11a1 1 0 0 1 1 1v15l-6.5-4.3-6.5 4.3v-15a1 1 0 0 1 1-1Z"/></svg>';
+  }
+
+  function coverIcon(profile) {
+    const attrs = 'class="bag-glyph" width="38" height="38" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    if (profile === 'coffee') {
+      return '<svg ' + attrs + '><path d="M11 8h14l2 5-1 16H10L9 13l2-5Z"/><path d="M9 13h18"/><ellipse cx="18" cy="21" rx="3.4" ry="4.4"/><path d="M18 16.8c-1.2 2.4 1.2 5.4 0 8.2"/></svg>';
+    }
+    if (profile === 'noodle') {
+      return '<svg ' + attrs + '><path d="M6 17h24c-.8 7.2-5.1 11-12 11S6.8 24.2 6 17Z"/><path d="M11 28.5h14"/><path d="M13 13c0-2 1.8-2.2 1.8-4.2M18.5 13c0-2 1.8-2.2 1.8-4.2M24 13c0-2 1.8-2.2 1.8-4.2"/></svg>';
+    }
+    if (profile === 'tea') {
+      return '<svg ' + attrs + '><path d="M9 14h15v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-6Z"/><path d="M24 16h2.2a2.8 2.8 0 0 1 0 5.6H24"/><path d="M14 9c1.2 1.4 1.2 2.5 0 3.6M19 8.5c1.2 1.4 1.2 2.5 0 3.6"/></svg>';
+    }
+    if (profile === 'dairy') {
+      return '<svg ' + attrs + '><path d="M14 6h8v5l3 4v13H11V15l3-4V6Z"/><path d="M14 10h8"/><path d="M18 18.5c2 2.6 2.8 4 2.8 5.2a2.8 2.8 0 0 1-5.6 0c0-1.2.8-2.6 2.8-5.2Z"/></svg>';
+    }
+    if (profile === 'soda') {
+      return '<svg ' + attrs + '><path d="M14.5 5h7v5.5l2.5 4.2V29H12V14.7l2.5-4.2V5Z"/><circle cx="16.5" cy="20" r="1.4"/><circle cx="20" cy="24" r="1.1"/><circle cx="19" cy="16.5" r="0.9"/></svg>';
+    }
+    return '<svg ' + attrs + '><rect x="9" y="7" width="18" height="22" rx="3"/><path d="M13 13h10M13 18h10M13 23h6"/></svg>';
+  }
+
+  function sensoryAxesFor(categoryId) {
+    const cat = store.category(categoryId);
+    const profile = TJ.PROFILES[cat ? cat.profile : 'generic'] || TJ.PROFILES.generic;
+    return (profile.recordFields || []).filter(function (field) {
+      return field.type === 'select'
+        && Array.isArray(field.options)
+        && field.options.length === 5
+        && field.options[0] === '1'
+        && field.options[4] === '5';
+    });
+  }
+
+  function flavorRadarSvg(axes, seriesList) {
+    const n = axes.length;
+    if (n < 3) return '';
+    const size = 240;
+    const cx = 120;
+    const cy = 120;
+    const radius = 78;
+    const levels = [0.2, 0.4, 0.6, 0.8, 1];
+    function pt(idx, frac) {
+      const angle = (Math.PI * 2 * idx / n) - Math.PI / 2;
+      return { x: cx + Math.cos(angle) * radius * frac, y: cy + Math.sin(angle) * radius * frac };
+    }
+    function polyPoints(fracs) {
+      return fracs.map(function (f, i) {
+        const p = pt(i, f);
+        return p.x.toFixed(1) + ',' + p.y.toFixed(1);
+      }).join(' ');
+    }
+
+    const rings = levels.map(function (lvl) {
+      const fracs = axes.map(function () { return lvl; });
+      return '<polygon points="' + polyPoints(fracs) + '" fill="none" stroke="rgba(132,118,98,0.2)" stroke-width="1"/>';
+    }).join('');
+
+    const spokes = axes.map(function (axis, i) {
+      const outer = pt(i, 1);
+      const lp = pt(i, 1.24);
+      const anchor = lp.x < cx - 8 ? 'end' : (lp.x > cx + 8 ? 'start' : 'middle');
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + outer.x.toFixed(1) + '" y2="' + outer.y.toFixed(1) + '" stroke="rgba(132,118,98,0.22)" stroke-width="1"/>'
+        + '<text x="' + lp.x.toFixed(1) + '" y="' + (lp.y + 4).toFixed(1) + '" text-anchor="' + anchor + '" fill="#5c5246" font-size="11" font-weight="600">'
+        + esc(TJ.cleanFieldLabel(axis.label)) + '</text>';
+    }).join('');
+
+    const polys = seriesList.map(function (s) {
+      const fracs = axes.map(function (axis) {
+        const v = Number(s.values[axis.key] || 0);
+        return Math.max(0.06, Math.min(1, v / 5));
+      });
+      const color = TJ.safeColor(s.color, '#C64A2E');
+      const dots = fracs.map(function (f, i) {
+        const v = Number(s.values[axes[i].key] || 0);
+        if (!v) return '';
+        const p = pt(i, f);
+        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" fill="' + esc(color) + '" stroke="#fff" stroke-width="1.4"/>';
+      }).join('');
+      return '<polygon points="' + polyPoints(fracs) + '" fill="' + esc(color) + '" fill-opacity="' + (s.opacity || 0.24) + '" stroke="' + esc(color) + '" stroke-width="2" stroke-linejoin="round"/>' + dots;
+    }).join('');
+
+    return '<svg class="radar-svg" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="风味维度图">'
+      + rings + spokes + polys + '</svg>';
+  }
+
+  function backButton(label) {
+    return '<div class="top-back"><button type="button" class="back-btn" data-act="back">‹ ' + esc(label || '返回') + '</button></div>';
+  }
+
+  function header(title, eyebrow, subtitle, right) {
+    return '<header class="page-head"><div>'
+      + '<span class="eyebrow">' + esc(eyebrow) + '</span>'
+      + '<h1 class="page-title">' + esc(title) + '</h1>'
+      + (subtitle ? '<p class="subtitle">' + esc(subtitle) + '</p>' : '')
+      + '</div>' + (right || '') + '</header>';
+  }
+
+  function badge(categoryId) {
+    const ct = TJ.colorTheme(store.categoryColor(categoryId), '#C64A2E');
+    return '<span class="t-badge" style="background:' + esc(ct.base) + ';color:' + esc(ct.ink) + '">'
+      + esc(store.categoryName(categoryId)) + '</span>';
+  }
+
+  function categoryOptions(selectedId) {
+    return store.orderedCategories().map(function (entry) {
+      const prefix = entry.depth > 0 ? '　'.repeat(entry.depth) + '· ' : '';
+      return '<option value="' + esc(entry.item.id) + '"' + (entry.item.id === selectedId ? ' selected' : '') + '>'
+        + esc(prefix + entry.item.name) + '</option>';
+    }).join('');
+  }
+
+  function categoryChips(selectedId, action, opts) {
+    const onlyIds = opts && opts.onlyIds ? opts.onlyIds : null;
+    const roots = store.categories().filter(function (item) { return !item.parentId; });
+    const chips = [
+      '<button type="button" class="chip ' + (selectedId === 'all' ? 'active' : '') + '" data-act="' + esc(action) + '" data-id="all">全部</button>'
+    ];
+    roots.forEach(function (root) {
+      const children = store.childrenOf(root.id).filter(function (child) {
+        return !onlyIds || onlyIds.indexOf(child.id) !== -1;
+      });
+      const includeRoot = !onlyIds || onlyIds.indexOf(root.id) !== -1 || children.length > 0;
+      if (!includeRoot) return;
+      chips.push(
+        '<button type="button" class="chip ' + (selectedId === root.id ? 'active' : '') + '" data-act="' + esc(action) + '" data-id="' + esc(root.id) + '">'
+        + esc(root.name) + '</button>'
+      );
+      children.forEach(function (child) {
+        chips.push(
+          '<button type="button" class="chip chip-child ' + (selectedId === child.id ? 'active' : '') + '" data-act="' + esc(action) + '" data-id="' + esc(child.id) + '">'
+          + '· ' + esc(child.name) + '</button>'
+        );
+      });
+    });
+    return '<div class="filters">' + chips.join('') + '</div>';
+  }
+
+  function fieldInput(field, current, prefix) {
+    const id = (prefix || 'f_') + field.key;
+    const val = current === undefined || current === null ? '' : String(current);
+    if (field.type === 'select') {
+      const opts = field.options || [];
+      if (opts.length > 0 && opts.length <= 6) {
+        return '<div class="field"><label>' + esc(field.label) + '</label>'
+          + '<input type="hidden" id="' + esc(id) + '" data-field-key="' + esc(field.key) + '" value="' + esc(val) + '">'
+          + '<div class="option-pills" data-pill-target="' + esc(id) + '">'
+          + opts.map(function (option) {
+            return '<button type="button" class="opt-pill' + (option === val ? ' active' : '') + '"'
+              + ' data-act="pick-field-pill" data-target="' + esc(id) + '" data-value="' + esc(option) + '">'
+              + esc(option) + '</button>';
+          }).join('')
+          + '</div></div>';
+      }
+      return '<div class="field"><label for="' + esc(id) + '">' + esc(field.label) + '</label>'
+        + '<select id="' + esc(id) + '" data-field-key="' + esc(field.key) + '"><option value="">未填</option>'
+        + opts.map(function (option) {
+          return '<option value="' + esc(option) + '"' + (option === val ? ' selected' : '') + '>' + esc(option) + '</option>';
+        }).join('')
+        + '</select></div>';
+    }
+    if (field.type === 'number') {
+      return '<div class="field"><label for="' + esc(id) + '">' + esc(field.label) + '</label>'
+        + '<input id="' + esc(id) + '" data-field-key="' + esc(field.key) + '" type="number" step="0.1" inputmode="decimal" value="' + esc(val) + '"></div>';
+    }
+    return '<div class="field"><label for="' + esc(id) + '">' + esc(field.label) + '</label>'
+      + '<input id="' + esc(id) + '" data-field-key="' + esc(field.key) + '" value="' + esc(val) + '"></div>';
+  }
+
+  function collectFields(fields, prefix) {
+    const result = {};
+    fields.forEach(function (field) {
+      const value = TJ.val((prefix || 'f_') + field.key);
+      if (value !== '') result[field.key] = value;
+    });
+    return result;
+  }
+
+  function scorePicker(current) {
+    const selected = Number(current || 0);
+    const items = [];
+    for (let i = 1; i <= 10; i += 1) {
+      items.push(
+        '<button type="button" class="score-pill' + (selected === i ? ' active' : '') + '" data-act="pick-score" data-value="' + i + '">'
+        + i + '</button>'
+      );
+    }
+    return '<div class="score-picker" role="radiogroup" aria-label="评分">' + items.join('') + '</div>';
+  }
+
+  function repurchasePicker(current) {
+    const active = current || 'maybe';
+    return '<div class="seg-group" role="radiogroup" aria-label="再购意愿">'
+      + Object.keys(TJ.REPURCHASE).map(function (key) {
+        return '<button type="button" class="seg-btn' + (active === key ? ' active is-' + key : '') + '" data-act="pick-repurchase" data-value="' + esc(key) + '">'
+          + esc(TJ.REPURCHASE[key]) + '</button>';
+      }).join('')
+      + '</div>';
+  }
+
+  function colorSwatches(selected, inputId, actName) {
+    const active = TJ.safeColor(selected, TJ.COLOR_SWATCHES[0]).toUpperCase();
+    const quick = TJ.COLOR_SWATCHES.slice(0, 7);
+    const inQuick = quick.some(function (hex) { return hex.toUpperCase() === active; });
+    return '<div class="swatch-row" data-swatch-group="' + esc(inputId) + '">'
+      + '<input id="' + esc(inputId) + '" type="hidden" value="' + esc(active) + '">'
+      + quick.map(function (hex) {
+        const isOn = hex.toUpperCase() === active;
+        return '<button type="button" class="swatch' + (isOn ? ' active' : '') + '" style="background:' + hex + '"'
+          + ' data-act="' + esc(actName) + '" data-target="' + esc(inputId) + '" data-color="' + hex + '" aria-label="选择颜色 ' + hex + '"></button>';
+      }).join('')
+      + '<button type="button" class="swatch-more-btn' + (!inQuick ? ' has-custom' : '') + '"'
+      + ' data-act="open-color-sheet" data-target="' + esc(inputId) + '">'
+      + '<span class="swatch-more-dot" style="background:' + esc(active) + '"></span>'
+      + '<span>调色</span></button>'
+      + '</div>';
+  }
+
+  function openColorSheet(inputId, onApply) {
+    const input = document.getElementById(inputId);
+    const current = TJ.safeColor(input ? input.value : '#C64A2E', '#C64A2E').toUpperCase();
+    activeColorTargetId = inputId;
+    activeColorCallback = onApply || null;
+    const hue = hexToHue(current);
+    const previewCt = TJ.colorTheme(current, '#C64A2E');
+    const grid = TJ.COLOR_SWATCHES.map(function (hex) {
+      const on = hex.toUpperCase() === current;
+      const tick = TJ.colorTheme(hex, '#C64A2E').ink;
+      return '<button type="button" class="color-grid-dot' + (on ? ' active' : '') + '" style="background:' + hex + '"'
+        + ' data-act="sheet-pick-color" data-color="' + hex + '" aria-label="' + hex + '">'
+        + (on ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + tick + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : '')
+        + '</button>';
+    }).join('');
+    showModal(
+      '<div class="modal-sheet color-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<div class="color-sheet-head">'
+      + '<h3>选择卡片主色</h3>'
+      + '<div class="color-preview-pill' + (previewCt.isLight ? ' is-light' : '') + '" id="color-sheet-preview" style="background:' + esc(previewCt.gradient) + ';color:' + esc(previewCt.ink) + '"><span>' + esc(current) + '</span></div>'
+      + '</div>'
+      + '<div class="color-grid">' + grid + '</div>'
+      + '<div class="color-slider-box">'
+      + '<div class="color-slider-label"><span>自定义色相</span><span class="tone-pills">'
+      + '<button type="button" class="tone-btn" data-act="sheet-tone" data-sat="42" data-lit="58">柔和</button>'
+      + '<button type="button" class="tone-btn active" data-act="sheet-tone" data-sat="52" data-lit="44">暖调</button>'
+      + '<button type="button" class="tone-btn" data-act="sheet-tone" data-sat="64" data-lit="36">浓郁</button>'
+      + '</span></div>'
+      + '<input type="range" id="color-hue-range" class="hue-slider" min="0" max="359" value="' + hue + '" aria-label="色相滑块">'
+      + '</div>'
+      + '<div class="color-hex-row">'
+      + '<span class="hex-prefix">HEX</span>'
+      + '<input id="color-hex-input" value="' + esc(current) + '" maxlength="7" placeholder="#C64A2E">'
+      + '</div>'
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn btn-ghost" data-act="modal-cancel">取消</button>'
+      + '<button type="button" class="btn btn-primary" data-act="sheet-confirm-color">使用这个颜色</button>'
+      + '</div></div>'
+    );
+  }
+
+  function applyColorSheetValue(hex) {
+    const clean = TJ.safeColor(hex, '').toUpperCase();
+    if (!clean) return;
+    const target = document.getElementById(activeColorTargetId);
+    if (target) target.value = clean;
+    const group = document.querySelector('[data-swatch-group="' + activeColorTargetId + '"]');
+    if (group) {
+      group.querySelectorAll('.swatch').forEach(function (sw) {
+        sw.classList.toggle('active', (sw.dataset.color || '').toUpperCase() === clean);
+      });
+      const dot = group.querySelector('.swatch-more-dot');
+      if (dot) dot.style.background = clean;
+    }
+    if (typeof activeColorCallback === 'function') activeColorCallback(clean);
+  }
+
+  function openSelectSheet(selectEl) {
+    if (!selectEl) return;
+    activeSelectEl = selectEl;
+    const field = selectEl.closest('.field');
+    const lbl = field ? field.querySelector('label') : null;
+    const title = lbl ? lbl.textContent.replace(/\*/g, '').trim() : '请选择';
+    const current = selectEl.value;
+    const opts = Array.prototype.slice.call(selectEl.options);
+    const items = opts.map(function (opt, idx) {
+      const selected = opt.value === current;
+      const text = opt.textContent.replace(/^[\s　]+/, '');
+      const isChild = /^[·]/.test(text);
+      return '<button type="button" class="select-sheet-opt' + (selected ? ' active' : '') + (isChild ? ' is-child' : '') + '"'
+        + ' data-act="sheet-pick-option" data-index="' + idx + '">'
+        + '<span>' + esc(text) + '</span>'
+        + (selected ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : '')
+        + '</button>';
+    }).join('');
+    showModal(
+      '<div class="modal-sheet select-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<div class="select-sheet-head"><h3>' + esc(title) + '</h3>'
+      + '<button type="button" class="link-btn" data-act="modal-cancel">关闭</button></div>'
+      + '<div class="select-sheet-list">' + items + '</div>'
+      + '</div>'
+    );
+  }
+
+  function enhanceSelects(root) {
+    const scope = root || document;
+    const selects = Array.prototype.slice.call(scope.querySelectorAll('select:not([data-glass-ready])'));
+    const chevron = '<svg class="glass-select-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    selects.forEach(function (sel) {
+      sel.setAttribute('data-glass-ready', '1');
+      const isCompact = Boolean(sel.closest('.result-meta'));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'glass-select-btn' + (isCompact ? ' is-compact' : '');
+      const selectedOpt = sel.options[sel.selectedIndex];
+      const text = selectedOpt ? selectedOpt.textContent.replace(/^[\s　·]+/, '') : '请选择';
+      btn.innerHTML = '<span>' + esc(text) + '</span>' + chevron;
+      btn.addEventListener('click', function () {
+        openSelectSheet(sel);
+      });
+      sel.classList.add('native-select-hidden');
+      sel.setAttribute('tabindex', '-1');
+      sel.setAttribute('aria-hidden', 'true');
+      sel.parentNode.insertBefore(btn, sel.nextSibling);
+      sel.addEventListener('change', function () {
+        const cur = sel.options[sel.selectedIndex];
+        const span = btn.querySelector('span');
+        if (span && cur) span.textContent = cur.textContent.replace(/^[\s　·]+/, '');
+      });
+    });
+  }
+
+  function spec(label, value) {
+    if (value === undefined || value === null || value === '') return '';
+    return '<div class="spec"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
+  }
+
+  function progress(label, value, total, color, text) {
+    return '<div class="progress">'
+      + '<div class="progress-head"><span>' + esc(label) + '</span><span>' + esc(text || (value + ' / ' + total)) + '</span></div>'
+      + '<div class="track"><div class="fill ' + esc(color || '') + '" style="width:' + TJ.percent(value, total) + '%"></div></div>'
+      + '</div>';
+  }
+
+  function emptyIcon(kind) {
+    const attrs = 'width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    if (kind === 'cup') {
+      return '<svg ' + attrs + '><path d="M5 9h12v5a6 6 0 0 1-6 6 6 6 0 0 1-6-6V9Z"/><path d="M17 10.5h1.8a2.3 2.3 0 0 1 0 4.6H17"/><path d="M8.5 5.5c.8.9.8 1.6 0 2.4M12.5 5c.8.9.8 1.6 0 2.4"/></svg>';
+    }
+    if (kind === 'bookmark') {
+      return '<svg ' + attrs + '><path d="M6.5 4.2h11a1 1 0 0 1 1 1v15l-6.5-4.3-6.5 4.3v-15a1 1 0 0 1 1-1Z"/></svg>';
+    }
+    if (kind === 'archive') {
+      return '<svg ' + attrs + '><rect x="4" y="4" width="6.8" height="6.8" rx="1.6"/><rect x="13.2" y="4" width="6.8" height="6.8" rx="1.6"/><rect x="4" y="13.2" width="6.8" height="6.8" rx="1.6"/><rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.6"/></svg>';
+    }
+    return '<svg ' + attrs + '><rect x="5" y="3.5" width="14" height="17" rx="2.4"/><path d="M9 8.5h6M9 12.5h6M9 16.5h4"/></svg>';
+  }
+
+  function emptyCard(title, text, act, value, label, iconKind) {
+    return '<div class="card empty"><div class="empty-mark">' + emptyIcon(iconKind || 'notebook') + '</div><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>'
+      + (act ? '<button type="button" class="btn btn-primary btn-small" data-act="' + esc(act) + '" data-value="' + esc(value || '') + '">' + esc(label) + '</button>' : '')
+      + '</div>';
+  }
+
+  function recordRow(item, opts) {
+    const target = store.product(item.productId);
+    const snippet = item.feel ? item.feel.replace(/\s+/g, ' ').slice(0, 32) : '';
+    const firstPhoto = item.photos && item.photos.length ? item.photos[0] : '';
+    const photoCountText = item.photos && item.photos.length > 1 ? ' · ' + item.photos.length + '张' : '';
+    const showAgain = opts && opts.showAgain && target;
+    return '<div class="card hub-row is-clickable" data-nav="#record/' + esc(item.id) + '">'
+      + '<div class="hub-row-main">'
+      + '<div class="hub-overline">' + badge(target ? target.categoryId : '')
+      + '<span>' + esc(TJ.formatDateTime(item.at)) + esc(photoCountText) + '</span></div>'
+      + '<b>' + esc(store.productTitle(target)) + '</b>'
+      + (snippet ? '<span class="row-snippet">' + esc(snippet) + '</span>' : '')
+      + '</div>'
+      + (firstPhoto ? '<img class="row-thumb" data-photo-thumb="' + esc(firstPhoto) + '" alt="">' : '')
+      + '<div class="hub-row-actions">'
+      + '<strong class="price">' + esc(item.score || '-') + ' <small>/ 10</small></strong>'
+      + (showAgain
+        ? '<button type="button" class="mini-pill" data-act="record-again" data-id="' + esc(target.id) + '">再记一次</button>'
+        : '<span class="t-repurchase t-repurchase-' + esc(item.repurchase || 'maybe') + '">' + esc(TJ.REPURCHASE[item.repurchase] || '') + '</span>')
+      + '</div></div>';
+  }
+
+  function wishRow(item, opts) {
+    const target = item.productId ? store.product(item.productId) : null;
+    const title = target ? store.productTitle(target) : (item.brand ? item.brand + ' · ' + item.name : (item.name || '未命名'));
+    const pLevel = Number(item.priority || 2);
+    const pLabel = TJ.PRIORITY_LABELS[pLevel] || '普通';
+    const priceText = item.targetPrice !== null && item.targetPrice !== undefined && item.targetPrice !== ''
+      ? '目标 ' + TJ.formatPrice(item.targetPrice, target ? target.currency : 'CNY')
+      : '';
+    const navHash = target ? '#product/' + esc(target.id) : '#wish-edit/' + esc(item.id);
+    const compact = opts && opts.compact;
+    return '<div class="card hub-row is-clickable" data-nav="' + navHash + '">'
+      + '<div class="hub-row-main">'
+      + '<div class="hub-overline">' + badge(target ? target.categoryId : item.categoryId)
+      + '<span class="prio-tag prio-' + pLevel + '">' + esc(pLabel) + '</span>'
+      + (priceText ? '<span>' + esc(priceText) + '</span>' : '')
+      + '</div>'
+      + '<b>' + esc(title) + '</b>'
+      + (item.note ? '<span class="row-snippet">' + esc(item.note) + '</span>' : '')
+      + '</div>'
+      + '<div class="hub-row-actions">'
+      + '<button type="button" class="mini-pill primary" data-act="wish-to-record" data-id="' + esc(item.id) + '">记一次</button>'
+      + (!compact
+        ? '<div class="row-sub-actions">'
+          + '<button type="button" class="link-btn" data-act="edit-wish" data-id="' + esc(item.id) + '">编辑</button>'
+          + '<button type="button" class="link-btn danger" data-act="delete-wish" data-id="' + esc(item.id) + '">移除</button>'
+          + '</div>'
+        : '')
+      + '</div></div>';
+  }
+
+  function productCard(item, opts) {
+    const o = opts || {};
+    const stat = o.stat || null;
+    const average = stat ? stat.avg : store.averageScore(item.id);
+    const count = stat ? stat.count : store.recordsOf(item.id).length;
+    const wished = o.wished !== undefined ? o.wished : Boolean(store.wishByProduct(item.id));
+    const color = store.productColor(item);
+    const ct = TJ.colorTheme(color, '#8A5A3C');
+    const cat = store.category(item.categoryId);
+    const profile = cat ? cat.profile : 'generic';
+    const isSticker = Boolean(item.coverPhotoId && item.coverMode === 'sticker');
+    const hasPhotoCover = Boolean(item.coverPhotoId && !isSticker);
+    const bagStyle = hasPhotoCover
+      ? 'background-color:' + esc(ct.base)
+      : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink);
+    const bagInk = !hasPhotoCover && ct.isLight ? ' data-ink="dark"' : '';
+    const bagClass = 'hub-bag bag-' + esc(profile)
+      + (hasPhotoCover ? ' has-cover' : '')
+      + (isSticker ? ' has-sticker' : '');
+    const summary = item.intent || item.description || '';
+    const meta = [item.packaging || item.spec, item.origin].filter(Boolean).join(' · ') || '点击完善档案';
+    const pkMode = Boolean(o.pkMode);
+    const pkIdx = o.pkIndex || 0;
+    const cardAttrs = pkMode
+      ? 'class="card hub-card is-clickable' + (pkIdx ? ' is-pk-selected' : '') + '" data-act="pk-toggle" data-id="' + esc(item.id) + '"'
+      : 'class="card hub-card is-clickable" data-nav="#product/' + esc(item.id) + '"';
+    return '<article ' + cardAttrs + '>'
+      + '<div class="' + bagClass + '" style="' + bagStyle + '"' + bagInk + '>'
+      + (hasPhotoCover ? '<img class="bag-cover-img" data-photo-thumb="' + esc(item.coverPhotoId) + '" alt="">' : '')
+      + (isSticker ? '<img class="bag-sticker-img" data-photo-thumb="' + esc(item.coverPhotoId) + '" alt="">' : '')
+      + '<small>' + esc(item.brand || '') + '</small>'
+      + coverIcon(profile)
+      + '<em>' + esc(store.categoryName(item.categoryId)) + '</em>'
+      + '</div>'
+      + '<div class="hub-main">'
+      + '<div class="hub-overline hub-overline-spread">'
+      + '<span class="overline-left">' + badge(item.categoryId) + (item.designer ? '<span>' + esc(item.designer) + '</span>' : '') + '</span>'
+      + (!pkMode
+        ? '<button type="button" class="wish-icon-btn' + (wished ? ' is-on' : '') + '" data-act="toggle-wish" data-id="' + esc(item.id) + '" aria-label="' + (wished ? '移出想尝' : '加入想尝') + '">'
+          + '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (wished ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6.5 4.2h11a1 1 0 0 1 1 1v15l-6.5-4.3-6.5 4.3v-15a1 1 0 0 1 1-1Z"/></svg>'
+          + '</button>'
+        : '<span class="pk-badge' + (pkIdx ? ' is-on' : '') + '">' + (pkIdx ? '已选 ' + pkIdx : '选对比') + '</span>')
+      + '</div>'
+      + '<div class="bean-name">' + esc(store.productTitle(item)) + '</div>'
+      + '<div class="bean-meta">' + esc(meta) + '</div>'
+      + (summary ? '<div class="card-summary">' + esc(summary.slice(0, 42)) + (summary.length > 42 ? '…' : '') + '</div>' : '')
+      + ((item.tags || []).length
+        ? '<div class="tags">' + item.tags.slice(0, 4).map(function (tag) { return '<span class="tag">' + esc(tag) + '</span>'; }).join('') + '</div>'
+        : '')
+      + '<div class="hub-bottom">'
+      + '<span class="price">' + esc(TJ.formatPrice(item.price, item.currency, item.priceUnit)) + '</span>'
+      + '<div class="card-actions">'
+      + '<span class="muted small-meta">' + (count ? count + ' 次' + (average ? ' · ' + average + '分' : '') : '未品鉴') + '</span>'
+      + (!pkMode ? '<button type="button" class="mini-pill primary" data-act="record-product" data-id="' + esc(item.id) + '">记一次</button>' : '')
+      + '</div></div></div></article>';
+  }
+
+  // ---------- 轻量确认弹窗 ----------
+  function confirmSheet(opts) {
+    const root = document.getElementById('modal-root');
+    if (!root) {
+      if (window.confirm((opts.title ? opts.title + '\n' : '') + (opts.message || ''))) opts.onConfirm();
+      return;
+    }
+    modalConfirmHandler = opts.onConfirm || null;
+    showModal(
+      '<div class="modal-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<h3>' + esc(opts.title || '确认操作') + '</h3>'
+      + '<p>' + esc(opts.message || '') + '</p>'
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn btn-ghost" data-act="modal-cancel">取消</button>'
+      + '<button type="button" class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" data-act="modal-confirm">' + esc(opts.confirmLabel || '确定') + '</button>'
+      + '</div></div>'
+    );
+  }
+
+  function posterSheet(opts) {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    modalConfirmHandler = opts.onShare || null;
+    const switcher = opts.recordId
+      ? '<div class="seg-group poster-style-switch" role="group" aria-label="海报版式">'
+        + '<button type="button" class="seg-btn' + (opts.style !== 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="magazine" data-id="' + esc(opts.recordId) + '">杂志卡片</button>'
+        + '<button type="button" class="seg-btn' + (opts.style === 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="polaroid" data-id="' + esc(opts.recordId) + '">拍立得</button>'
+        + '</div>'
+      : '';
+    showModal(
+      '<div class="modal-sheet poster-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<h3>' + esc(opts.title || '海报预览') + '</h3>'
+      + switcher
+      + '<img class="poster-preview-img" src="' + opts.dataUrl + '" alt="品鉴海报预览">'
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn btn-ghost" data-act="modal-cancel">关闭</button>'
+      + '<button type="button" class="btn btn-primary" data-act="modal-confirm">' + esc(opts.confirmLabel || '保存 / 分享') + '</button>'
+      + '</div></div>'
+    );
+  }
+
+  function closeModal() {
+    const root = document.getElementById('modal-root');
+    if (!root || !root.classList.contains('show')) return;
+    clearTimeout(modalCloseTimer);
+    root.classList.add('is-closing');
+    modalConfirmHandler = null;
+    activeSelectEl = null;
+    modalCloseTimer = setTimeout(function () {
+      root.classList.remove('show', 'is-closing');
+      root.setAttribute('aria-hidden', 'true');
+      root.innerHTML = '';
+    }, 180);
+  }
+
+  function runModalConfirm() {
+    const handler = modalConfirmHandler;
+    closeModal();
+    if (typeof handler === 'function') handler();
+  }
+
+  function pickSelectSheetOption(idx) {
+    const sel = activeSelectEl;
+    closeModal();
+    if (!sel || !sel.options[idx]) return;
+    if (sel.selectedIndex !== idx) {
+      sel.selectedIndex = idx;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function animateCounters(root) {
+    if (!root || typeof requestAnimationFrame !== 'function') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nodes = root.querySelectorAll('.hub-metrics strong, .spend-summary strong');
+    if (!nodes.length) return;
+    const duration = 360;
+    nodes.forEach(function (el) {
+      const raw = String(el.textContent || '').trim();
+      const match = raw.match(/^([^\d.-]*)(-?\d+(?:\.\d+)?)(.*)$/);
+      if (!match) return;
+      const prefix = match[1];
+      const numStr = match[2];
+      const suffix = match[3];
+      const target = Number(numStr);
+      if (!Number.isFinite(target) || target === 0) return;
+      const decimals = (numStr.split('.')[1] || '').length;
+      const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      let lastText = prefix + (decimals ? (0).toFixed(decimals) : '0') + suffix;
+      el.textContent = lastText;
+      function step(now) {
+        if (!el.isConnected) return;
+        const ts = now || Date.now();
+        const t = Math.min(1, Math.max(0, (ts - start) / duration));
+        if (t >= 1) {
+          el.textContent = raw;
+          return;
+        }
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = target * eased;
+        const nextText = prefix + (decimals ? cur.toFixed(decimals) : String(Math.round(cur))) + suffix;
+        if (nextText !== lastText) {
+          el.textContent = nextText;
+          lastText = nextText;
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function loadingInline(text) {
+    return '<div class="loading-row">'
+      + '<span class="dot-loader" aria-hidden="true"><i></i><i></i><i></i></span>'
+      + '<span>' + esc(text || '加载中…') + '</span></div>';
+  }
+
+  function burst(opts) {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const o = opts || {};
+    const count = Math.max(6, Math.min(32, Number(o.count || 18)));
+    const x = Number.isFinite(o.x) ? o.x : Math.round((window.innerWidth || 390) * 0.5);
+    const y = Number.isFinite(o.y) ? o.y : Math.round((window.innerHeight || 780) * 0.42);
+    const spread = Number(o.spread || 120);
+    const palette = ['#c64a2e', '#e07d5a', '#d99f4c', '#568164', '#8a5a3c', '#f7e6ce'];
+    const host = document.createElement('div');
+    host.className = 'burst-layer';
+    host.setAttribute('aria-hidden', 'true');
+    host.style.left = x + 'px';
+    host.style.top = y + 'px';
+    for (let i = 0; i < count; i += 1) {
+      const p = document.createElement('i');
+      const angle = (Math.PI * 2 * i / count) + (Math.random() - 0.5) * 0.45;
+      const dist = spread * (0.42 + Math.random() * 0.72);
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - (spread * 0.28);
+      const rot = Math.round((Math.random() - 0.5) * 520);
+      const size = (4.5 + Math.random() * 4.5).toFixed(1);
+      const dur = Math.round(580 + Math.random() * 340);
+      p.className = 'burst-piece' + (i % 3 === 0 ? ' is-dot' : '');
+      p.style.backgroundColor = palette[i % palette.length];
+      p.style.width = size + 'px';
+      p.style.height = (i % 3 === 0 ? size : (Number(size) * 0.58).toFixed(1)) + 'px';
+      p.style.setProperty('--dx', dx.toFixed(1) + 'px');
+      p.style.setProperty('--dy', dy.toFixed(1) + 'px');
+      p.style.setProperty('--rot', rot + 'deg');
+      p.style.setProperty('--dur', dur + 'ms');
+      p.style.setProperty('--delay', Math.round(Math.random() * 80) + 'ms');
+      host.appendChild(p);
+    }
+    document.body.appendChild(host);
+    setTimeout(function () {
+      if (host.parentNode) host.parentNode.removeChild(host);
+    }, 1100);
+  }
+
+  function openCoverStudioSheet(opts) {
+    const o = opts || {};
+    const ct = TJ.colorTheme(o.color || '#8A5A3C', '#8A5A3C');
+    const mode = o.mode || (o.preCut ? 'border' : 'cutout');
+    const tol = Number(o.tolerance !== undefined ? o.tolerance : 34);
+    const border = Number(o.borderPx !== undefined ? o.borderPx : 10);
+    const hint = o.preCut
+      ? '已检测到透明底图，自动跳过抠图并包上白边。'
+      : '白底或纯色官图效果最佳；复杂实拍可切换「原图铺满」。';
+    showModal(
+      '<div class="modal-sheet cover-studio-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<div class="color-sheet-head">'
+      + '<h3>贴纸封面预览</h3>'
+      + '<div class="studio-head-right">'
+      + '<span class="upload-count" id="cover-studio-badge">' + (o.preCut ? '透明底图' : '离线抠图') + '</span>'
+      + '<button type="button" class="mini-pill" id="cover-crop-toggle" data-act="cover-crop-toggle">框选裁剪</button>'
+      + '</div>'
+      + '</div>'
+      + '<div id="cover-preview-pane">'
+      + '<div class="studio-preview-wrap">'
+      + '<div id="cover-studio-card" class="studio-bag-preview' + (mode === 'photo' ? ' is-photo' : ' is-sticker') + '" style="background:' + esc(ct.gradient) + ';color:' + esc(ct.ink) + '"' + (ct.isLight ? ' data-ink="dark"' : '') + '>'
+      + '<img id="cover-studio-img" src="' + (o.previewUrl || '') + '" alt="封面预览">'
+      + '</div>'
+      + '</div>'
+      + '<div class="seg-group studio-mode-seg" role="radiogroup" aria-label="封面模式">'
+      + '<button type="button" class="seg-btn' + (mode === 'cutout' ? ' active' : '') + '" data-act="cover-mode" data-value="cutout">自动抠图</button>'
+      + '<button type="button" class="seg-btn' + (mode === 'border' ? ' active' : '') + '" data-act="cover-mode" data-value="border">仅加白边</button>'
+      + '<button type="button" class="seg-btn' + (mode === 'photo' ? ' active' : '') + '" data-act="cover-mode" data-value="photo">原图铺满</button>'
+      + '</div>'
+      + '<div id="cover-tol-wrap" class="studio-slider-row' + (mode === 'cutout' ? '' : ' is-hidden') + '">'
+      + '<div class="studio-slider-head"><span>抠图容差</span><b id="cover-tol-val">' + tol + '</b></div>'
+      + '<input type="range" id="cover-tol-range" class="studio-range" min="8" max="88" step="1" value="' + tol + '">'
+      + '</div>'
+      + '<div id="cover-border-wrap" class="studio-slider-row' + (mode === 'photo' ? ' is-hidden' : '') + '">'
+      + '<div class="studio-slider-head"><span>白边粗细</span><b id="cover-border-val">' + border + ' px</b></div>'
+      + '<input type="range" id="cover-border-range" class="studio-range" min="0" max="20" step="1" value="' + border + '">'
+      + '</div>'
+      + '<p class="hint studio-hint" id="cover-studio-hint">' + esc(hint) + '</p>'
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn btn-ghost" data-act="modal-cancel">取消</button>'
+      + '<button type="button" class="btn btn-primary" data-act="cover-studio-save">设为封面</button>'
+      + '</div>'
+      + '</div>'
+      + '<div id="cover-crop-pane" class="is-hidden">'
+      + '<p class="hint studio-crop-tip">拖动框选商品主体，避开推广文字与角标</p>'
+      + '<div class="studio-crop-wrap">'
+      + '<div class="studio-crop-stage" id="cover-crop-stage">'
+      + '<img id="cover-crop-img" src="' + (o.fullUrl || o.previewUrl || '') + '" alt="原图裁剪" draggable="false">'
+      + '<div class="studio-crop-box" id="cover-crop-box">'
+      + '<span class="crop-handle is-nw" data-handle="nw"></span>'
+      + '<span class="crop-handle is-ne" data-handle="ne"></span>'
+      + '<span class="crop-handle is-sw" data-handle="sw"></span>'
+      + '<span class="crop-handle is-se" data-handle="se"></span>'
+      + '</div>'
+      + '</div>'
+      + '</div>'
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn btn-ghost" data-act="cover-crop-reset">重置整图</button>'
+      + '<button type="button" class="btn btn-primary" data-act="cover-crop-apply">应用裁剪</button>'
+      + '</div>'
+      + '</div>'
+      + '</div>'
+    );
+  }
+
+  TJ.ui = {
+    navIcon: navIcon,
+    openCoverStudioSheet: openCoverStudioSheet,
+    animateCounters: animateCounters,
+    loadingInline: loadingInline,
+    burst: burst,
+    coverIcon: coverIcon,
+    sensoryAxesFor: sensoryAxesFor,
+    flavorRadarSvg: flavorRadarSvg,
+    backButton: backButton,
+    header: header,
+    badge: badge,
+    categoryOptions: categoryOptions,
+    categoryChips: categoryChips,
+    fieldInput: fieldInput,
+    collectFields: collectFields,
+    scorePicker: scorePicker,
+    repurchasePicker: repurchasePicker,
+    colorSwatches: colorSwatches,
+    openColorSheet: openColorSheet,
+    applyColorSheetValue: applyColorSheetValue,
+    hslToHex: hslToHex,
+    openSelectSheet: openSelectSheet,
+    enhanceSelects: enhanceSelects,
+    pickSelectSheetOption: pickSelectSheetOption,
+    spec: spec,
+    progress: progress,
+    emptyCard: emptyCard,
+    recordRow: recordRow,
+    wishRow: wishRow,
+    productCard: productCard,
+    confirmSheet: confirmSheet,
+    posterSheet: posterSheet,
+    closeModal: closeModal,
+    runModalConfirm: runModalConfirm
+  };
+})(window.TJ);

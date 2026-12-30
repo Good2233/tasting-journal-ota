@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#F7F4ED">
+  <title>品鉴手记</title>
+  <script>
+    (function () {
+      try {
+        var m = JSON.parse(localStorage.getItem('tasting_theme_v1') || '"auto"');
+        var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'auto';
+        var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'auto');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+  </div>
+  <main id="app" aria-live="polite"></main>
+  <nav id="bottom-nav" class="bottom-nav" aria-label="主导航"></nav>
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+  <div id="photo-viewer" class="photo-viewer" role="dialog" aria-label="照片大图">
+    <div id="photo-viewer-counter" class="photo-viewer-counter is-hidden"></div>
+    <button type="button" class="photo-viewer-nav is-prev is-hidden" id="photo-viewer-prev" data-act="photo-prev" aria-label="上一张">‹</button>
+    <div id="photo-viewer-stage" class="photo-viewer-stage">
+      <img id="photo-viewer-img" alt="照片大图">
+    </div>
+    <button type="button" class="photo-viewer-nav is-next is-hidden" id="photo-viewer-next" data-act="photo-next" aria-label="下一张">›</button>
+    <button type="button" class="photo-viewer-close" data-act="close-photo" aria-label="关闭">×</button>
+  </div>
+  <input id="cover-file-input" class="sr-file-input" type="file" accept="image/*">
+  <div id="modal-root" class="modal-backdrop" aria-hidden="true"></div>
+
+  <script src="data/products.js"></script>
+  <script src="data/coffee-products.js"></script>
+  <script src="data/seed-intents.js"></script>
+  <script src="js/constants.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/cutout.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/poster.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
