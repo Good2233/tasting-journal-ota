@@ -793,15 +793,59 @@ a {
   font-size: 13.5px;
 }
 
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .filters {
   display: flex;
   overflow-x: auto;
   margin: 12px -16px 0;
-  padding: 0 36px 2px 16px;
+  padding: 0 28px 2px 16px;
   gap: 7px;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%);
+  scroll-padding-inline: 28px;
+  --fade-size: 30px;
+}
+
+@supports ((animation-timeline: scroll()) and (animation-range: 0px 10px)) {
+  .filters {
+    mask:
+      linear-gradient(#000, #000) no-clip subtract,
+      linear-gradient(to right, #000, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, #000) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: reveal-fade-start linear both, hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+}
+
+@supports not ((animation-timeline: scroll()) and (animation-range: 0px 10px)) {
+  .filters {
+    padding-right: 36px;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%);
+  }
+}
+
+@keyframes reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
 }
 
 .filters::-webkit-scrollbar {
@@ -1039,6 +1083,17 @@ a {
   margin-bottom: 12px;
   padding: 13px;
   gap: 13px;
+}
+
+/* 首屏折叠线以下的长列表卡片延迟布局与绘制，降低中低端安卓机滚动开销 */
+#library-results .hub-card:nth-child(n+6) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 196px;
+}
+
+#record-results .hub-row:nth-child(n+10) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 86px;
 }
 
 .hub-bag {
@@ -1425,7 +1480,7 @@ a {
 
 .repur-pill.is-maybe {
   background: rgba(196, 134, 48, 0.16);
-  color: #9e6514;
+  color: #6e4709;
 }
 
 .repur-pill.is-no {
@@ -1717,7 +1772,7 @@ a {
 
 .seg-btn.active.is-maybe {
   background: rgba(196, 134, 48, 0.16);
-  color: #9e6514;
+  color: #6e4709;
 }
 
 .seg-btn.active.is-no {
@@ -2704,6 +2759,17 @@ a {
   to { opacity: 1; transform: translate3d(0, -50%, 0) rotate(2.5deg) scale(1); }
 }
 
+@keyframes heroStickerParallax {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  to {
+    translate: 0 28px;
+    rotate: 3.5deg;
+  }
+}
+
 .hero-sticker-img {
   position: absolute;
   z-index: 1;
@@ -2716,6 +2782,19 @@ a {
   filter: drop-shadow(0 8px 16px rgba(28, 18, 10, 0.3));
   pointer-events: none;
   animation: stickerDropIn 0.42s var(--ease-out) backwards;
+}
+
+@supports ((animation-timeline: scroll()) and (animation-range: 0px 10px)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-sticker-img {
+      animation-name: stickerDropIn, heroStickerParallax;
+      animation-duration: 0.42s, auto;
+      animation-timing-function: var(--ease-out), linear;
+      animation-fill-mode: backwards, both;
+      animation-timeline: auto, scroll(root block);
+      animation-range: normal, 0px 320px;
+    }
+  }
 }
 
 @keyframes fpPop {
@@ -3708,6 +3787,8 @@ a {
   align-items: flex-end;
   justify-content: center;
   padding: 16px;
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgba(24, 20, 16, 0.36);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -3725,6 +3806,7 @@ a {
 .modal-sheet {
   width: 100%;
   max-width: 480px;
+  overscroll-behavior: contain;
   padding: 12px 16px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 28px;
@@ -3828,6 +3910,103 @@ a {
   overscroll-behavior: contain;
   scrollbar-width: none;
   padding-bottom: 4px;
+}
+
+.select-sheet-list,
+.cover-studio-sheet {
+  container-type: scroll-state;
+  --scroll-hint-shadow: rgb(40 28 18 / 0.14);
+}
+
+:root[data-theme="dark"] .select-sheet-list,
+:root[data-theme="dark"] .cover-studio-sheet {
+  --scroll-hint-shadow: rgb(0 0 0 / 0.44);
+}
+
+.select-sheet-list::before,
+.select-sheet-list::after,
+.cover-studio-sheet::before,
+.cover-studio-sheet::after {
+  content: "";
+  display: block;
+  position: sticky;
+  flex-shrink: 0;
+  block-size: 0.75rem;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.cover-studio-sheet::before,
+.select-sheet-list::before {
+  inset-block-start: 0;
+  background: radial-gradient(farthest-side at 50% 0, var(--scroll-hint-shadow), transparent);
+}
+
+.cover-studio-sheet::after,
+.select-sheet-list::after {
+  inset-block-end: 0;
+  background: radial-gradient(farthest-side at 50% 100%, var(--scroll-hint-shadow), transparent);
+}
+
+.cover-studio-sheet::before {
+  margin-block-end: -0.75rem;
+}
+
+.cover-studio-sheet::after {
+  margin-block-start: -0.75rem;
+}
+
+.select-sheet-list::before {
+  margin-block-end: calc(-0.75rem - 5px);
+}
+
+.select-sheet-list::after {
+  margin-block-start: calc(-0.75rem - 5px);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .select-sheet-list::before,
+  .cover-studio-sheet::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .select-sheet-list::after,
+  .cover-studio-sheet::after {
+    opacity: 1;
+  }
+}
+
+@keyframes showScrollShadow {
+  to {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0px 10px)) {
+    .select-sheet-list::before,
+    .select-sheet-list::after,
+    .cover-studio-sheet::before,
+    .cover-studio-sheet::after {
+      animation: showScrollShadow linear both;
+      animation-timeline: scroll();
+    }
+
+    .select-sheet-list::before,
+    .cover-studio-sheet::before {
+      animation-range: 0 2rem;
+    }
+
+    .select-sheet-list::after,
+    .cover-studio-sheet::after {
+      animation-direction: reverse;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+  }
 }
 
 .select-sheet-opt {
@@ -4525,10 +4704,16 @@ a {
   position: absolute;
   left: 14%;
   right: 14%;
+  top: 50%;
   height: 2px;
   background: var(--accent);
   box-shadow: 0 0 12px var(--accent);
-  animation: scanLine 1.8s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barcode-scan-line {
+    animation: scanLine 1.8s ease-in-out infinite alternate;
+  }
 }
 
 @keyframes scanLine {

@@ -1362,6 +1362,8 @@ window.TJ = window.TJ || {};
     wishlist: '想尝'
   };
   let scrollRaf = 0;
+  const hasNativeScrollTimeline = Boolean(window.CSS && CSS.supports && CSS.supports('(animation-timeline: scroll()) and (animation-range: 0px 10px)'));
+  const prefersReducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function updateScrollChrome() {
     const y = window.scrollY || window.pageYOffset || 0;
@@ -1373,7 +1375,7 @@ window.TJ = window.TJ || {};
       bar.classList.toggle('is-visible', show);
       bar.setAttribute('aria-hidden', show ? 'false' : 'true');
     }
-    if (state.currentHead === 'product') {
+    if (state.currentHead === 'product' && !hasNativeScrollTimeline && !prefersReducedMotion) {
       const sticker = document.querySelector('.hero-sticker-img');
       if (sticker) {
         const shift = Math.min(28, Math.max(-6, y * 0.14));

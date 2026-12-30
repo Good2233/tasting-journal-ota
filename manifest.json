@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.1.1-local",
+  "version": "2.1.2-local",
   "minNativeVersion": 19,
-  "notes": "v2.1.1 安全加固：ECDSA P-256 清单签名(manifest.sig)、锁定官方更新域名白名单、拒绝重定向、严格 CSP（外置 theme-init.js），需升级 APK 至原生 19",
-  "publishedAt": "2026-12-30T16:43:11.299Z",
+  "notes": "v2.1.2 应用 Modern Web Guidance（动态边缘淡出遮罩、滚动驱动贴纸视差、弹窗滚动防穿透与长列表按需渲染）并结合 Stitch DESIGN.md 优化对比度",
+  "publishedAt": "2026-12-30T16:50:39.648Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,12 +27,12 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "a1b44131868c544fb1afeb04bde1373ec9ecf36c856c87414eb76217ac1507f4",
-      "size": 119041
+      "sha256": "15a2fe6db53ce138a88c11fabeae8296fd1fc4192dc39710af07278dfc0a7660",
+      "size": 119371
     },
     {
       "path": "js/constants.js",
-      "sha256": "9a576abbe63a83328438fdcf162e05529229430e616d2e1fada9b7ca445c8f01",
+      "sha256": "f0c10140a59b9e6c5f448362b3651f4607c8da321f0d00ec551d27d5172b2f77",
       "size": 7800
     },
     {
@@ -72,8 +72,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "b2303d488c810cdcc3c3a03070ebbf1b4b18938bc4bb5dbc9e4e300df1ed919f",
-      "size": 96525
+      "sha256": "c2dd300a0e0d31161df932548b38ea8912ec7e64224da18b0644e34ae6c40231",
+      "size": 100852
     }
   ]
 }
