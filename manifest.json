@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.1.2-local",
+  "version": "2.1.3-local",
   "minNativeVersion": 19,
-  "notes": "v2.1.2 应用 Modern Web Guidance（动态边缘淡出遮罩、滚动驱动贴纸视差、弹窗滚动防穿透与长列表按需渲染）并结合 Stitch DESIGN.md 优化对比度",
-  "publishedAt": "2026-12-30T16:50:39.648Z",
+  "notes": "v2.1.3 图鉴/详情/列表默认封面全面升级为白边模切品类小插画贴纸（拉面碗、杯面、咖啡袋、咖啡杯、茶饮瓶、牛奶盒、汽水罐、通用杯）",
+  "publishedAt": "2026-12-30T16:56:59.431Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -32,7 +32,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "f0c10140a59b9e6c5f448362b3651f4607c8da321f0d00ec551d27d5172b2f77",
+      "sha256": "e4b8daf315de7690c1adff68ddec45f655908c45afb8c896cd5314b225673142",
       "size": 7800
     },
     {
@@ -57,8 +57,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "a8d16e04a11892cd81d94d30c9be0effd426a2dacd4e3f51b49244d9335fe062",
-      "size": 48451
+      "sha256": "c8073ff91e2c6cebf10c497f4e220ce832730af5b2a46fa1bcb4502f2c8065dd",
+      "size": 53894
     },
     {
       "path": "js/utils.js",
@@ -67,13 +67,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "948a00491ff8e0485dcae701746ac3e67cd587630014b3fa6a9f0c48c9390d95",
-      "size": 102349
+      "sha256": "a7e521a07aa684d0b7f85d7af1d9e34eb869ebd7030ff523c405efaa7924db4f",
+      "size": 102747
     },
     {
       "path": "styles.css",
-      "sha256": "c2dd300a0e0d31161df932548b38ea8912ec7e64224da18b0644e34ae6c40231",
-      "size": 100852
+      "sha256": "5bcc44ccb70a3be5473259462e293f755b88c288ff8a4c30c7d5934be6cfd819",
+      "size": 102328
     }
   ]
 }

@@ -766,14 +766,19 @@ window.TJ = window.TJ || {};
         const ct = TJ.colorTheme(color, '#8A5A3C');
         const isSticker = Boolean(item.coverPhotoId && item.coverMode === 'sticker');
         const hasPhotoCover = Boolean(item.coverPhotoId && !isSticker);
+        const isIllusHero = !hasPhotoCover && !isSticker;
+        const cat = store.category(item.categoryId);
+        const profile = cat ? cat.profile : 'generic';
+        const form = (item.fields && item.fields.form) || item.packaging || '';
         const heroStyle = hasPhotoCover
           ? 'background-color:' + esc(ct.base)
           : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink);
         const heroInk = !hasPhotoCover && ct.isLight ? ' data-ink="dark"' : '';
-        const cls = 't-hero' + (hasPhotoCover ? ' has-cover' : '') + (isSticker ? ' has-sticker' : '');
+        const cls = 't-hero' + (hasPhotoCover ? ' has-cover' : '') + (isSticker || isIllusHero ? ' has-sticker' : '');
         return '<section class="' + cls + '" style="' + heroStyle + '"' + heroInk + '>'
           + (hasPhotoCover ? '<img class="hero-cover-img" data-photo-id="' + esc(item.coverPhotoId) + '" alt="">' : '')
-          + (isSticker ? '<img class="hero-sticker-img" data-photo-id="' + esc(item.coverPhotoId) + '" alt="">' : '');
+          + (isSticker ? '<img class="hero-sticker-img" data-photo-id="' + esc(item.coverPhotoId) + '" alt="">' : '')
+          + (isIllusHero ? '<div class="hero-sticker-img hero-sticker-illus">' + ui.coverIcon(profile, color, form, 96) + '</div>' : '');
       })()
       + '<div class="t-hero-top"><span class="eyebrow">' + esc(store.categoryPath(item.categoryId)) + '</span>'
       + (avg ? '<span class="hero-score' + (Number(avg) >= 9 ? ' is-high' : '') + '">' + esc(avg) + '<small>分</small></span>' : '')

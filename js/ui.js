@@ -166,24 +166,85 @@ window.TJ = window.TJ || {};
     return '<svg ' + common + '><path d="M6.5 4.2h11a1 1 0 0 1 1 1v15l-6.5-4.3-6.5 4.3v-15a1 1 0 0 1 1-1Z"/></svg>';
   }
 
-  function coverIcon(profile) {
-    const attrs = 'class="bag-glyph" width="38" height="38" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  function coverIcon(profile, color, form, size) {
+    const ct = TJ.colorTheme(color || (profile === 'coffee' ? '#8A5A3C' : profile === 'tea' ? '#2E6F40' : profile === 'dairy' ? '#B88B42' : profile === 'soda' ? '#C64A2E' : profile === 'noodle' ? '#C64A2E' : '#5C4C46'), '#8A5A3C');
+    const body = esc(ct.base);
+    const ink = ct.isLight ? '#6B4A2E' : body;
+    const isRedTone = /^#(c6|c9|d9|e8|b9|9f|b4|a8|d0|e0|f0)/i.test(ct.base) && !ct.isLight;
+    const dot = isRedTone ? '#D4A553' : '#C64A2E';
+    const px = Number(size) || 54;
+    const cls = px <= 40 ? 'illus-svg illus-svg-sm' : 'bag-illus-svg';
+    const attrs = 'class="' + cls + '" width="' + px + '" height="' + px + '" viewBox="0 0 64 64" fill="none" aria-hidden="true"';
+    const f = String(form || '');
     if (profile === 'coffee') {
-      return '<svg ' + attrs + '><path d="M11 8h14l2 5-1 16H10L9 13l2-5Z"/><path d="M9 13h18"/><ellipse cx="18" cy="21" rx="3.4" ry="4.4"/><path d="M18 16.8c-1.2 2.4 1.2 5.4 0 8.2"/></svg>';
+      if (f.indexOf('即饮') !== -1 || f.indexOf('胶囊') !== -1) {
+        return '<svg ' + attrs + '>'
+          + '<path d="M18 22h28l-3.6 26.5a3 3 0 0 1-3 2.5H24.6a3 3 0 0 1-3-2.5L18 22Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
+          + '<rect x="15" y="16" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.6"/>'
+          + '<rect x="25" y="12.5" width="14" height="4" rx="2" fill="#7D5711" stroke="#FBF7F0" stroke-width="2"/>'
+          + '<rect x="23" y="30" width="18" height="12" rx="3" fill="#FBF7F0"/>'
+          + '<circle cx="32" cy="36" r="3.4" fill="' + ink + '"/>'
+          + '</svg>';
+      }
+      return '<svg ' + attrs + '>'
+        + '<path d="M19 16l3.4-7h19.2L45 16" fill="#6B4A35" stroke="#FBF7F0" stroke-width="3" stroke-linejoin="round"/>'
+        + '<rect x="16" y="15" width="32" height="38" rx="6" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
+        + '<line x1="18" y1="21" x2="46" y2="21" stroke="#FBF7F0" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>'
+        + '<rect x="22" y="27" width="20" height="15" rx="3" fill="#FBF7F0"/>'
+        + '<circle cx="32" cy="34.5" r="3.8" fill="' + dot + '"/>'
+        + '</svg>';
     }
     if (profile === 'noodle') {
-      return '<svg ' + attrs + '><path d="M6 17h24c-.8 7.2-5.1 11-12 11S6.8 24.2 6 17Z"/><path d="M11 28.5h14"/><path d="M13 13c0-2 1.8-2.2 1.8-4.2M18.5 13c0-2 1.8-2.2 1.8-4.2M24 13c0-2 1.8-2.2 1.8-4.2"/></svg>';
+      if (f.indexOf('杯') !== -1) {
+        return '<svg ' + attrs + '>'
+          + '<path d="M23 14c0-2.5 2-2.8 2-5.2M32 13c0-2.5 2-2.8 2-5.2M41 14c0-2.5 2-2.8 2-5.2" stroke="#D4A553" stroke-width="2.6" stroke-linecap="round"/>'
+          + '<path d="M17 20h30l-3.8 29a3 3 0 0 1-3 2.6H23.8a3 3 0 0 1-3-2.6L17 20Z" fill="#FBF7F0" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
+          + '<path d="M18.6 29h26.8l-1.9 14.5H20.5L18.6 29Z" fill="' + body + '"/>'
+          + '<ellipse cx="32" cy="20" rx="15" ry="3.5" fill="#DFD3C3" stroke="#FBF7F0" stroke-width="2.4"/>'
+          + '<circle cx="32" cy="36.2" r="3.6" fill="#FBF7F0"/>'
+          + '</svg>';
+      }
+      return '<svg ' + attrs + '>'
+        + '<path d="M19 25c4-3.8 8.5 0 12.5-3.8s8.5 0 12.5-3.8" stroke="#D4A553" stroke-width="2.8" stroke-linecap="round"/>'
+        + '<line x1="38" y1="12" x2="54" y2="21" stroke="#6B4F3E" stroke-width="3.2" stroke-linecap="round"/>'
+        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#FBF7F0" stroke-width="5.2" stroke-linecap="round"/>'
+        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#8C6A54" stroke-width="2.6" stroke-linecap="round"/>'
+        + '<rect x="21" y="47.5" width="22" height="5" rx="2" fill="#7D5711" stroke="#FBF7F0" stroke-width="2"/>'
+        + '<path d="M11 29h42c0 12.2-9 20-21 20S11 41.2 11 29Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
+        + '<path d="M16 33.5c2.2 6.5 8 10.5 16 10.5" stroke="#FBF7F0" stroke-opacity="0.32" stroke-width="2.4" stroke-linecap="round"/>'
+        + '</svg>';
     }
     if (profile === 'tea') {
-      return '<svg ' + attrs + '><path d="M9 14h15v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-6Z"/><path d="M24 16h2.2a2.8 2.8 0 0 1 0 5.6H24"/><path d="M14 9c1.2 1.4 1.2 2.5 0 3.6M19 8.5c1.2 1.4 1.2 2.5 0 3.6"/></svg>';
+      return '<svg ' + attrs + '>'
+        + '<rect x="25.5" y="9" width="13" height="7" rx="2.5" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.6"/>'
+        + '<rect x="21" y="15.5" width="22" height="36" rx="7" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
+        + '<rect x="23.5" y="25" width="17" height="16.5" rx="2.5" fill="#FBF7F0"/>'
+        + '<circle cx="32" cy="33.2" r="4.2" fill="' + ink + '"/>'
+        + '</svg>';
     }
     if (profile === 'dairy') {
-      return '<svg ' + attrs + '><path d="M14 6h8v5l3 4v13H11V15l3-4V6Z"/><path d="M14 10h8"/><path d="M18 18.5c2 2.6 2.8 4 2.8 5.2a2.8 2.8 0 0 1-5.6 0c0-1.2.8-2.6 2.8-5.2Z"/></svg>';
+      return '<svg ' + attrs + '>'
+        + '<path d="M20 21l6.5-10h11L44 21" fill="#DFD3C3" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
+        + '<rect x="20" y="20.5" width="24" height="31" rx="3" fill="#EFE6D8" stroke="#FBF7F0" stroke-width="3.4"/>'
+        + '<rect x="23.5" y="29" width="17" height="13" rx="2.5" fill="' + body + '"/>'
+        + '<circle cx="32" cy="35.5" r="3" fill="#FBF7F0"/>'
+        + '</svg>';
     }
     if (profile === 'soda') {
-      return '<svg ' + attrs + '><path d="M14.5 5h7v5.5l2.5 4.2V29H12V14.7l2.5-4.2V5Z"/><circle cx="16.5" cy="20" r="1.4"/><circle cx="20" cy="24" r="1.1"/><circle cx="19" cy="16.5" r="0.9"/></svg>';
+      return '<svg ' + attrs + '>'
+        + '<rect x="24.5" y="11" width="15" height="4.5" rx="1.8" fill="#A9A197" stroke="#FBF7F0" stroke-width="2.2"/>'
+        + '<rect x="21" y="15" width="22" height="36" rx="5.5" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
+        + '<circle cx="32" cy="33" r="5.5" fill="#FBF7F0"/>'
+        + '<circle cx="38.5" cy="23.5" r="2.1" fill="#FBF7F0" fill-opacity="0.9"/>'
+        + '<circle cx="26.2" cy="42.5" r="1.6" fill="#FBF7F0" fill-opacity="0.8"/>'
+        + '</svg>';
     }
-    return '<svg ' + attrs + '><rect x="9" y="7" width="18" height="22" rx="3"/><path d="M13 13h10M13 18h10M13 23h6"/></svg>';
+    return '<svg ' + attrs + '>'
+      + '<path d="M18 21h28l-3.4 27a3 3 0 0 1-3 2.6H24.4a3 3 0 0 1-3-2.6L18 21Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
+      + '<rect x="15" y="15" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.4"/>'
+      + '<circle cx="32" cy="35" r="5" fill="#FBF7F0"/>'
+      + '<circle cx="32" cy="35" r="2.2" fill="' + dot + '"/>'
+      + '</svg>';
   }
 
   function sensoryAxesFor(categoryId) {
@@ -548,6 +609,14 @@ window.TJ = window.TJ || {};
         + '<img data-photo-thumb="' + esc(fallbackCover) + '" alt=""></span>';
     } else if (fallbackCover) {
       thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(fallbackCover) + '" alt="">';
+    } else if (target) {
+      const cat = store.category(target.categoryId);
+      const profile = cat ? cat.profile : 'generic';
+      const color = store.productColor(target);
+      const ct = TJ.colorTheme(color, '#8A5A3C');
+      const form = (target.fields && target.fields.form) || target.packaging || '';
+      thumbHtml = '<span class="row-sticker-thumb is-illus" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+        + coverIcon(profile, color, form, 36) + '</span>';
     }
     return '<div class="card hub-row is-clickable" data-nav="#record/' + esc(item.id) + '">'
       + '<div class="hub-row-main">'
@@ -584,6 +653,14 @@ window.TJ = window.TJ || {};
       } else {
         thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(target.coverPhotoId) + '" alt="">';
       }
+    } else if (target || item.categoryId) {
+      const cat = store.category(target ? target.categoryId : item.categoryId);
+      const profile = cat ? cat.profile : 'generic';
+      const color = target ? store.productColor(target) : (cat ? cat.color : '#8A5A3C');
+      const ct = TJ.colorTheme(color, '#8A5A3C');
+      const form = target ? ((target.fields && target.fields.form) || target.packaging || '') : '';
+      thumbHtml = '<span class="row-sticker-thumb is-illus" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+        + coverIcon(profile, color, form, 36) + '</span>';
     }
     return '<div class="card hub-row is-clickable" data-nav="' + navHash + '">'
       + thumbHtml
@@ -618,15 +695,16 @@ window.TJ = window.TJ || {};
     const profile = cat ? cat.profile : 'generic';
     const isSticker = Boolean(item.coverPhotoId && item.coverMode === 'sticker');
     const hasPhotoCover = Boolean(item.coverPhotoId && !isSticker);
-    const bagStyle = isSticker
+    const isIllus = !hasPhotoCover && !isSticker;
+    const form = (item.fields && item.fields.form) || item.packaging || '';
+    const bagStyle = isSticker || isIllus
       ? 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder)
-      : (hasPhotoCover
-        ? 'background-color:' + esc(ct.base)
-        : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink));
-    const bagInk = !hasPhotoCover && !isSticker && ct.isLight ? ' data-ink="dark"' : '';
+      : 'background-color:' + esc(ct.base);
+    const bagInk = '';
     const bagClass = 'hub-bag bag-' + esc(profile)
       + (hasPhotoCover ? ' has-cover' : '')
-      + (isSticker ? ' has-sticker' : '');
+      + (isSticker ? ' has-sticker' : '')
+      + (isIllus ? ' has-illus' : '');
     const summary = item.intent || item.description || '';
     const meta = [item.packaging || item.spec, item.origin].filter(Boolean).join(' · ') || '点击完善档案';
     const pkMode = Boolean(o.pkMode);
@@ -638,9 +716,8 @@ window.TJ = window.TJ || {};
       + '<div class="' + bagClass + '" style="' + bagStyle + '"' + bagInk + '>'
       + (hasPhotoCover ? '<img class="bag-cover-img" data-photo-thumb="' + esc(item.coverPhotoId) + '" alt="">' : '')
       + (isSticker ? '<img class="bag-sticker-img" data-photo-thumb="' + esc(item.coverPhotoId) + '" alt="">' : '')
-      + '<small>' + esc(item.brand || '') + '</small>'
-      + coverIcon(profile)
-      + '<em>' + esc(store.categoryName(item.categoryId)) + '</em>'
+      + (isIllus ? coverIcon(profile, color, form, 54) + '<em class="bag-illus-cap">' + esc(item.brand || store.categoryName(item.categoryId)) + '</em>' : '')
+      + (!isIllus ? '<small>' + esc(item.brand || '') + '</small><em>' + esc(store.categoryName(item.categoryId)) + '</em>' : '')
       + '</div>'
       + '<div class="hub-main">'
       + '<div class="hub-overline hub-overline-spread">'
