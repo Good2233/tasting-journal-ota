@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.0.1-local';
+  TJ.APP_VERSION = '2.0.2-local';
   TJ.DEFAULT_OTA_URL = 'https://good2233.github.io/tasting-journal-ota/manifest.json';
 
   // 再记一次时沿用的「制作/采购参数」键（评分与感官分不沿用，防止误存旧分）

@@ -1308,6 +1308,7 @@ window.TJ = window.TJ || {};
 
     app.innerHTML = html;
     ui.enhanceSelects(app);
+    if (ui.syncSegThumbs) ui.syncSegThumbs(app);
     if (!preserveScroll) {
       app.classList.remove('page-enter', 'page-enter-tab', 'page-enter-forward', 'page-enter-back');
       void app.offsetWidth;
@@ -1331,6 +1332,43 @@ window.TJ = window.TJ || {};
     }
     if (head === 'settings' || head === 'categories') refreshPhotoStats();
     hydratePhotos();
+    updateScrollChrome();
+  }
+
+  function flashListSwap(selector) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    el.classList.remove('list-swap-in');
+    void el.offsetWidth;
+    el.classList.add('list-swap-in');
+  }
+
+  const STICKY_TITLES = {
+    home: '品鉴手记',
+    records: '品鉴',
+    library: '图鉴',
+    wishlist: '想尝'
+  };
+  let scrollRaf = 0;
+
+  function updateScrollChrome() {
+    const y = window.scrollY || window.pageYOffset || 0;
+    const bar = document.getElementById('sticky-mini-bar');
+    if (bar) {
+      const title = STICKY_TITLES[state.currentHead] || '';
+      const show = Boolean(title && y > 76);
+      if (show && bar.textContent !== title) bar.textContent = title;
+      bar.classList.toggle('is-visible', show);
+      bar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    }
+    if (state.currentHead === 'product') {
+      const sticker = document.querySelector('.hero-sticker-img');
+      if (sticker) {
+        const shift = Math.min(28, Math.max(-6, y * 0.14));
+        const rot = 2.5 + Math.min(3.5, Math.max(-1, y * 0.015));
+        sticker.style.transform = 'translate3d(0, calc(-50% + ' + shift.toFixed(1) + 'px), 0) rotate(' + rot.toFixed(2) + 'deg)';
+      }
+    }
   }
 
   // ---------- 全局事件委托 ----------
@@ -1433,6 +1471,10 @@ window.TJ = window.TJ || {};
         ui.closeModal();
         return;
       }
+      if (act === 'scroll-top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       if (act === 'back') return goBack();
       if (act === 'tab') return navigate('#' + (el.dataset.tab || 'home'));
       if (act === 'open-settings' || act === 'open-categories') return navigate('#settings');
@@ -1455,8 +1497,8 @@ window.TJ = window.TJ || {};
         if (state.recordView === 'insights') ui.animateCounters(app);
         return;
       }
-      if (act === 'record-category') { state.records.categoryId = id; state.records.limit = 30; return renderCurrentOnly(); }
-      if (act === 'record-mode') { state.records.mode = el.dataset.value || 'all'; state.records.limit = 30; return renderCurrentOnly(); }
+      if (act === 'record-category') { state.records.categoryId = id; state.records.limit = 30; renderCurrentOnly(); flashListSwap('#record-results'); return; }
+      if (act === 'record-mode') { state.records.mode = el.dataset.value || 'all'; state.records.limit = 30; renderCurrentOnly(); flashListSwap('#record-results'); return; }
       if (act === 'more-records') {
         state.records.limit = (state.records.limit || 30) + 30;
         const elBox = document.getElementById('record-results');
@@ -1464,8 +1506,8 @@ window.TJ = window.TJ || {};
         return;
       }
       if (act === 'clear-record-search') { state.records.keyword = ''; state.records.limit = 30; return renderCurrentOnly(); }
-      if (act === 'library-category') { state.library.categoryId = id; state.library.limit = 30; return renderCurrentOnly(); }
-      if (act === 'library-tasted') { state.library.tastedFilter = el.dataset.value || 'all'; state.library.limit = 30; return renderCurrentOnly(); }
+      if (act === 'library-category') { state.library.categoryId = id; state.library.limit = 30; renderCurrentOnly(); flashListSwap('#library-results'); return; }
+      if (act === 'library-tasted') { state.library.tastedFilter = el.dataset.value || 'all'; state.library.limit = 30; renderCurrentOnly(); flashListSwap('#library-results'); return; }
       if (act === 'more-library') {
         state.library.limit = (state.library.limit || 30) + 30;
         const elBox = document.getElementById('library-results');
@@ -1561,6 +1603,7 @@ window.TJ = window.TJ || {};
         if (!coverStudio) return;
         coverStudio.mode = el.dataset.value || 'cutout';
         el.parentElement.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.toggle('active', b === el); });
+        if (ui.syncSegThumbs) ui.syncSegThumbs(el.parentElement);
         const tolWrap = document.getElementById('cover-tol-wrap');
         const borderWrap = document.getElementById('cover-border-wrap');
         if (tolWrap) tolWrap.classList.toggle('is-hidden', coverStudio.mode !== 'cutout');
@@ -1866,6 +1909,7 @@ window.TJ = window.TJ || {};
           btn.classList.remove('active', 'is-yes', 'is-maybe', 'is-no');
           if (btn.dataset.value === val) btn.classList.add('active', 'is-' + val);
         });
+        if (ui.syncSegThumbs) ui.syncSegThumbs(el.parentElement);
         schedulePersistDraft();
         return;
       }
@@ -2571,6 +2615,17 @@ window.TJ = window.TJ || {};
   store.enrichSeedIntents();
   setTimeout(function () { store.autoBackup(); }, 600);
   window.addEventListener('hashchange', function () { route(false); });
+  window.addEventListener('scroll', function () {
+    if (scrollRaf) return;
+    if (typeof requestAnimationFrame === 'function') {
+      scrollRaf = requestAnimationFrame(function () {
+        scrollRaf = 0;
+        updateScrollChrome();
+      });
+    } else {
+      updateScrollChrome();
+    }
+  }, { passive: true });
   route(false);
   if (window.TastingNative && window.TastingNative.markBundleHealthy) {
     setTimeout(function () { window.TastingNative.markBundleHealthy(); }, 800);

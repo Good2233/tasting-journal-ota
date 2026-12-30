@@ -73,8 +73,12 @@ window.TJ = window.TJ || {};
       + '<p>选个入口直接记，没有档案也能当场新建。</p>'
       + '<div class="hero-actions">'
       + '<button type="button" class="btn btn-primary" data-act="new-record">＋ 记一笔</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="quick-record" data-category="drink">记一杯</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="quick-record" data-category="food">记一碗</button>'
+      + '<button type="button" class="btn btn-ghost" data-act="quick-record" data-category="drink">'
+      + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h11v6a5.5 5.5 0 0 1-11 0V8Z"/><path d="M16 9.5h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 4.5v1.5M12 4v2"/></svg>'
+      + '<span>记一杯</span></button>'
+      + '<button type="button" class="btn btn-ghost" data-act="quick-record" data-category="food">'
+      + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M8 19.5h8"/><path d="M9 5.5v3M12 4.5v4M15 5.5v3"/></svg>'
+      + '<span>记一碗</span></button>'
       + '</div></section>'
       + '<section class="hub-metrics">'
       + '<div class="is-clickable" data-nav="#records"><strong>' + allRecords.length + '</strong><span>记录</span></div>'
@@ -366,7 +370,7 @@ window.TJ = window.TJ || {};
     return ui.header(
       '图鉴',
       'ARCHIVE',
-      '产品档案：设计者、理念、包装与来源。',
+      '收录设计者、理念、包装与来源。',
       '<div class="card-actions">'
       + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings">分类</button>'
       + '<button type="button" class="btn btn-primary btn-small" data-act="new-product">＋ 新建</button>'

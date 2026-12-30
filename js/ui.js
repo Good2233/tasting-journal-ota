@@ -11,14 +11,111 @@ window.TJ = window.TJ || {};
   let activeColorTargetId = '';
   let activeColorCallback = null;
 
+  function syncSegThumbs(scope) {
+    const root = scope || document;
+    if (!root) return;
+    const groups = [];
+    if (root.matches && root.matches('.seg-group, .tabs')) groups.push(root);
+    if (root.querySelectorAll) {
+      const inner = root.querySelectorAll('.seg-group, .tabs');
+      for (let i = 0; i < inner.length; i += 1) groups.push(inner[i]);
+    }
+    for (let g = 0; g < groups.length; g += 1) {
+      const group = groups[g];
+      const active = group.querySelector('.seg-btn.active, button.active');
+      if (!active) {
+        const old = group.querySelector('.seg-thumb');
+        if (old) old.style.opacity = '0';
+        continue;
+      }
+      let thumb = group.querySelector('.seg-thumb');
+      if (!thumb) {
+        thumb = document.createElement('span');
+        thumb.className = 'seg-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        group.insertBefore(thumb, group.firstChild);
+        group.classList.add('has-seg-thumb');
+      }
+      const left = active.offsetLeft;
+      const width = active.offsetWidth;
+      if (width <= 0) continue;
+      thumb.classList.remove('is-yes', 'is-maybe', 'is-no');
+      if (active.classList.contains('is-yes')) thumb.classList.add('is-yes');
+      else if (active.classList.contains('is-maybe')) thumb.classList.add('is-maybe');
+      else if (active.classList.contains('is-no')) thumb.classList.add('is-no');
+      thumb.style.opacity = '1';
+      thumb.style.width = width + 'px';
+      thumb.style.transform = 'translate3d(' + left + 'px, 0, 0)';
+    }
+  }
+
+  function bindModalSheetDrag(root) {
+    const sheet = root && root.querySelector('.modal-sheet');
+    if (!sheet) return;
+    let startY = 0;
+    let dy = 0;
+    let dragging = false;
+
+    sheet.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      const target = e.target;
+      const inHandle = target.closest('.sheet-handle, .color-sheet-head, h3');
+      if (!inHandle && sheet.scrollTop > 0) return;
+      if (target.closest('input, textarea, select, button, .studio-crop-stage')) return;
+      startY = e.touches[0].clientY;
+      dy = 0;
+      dragging = true;
+      sheet.style.transition = 'none';
+    }, { passive: true });
+
+    sheet.addEventListener('touchmove', function (e) {
+      if (!dragging || !e.touches || e.touches.length !== 1) return;
+      const delta = e.touches[0].clientY - startY;
+      if (delta <= 0) {
+        dy = 0;
+        sheet.style.transform = 'translate3d(0, 0, 0)';
+        return;
+      }
+      dy = delta;
+      sheet.style.transform = 'translate3d(0, ' + Math.round(dy) + 'px, 0)';
+      const alpha = Math.max(0.25, 1 - dy / 340);
+      root.style.backgroundColor = 'rgba(20, 16, 12, ' + (0.44 * alpha).toFixed(2) + ')';
+    }, { passive: true });
+
+    function finish() {
+      if (!dragging) return;
+      dragging = false;
+      sheet.style.transition = 'transform 0.24s cubic-bezier(0.23, 1, 0.32, 1)';
+      if (dy > 90) {
+        sheet.style.transform = 'translate3d(0, 110%, 0)';
+        root.style.backgroundColor = '';
+        setTimeout(closeModal, 140);
+      } else {
+        sheet.style.transform = 'translate3d(0, 0, 0)';
+        root.style.backgroundColor = '';
+      }
+      dy = 0;
+    }
+
+    sheet.addEventListener('touchend', finish, { passive: true });
+    sheet.addEventListener('touchcancel', finish, { passive: true });
+  }
+
   function showModal(html) {
     const root = document.getElementById('modal-root');
     if (!root) return;
     clearTimeout(modalCloseTimer);
+    root.style.backgroundColor = '';
     root.classList.remove('is-closing');
     root.innerHTML = html;
     root.classList.add('show');
     root.setAttribute('aria-hidden', 'false');
+    bindModalSheetDrag(root);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () { syncSegThumbs(root); });
+    } else {
+      syncSegThumbs(root);
+    }
   }
 
   function hslToHex(h, s, l) {
@@ -784,6 +881,7 @@ window.TJ = window.TJ || {};
 
   TJ.ui = {
     navIcon: navIcon,
+    syncSegThumbs: syncSegThumbs,
     openCoverStudioSheet: openCoverStudioSheet,
     animateCounters: animateCounters,
     loadingInline: loadingInline,

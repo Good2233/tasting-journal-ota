@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.0.1-local",
+  "version": "2.0.2-local",
   "minNativeVersion": 17,
-  "notes": "v2.0.1 修复添加品鉴照片无响应、贴纸柔光托盘防拉伸、适配 ColorOS 透明 PNG 与记录页封面快捷入口",
-  "publishedAt": "2026-12-30T16:06:47.223Z",
+  "notes": "v2.0.2 美术与原生动画升级：滑动分段胶囊、弹窗下拉关闭、吸顶简栏、Hero 贴纸视差、邮票质感占位袋与暗色再购语义色",
+  "publishedAt": "2026-12-30T16:21:31.149Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -22,17 +22,17 @@
     },
     {
       "path": "index.html",
-      "sha256": "022a4de92720444c32c3d5c7c40c4648ec69e8c0096cd0e74033474299ed6147",
-      "size": 2611
+      "sha256": "62e019c905b06b11f428fc15f8fc392f9165b452b329cac14fdf7e04b858710a",
+      "size": 2738
     },
     {
       "path": "js/app.js",
-      "sha256": "56a1764d4bd31c8e88a11c1260887e0569d0f2accadb9232b932e45e82fd3c2f",
-      "size": 106166
+      "sha256": "d50226005df2aa92ad4bc05934dbca208f5bd3c62a65a0c5bdcd85b8508955cb",
+      "size": 108180
     },
     {
       "path": "js/constants.js",
-      "sha256": "99724e0c55c4a356566a0dccd1f1026ac8957fc4c9f4cf950f6a2da4b8bdd554",
+      "sha256": "0710e100674f954a2c157f51872c5f77a9419e9995460b72f3a1bfa96d3f57b6",
       "size": 7555
     },
     {
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "cfaecd63220436f15e2aab320ec6cc99e1e910e122741b2f889a1f2e23910975",
-      "size": 42586
+      "sha256": "a90e1e56dd9f43dbcfdc8a6bafdab341ce8ee522683581e3a5bdafa6fc30e45a",
+      "size": 46257
     },
     {
       "path": "js/utils.js",
@@ -62,13 +62,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "9cab509337ca4c961664d339cde6da09a8105ef1e6b89cc9d45503554e835ebb",
-      "size": 89093
+      "sha256": "e6a938d97c5a709f20fcddd37abab6be64bfe25ed2e3d84a891c7df026fe9742",
+      "size": 89705
     },
     {
       "path": "styles.css",
-      "sha256": "b6cb5031649c5443277129972f44cec055c5964d6beeba9676aed99670934950",
-      "size": 82144
+      "sha256": "894aa545fa6a494d4b6291bd43a766102bf2fe248dd527d650a0335febb5996b",
+      "size": 86510
     }
   ]
 }
