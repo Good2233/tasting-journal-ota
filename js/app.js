@@ -1471,6 +1471,11 @@ window.TJ = window.TJ || {};
         ui.closeModal();
         return;
       }
+      if (act === 'copy-text') {
+        const text = el.dataset.text || '';
+        if (text) TJ.copyText(text, '链接已复制');
+        return;
+      }
       if (act === 'scroll-top') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -2092,12 +2097,21 @@ window.TJ = window.TJ || {};
             }
           });
         }
-        if (store.deleteWish(id)) {
-          renderCurrentOnly();
-          TJ.toast('已移出想尝', '撤销', function () {
-            store.saveWish(snapshot);
-            if (state.currentHead === 'wishlist') renderCurrentOnly();
-          });
+        const rowEl = el.closest('.hub-row');
+        const finalize = function () {
+          if (store.deleteWish(id)) {
+            renderCurrentOnly();
+            TJ.toast('已移出想尝', '撤销', function () {
+              store.saveWish(snapshot);
+              if (state.currentHead === 'wishlist') renderCurrentOnly();
+            });
+          }
+        };
+        if (rowEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          rowEl.classList.add('is-collapsing');
+          setTimeout(finalize, 180);
+        } else {
+          finalize();
         }
         return;
       }

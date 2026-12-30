@@ -207,7 +207,8 @@ window.TJ = window.TJ || {};
     for (let d = 1; d <= daysInMonth; d += 1) {
       const cnt = dayCounts[d] || 0;
       const cls = 'fp-cell' + (cnt === 1 ? ' is-hit-1' : (cnt >= 2 ? ' is-hit-2' : '')) + (d === todayNum ? ' is-today' : '');
-      cells.push('<span class="' + cls + '" title="' + d + '日 ' + cnt + '次"><i>' + d + '</i></span>');
+      const delayStyle = cnt > 0 ? ' style="animation-delay:' + Math.min(420, d * 12) + 'ms"' : '';
+      cells.push('<span class="' + cls + '"' + delayStyle + ' title="' + d + '日 ' + cnt + '次"><i>' + d + '</i></span>');
     }
     const headers = ['一', '二', '三', '四', '五', '六', '日'].map(function (w) {
       return '<span class="fp-head">' + w + '</span>';
@@ -304,7 +305,9 @@ window.TJ = window.TJ || {};
       + '<div><strong>' + esc(avg) + '</strong><span>平均分</span></div>'
       + '<div><strong>' + TJ.percent(repurchase, all.length) + '%</strong><span>再购率</span></div>'
       + '</div>'
-      + '<button type="button" class="btn btn-ghost full btn-small poster-entry-btn" data-act="month-poster">生成 ' + esc(curMonth) + ' 月度海报 PNG</button>'
+      + '<button type="button" class="btn btn-ghost full btn-small poster-entry-btn" data-act="month-poster">'
+      + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5"/><circle cx="15.5" cy="15.5" r="2"/></svg>'
+      + '<span>生成 ' + esc(curMonth) + ' 品鉴手账海报</span></button>'
       + monthFootprintHtml(all, curMonth)
       + (allPurchases.length
         ? '<div class="section-head"><span class="section-title">消费月报</span><span class="muted">' + allPurchases.length + ' 笔购买</span></div>'
@@ -619,18 +622,27 @@ window.TJ = window.TJ || {};
       ? ownPurchases.find(function (entry) { return entry.id === state.editingPurchaseId; }) || null
       : null;
 
+    const sourceRaw = item.sourceType ? item.sourceType + (item.sourceNote ? ' · ' + item.sourceNote : '') : '';
+    const sourceHtml = sourceRaw
+      ? esc(sourceRaw).replace(/https?:\/\/[^\s)）]+/g, function (url) {
+        const cleanUrl = url.replace(/&amp;/g, '&').replace(/[.,;，。；]+$/, '');
+        const host = cleanUrl.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0];
+        return '<button type="button" class="source-url-pill" data-act="copy-text" data-text="' + esc(cleanUrl) + '">'
+          + esc(host) + ' · 复制</button>';
+      })
+      : '';
     const metaSpecs = [
       ui.spec('设计者 / 庄园', item.designer),
       ui.spec('产地', item.origin),
       ui.spec('产季', item.harvest),
-      ui.spec('目标场景', item.scenario),
-      ui.spec('取舍', item.tradeoff),
       ui.spec('包装设计', item.packaging),
       ui.spec('规格', item.spec),
       ui.spec('参考价', item.price !== null && item.price !== undefined && item.price !== ''
         ? TJ.formatPrice(item.price, item.currency, item.priceUnit) : ''),
       ui.spec('渠道', item.channel),
-      ui.spec('来源', item.sourceType ? item.sourceType + (item.sourceNote ? ' · ' + item.sourceNote : '') : '')
+      ui.spec('目标场景', item.scenario, { wide: true }),
+      ui.spec('取舍', item.tradeoff, { wide: true }),
+      sourceRaw ? ui.spec('来源', sourceRaw, { wide: true, html: sourceHtml }) : ''
     ].filter(Boolean).join('');
 
     const fieldSpecs = fields.map(function (field) {
@@ -658,11 +670,11 @@ window.TJ = window.TJ || {};
       + '<p>' + esc([item.brand, item.designer, item.origin].filter(Boolean).join(' · ')) + '</p>'
       + '</section>'
       + '<div class="cover-manage-line">'
-      + '<button type="button" class="link-btn" data-act="upload-product-cover" data-id="' + esc(id) + '">'
-      + (item.coverPhotoId ? '更换封面 / 抠图白边' : '＋ 上传产品图（自动抠图白边）')
-      + '</button>'
+      + '<button type="button" class="cover-manage-pill" data-act="upload-product-cover" data-id="' + esc(id) + '">'
+      + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h2l1.4-1.8a1 1 0 0 1 .8-.4h2.6a1 1 0 0 1 .8.4L15.5 5h2A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><circle cx="12" cy="12" r="3.2"/></svg>'
+      + '<span>' + (item.coverPhotoId ? '更换封面' : '添加产品封面') + '</span></button>'
       + (item.coverPhotoId
-        ? '<button type="button" class="link-btn danger" data-act="clear-product-cover" data-id="' + esc(id) + '">移除封面</button>'
+        ? '<button type="button" class="link-btn danger" data-act="clear-product-cover" data-id="' + esc(id) + '">移除</button>'
         : '')
       + '</div>'
       + '<div class="action-grid action-three">'
@@ -1039,8 +1051,11 @@ window.TJ = window.TJ || {};
     const cur = target ? target.currency : 'CNY';
 
     const brewRatio = computeBrewRatio(item.fields);
+    const repurKey = item.repurchase || 'maybe';
+    const repurBadge = TJ.REPURCHASE[repurKey]
+      ? '<span class="repur-pill is-' + esc(repurKey) + '">' + esc(TJ.REPURCHASE[repurKey]) + '</span>'
+      : '';
     const detailSpecs = [
-      ui.spec('再购意愿', TJ.REPURCHASE[item.repurchase] || ''),
       ui.spec('粉水比', brewRatio),
       ui.spec('口味口感', item.taste),
       ui.spec('香气', item.aroma),
@@ -1052,6 +1067,17 @@ window.TJ = window.TJ || {};
     const fieldSpecs = fields.map(function (field) {
       return ui.spec(TJ.cleanFieldLabel(field.label), item.fields ? item.fields[field.key] : '');
     }).filter(Boolean).join('');
+
+    let targetThumbHtml = '';
+    if (target && target.coverPhotoId) {
+      const ct = TJ.colorTheme(store.productColor(target), '#8A5A3C');
+      if (target.coverMode === 'sticker') {
+        targetThumbHtml = '<span class="record-sticker-thumb" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+          + '<img data-photo-thumb="' + esc(target.coverPhotoId) + '" alt=""></span>';
+      } else {
+        targetThumbHtml = '<img class="record-cover-thumb" data-photo-thumb="' + esc(target.coverPhotoId) + '" alt="">';
+      }
+    }
 
     let radarHtml = '';
     if (target) {
@@ -1067,9 +1093,12 @@ window.TJ = window.TJ || {};
     return ui.backButton()
       + '<section class="card detail-card">'
       + '<div class="record-detail-head">'
-      + '<div><div class="hub-overline">' + ui.badge(target ? target.categoryId : '')
+      + targetThumbHtml
+      + '<div class="record-detail-title"><div class="hub-overline">' + ui.badge(target ? target.categoryId : '')
       + '<span>' + esc(TJ.formatDateTime(item.at)) + '</span></div>'
-      + '<h2>' + esc(store.productTitle(target)) + '</h2></div>'
+      + '<h2>' + esc(store.productTitle(target)) + '</h2>'
+      + (repurBadge ? '<div class="record-repur-row">' + repurBadge + '</div>' : '')
+      + '</div>'
       + '<div class="t-score' + (Number(item.score) >= 9 ? ' is-high' : '') + '">' + esc(item.score) + '<small>/10</small></div>'
       + '</div>'
       + (item.feel ? '<p class="pre-text record-feel">' + esc(item.feel) + '</p>' : '')
@@ -1095,10 +1124,12 @@ window.TJ = window.TJ || {};
       + '</section>'
       + '<div class="action-grid">'
       + (target ? '<button type="button" class="btn btn-primary" data-act="record-again" data-id="' + esc(target.id) + '">再记一次</button>' : '')
-      + '<button type="button" class="btn btn-dark" data-act="new-record">再记一款</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="record-poster" data-id="' + esc(id) + '">生成海报</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="edit-record" data-id="' + esc(id) + '">编辑记录</button>'
-      + (target ? '<a class="btn btn-ghost span" href="#product/' + esc(target.id) + '">查看产品档案</a>' : '')
+      + '<button type="button" class="btn btn-dark" data-act="record-poster" data-id="' + esc(id) + '">生成海报</button>'
+      + '</div>'
+      + '<div class="detail-tool-row">'
+      + '<button type="button" class="detail-tool-btn" data-act="edit-record" data-id="' + esc(id) + '">编辑记录</button>'
+      + (target ? '<a class="detail-tool-btn" href="#product/' + esc(target.id) + '">产品档案</a>' : '')
+      + '<button type="button" class="detail-tool-btn" data-act="new-record">再记一款</button>'
       + '</div>'
       + '<div class="manage-links">'
       + '<button type="button" class="link-btn danger" data-act="delete-record" data-id="' + esc(id) + '">删除这条记录</button>'

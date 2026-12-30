@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.0.2-local",
+  "version": "2.0.3-local",
   "minNativeVersion": 17,
-  "notes": "v2.0.2 美术与原生动画升级：滑动分段胶囊、弹窗下拉关闭、吸顶简栏、Hero 贴纸视差、邮票质感占位袋与暗色再购语义色",
-  "publishedAt": "2026-12-30T16:21:31.149Z",
+  "notes": "v2.0.3 收官精装修：记录详情重构、想尝页贴纸统一、产品详情通栏来源胶囊、手账海报按钮、纸纹微噪点与落入动效",
+  "publishedAt": "2026-12-30T16:27:10.651Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,12 +27,12 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "d50226005df2aa92ad4bc05934dbca208f5bd3c62a65a0c5bdcd85b8508955cb",
-      "size": 108180
+      "sha256": "fa67daa418d5785d1539ffb12d75eb620c88ed5707ac4b0058ccf7d683f7d76c",
+      "size": 108668
     },
     {
       "path": "js/constants.js",
-      "sha256": "0710e100674f954a2c157f51872c5f77a9419e9995460b72f3a1bfa96d3f57b6",
+      "sha256": "c214d5ce123e0d5661e8352ecaa0b082ac21305275703d0c6ba73a17e779b785",
       "size": 7555
     },
     {
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "a90e1e56dd9f43dbcfdc8a6bafdab341ce8ee522683581e3a5bdafa6fc30e45a",
-      "size": 46257
+      "sha256": "a876264b5b2109378b6af1ba26bb9eb753069820fb13da7af14959e1942c2e2f",
+      "size": 46969
     },
     {
       "path": "js/utils.js",
@@ -62,13 +62,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "e6a938d97c5a709f20fcddd37abab6be64bfe25ed2e3d84a891c7df026fe9742",
-      "size": 89705
+      "sha256": "46d374c4b9a1540e97a36002b0ce3fcc05dc883c3fd60bd39a4852ab5647ab96",
+      "size": 91992
     },
     {
       "path": "styles.css",
-      "sha256": "894aa545fa6a494d4b6291bd43a766102bf2fe248dd527d650a0335febb5996b",
-      "size": 86510
+      "sha256": "dfd8946ec14a85733ed3480a7ca75f2b4d2c733c3585f845ed7f30e00c136392",
+      "size": 90723
     }
   ]
 }

@@ -496,9 +496,12 @@ window.TJ = window.TJ || {};
     });
   }
 
-  function spec(label, value) {
+  function spec(label, value, opts) {
     if (value === undefined || value === null || value === '') return '';
-    return '<div class="spec"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
+    const o = opts || {};
+    const cls = 'spec' + (o.wide ? ' is-wide' : '');
+    const body = o.html !== undefined ? o.html : esc(value);
+    return '<div class="' + cls + '"><span>' + esc(label) + '</span><b>' + body + '</b></div>';
   }
 
   function progress(label, value, total, color, text) {
@@ -572,7 +575,18 @@ window.TJ = window.TJ || {};
       : '';
     const navHash = target ? '#product/' + esc(target.id) : '#wish-edit/' + esc(item.id);
     const compact = opts && opts.compact;
+    let thumbHtml = '';
+    if (target && target.coverPhotoId) {
+      if (target.coverMode === 'sticker') {
+        const ct = TJ.colorTheme(store.productColor(target), '#8A5A3C');
+        thumbHtml = '<span class="row-sticker-thumb" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+          + '<img data-photo-thumb="' + esc(target.coverPhotoId) + '" alt=""></span>';
+      } else {
+        thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(target.coverPhotoId) + '" alt="">';
+      }
+    }
     return '<div class="card hub-row is-clickable" data-nav="' + navHash + '">'
+      + thumbHtml
       + '<div class="hub-row-main">'
       + '<div class="hub-overline">' + badge(target ? target.categoryId : item.categoryId)
       + '<span class="prio-tag prio-' + pLevel + '">' + esc(pLabel) + '</span>'
