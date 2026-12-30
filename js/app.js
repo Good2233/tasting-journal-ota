@@ -373,21 +373,56 @@ window.TJ = window.TJ || {};
     if (img) img.src = res.dataUrl;
     const card = document.getElementById('cover-studio-card');
     if (card) {
-      card.classList.toggle('is-photo', coverStudio.mode === 'photo');
-      card.classList.toggle('is-sticker', coverStudio.mode !== 'photo');
+      const isPhoto = coverStudio.mode === 'photo';
+      card.classList.toggle('is-photo', isPhoto);
+      card.classList.toggle('is-sticker', !isPhoto);
+      const ct = TJ.colorTheme(coverStudio.color || '#8A5A3C', '#8A5A3C');
+      card.style.backgroundColor = isPhoto ? ct.base : ct.softBg;
+      card.style.borderColor = isPhoto ? 'transparent' : ct.softBorder;
     }
     const hint = document.getElementById('cover-studio-hint');
     if (hint) {
       if (res.isEmpty) hint.textContent = '当前容差过高把主体也抠空了，请把「抠图容差」往左调小。';
-      else if (coverStudio.mode === 'border') hint.textContent = coverStudio.source.preCut ? '已检测到透明底图，自动跳过抠图并包上白边。' : '仅对已有透明底的图加白边；白底图请切换「自动抠图」。';
+      else if (coverStudio.mode === 'border') hint.textContent = coverStudio.source.preCut ? '已识别为透明底贴纸，已自动跳过抠图并包上白边。' : '仅对已有透明底的图加白边；复杂图建议先在相册（如 ColorOS）长按提取主体存 PNG 后导入。';
       else if (coverStudio.mode === 'photo') hint.textContent = '原图直接铺满封面，适合背景复杂的实拍图。';
-      else hint.textContent = '白底或纯色官图效果最佳；如边缘残留可微调容差。';
+      else hint.textContent = '复杂图推荐用手机相册（如 ColorOS）长按提取主体存 PNG 后导入，会自动加白边。';
     }
   }
 
   function scheduleCoverStudioRender() {
     clearTimeout(coverRenderTimer);
     coverRenderTimer = setTimeout(updateCoverStudioPreview, 40);
+  }
+
+  async function openCoverStudioFromUrl(rawUrl, targetId, color) {
+    if (!rawUrl || !TJ.cutout) return;
+    const fullSource = await TJ.cutout.prepareSource(rawUrl, 800);
+    const source = TJ.cutout.cropSource(fullSource, { x: 0, y: 0, w: 1, h: 1 }, 520);
+    TJ.clearLoadingToasts();
+    coverStudio = {
+      targetId: targetId,
+      color: color,
+      fullSource: fullSource,
+      source: source,
+      cropRect: { x: 0, y: 0, w: 1, h: 1 },
+      cropping: false,
+      mode: source.preCut ? 'border' : 'cutout',
+      tolerance: 34,
+      borderPx: 10,
+      lastResult: null
+    };
+    const initial = TJ.cutout.renderCover(source, coverStudio);
+    coverStudio.lastResult = initial;
+    ui.openCoverStudioSheet({
+      color: color,
+      preCut: source.preCut,
+      mode: coverStudio.mode,
+      tolerance: coverStudio.tolerance,
+      borderPx: coverStudio.borderPx,
+      previewUrl: initial.dataUrl,
+      fullUrl: fullSource.canvas.toDataURL('image/png')
+    });
+    bindCoverCropGestures();
   }
 
   async function openCoverStudioFromFile(input) {
@@ -399,35 +434,7 @@ window.TJ = window.TJ || {};
     TJ.toast('正在读取图片…');
     try {
       const rawUrl = await store.readImageCompatible(file);
-      const fullSource = await TJ.cutout.prepareSource(rawUrl, 800);
-      const source = TJ.cutout.cropSource(fullSource, { x: 0, y: 0, w: 1, h: 1 }, 520);
-      TJ.clearLoadingToasts();
-      const targetId = coverStudio.targetId;
-      const color = coverStudio.color;
-      coverStudio = {
-        targetId: targetId,
-        color: color,
-        fullSource: fullSource,
-        source: source,
-        cropRect: { x: 0, y: 0, w: 1, h: 1 },
-        cropping: false,
-        mode: source.preCut ? 'border' : 'cutout',
-        tolerance: 34,
-        borderPx: 10,
-        lastResult: null
-      };
-      const initial = TJ.cutout.renderCover(source, coverStudio);
-      coverStudio.lastResult = initial;
-      ui.openCoverStudioSheet({
-        color: color,
-        preCut: source.preCut,
-        mode: coverStudio.mode,
-        tolerance: coverStudio.tolerance,
-        borderPx: coverStudio.borderPx,
-        previewUrl: initial.dataUrl,
-        fullUrl: fullSource.canvas.toDataURL('image/png')
-      });
-      bindCoverCropGestures();
+      await openCoverStudioFromUrl(rawUrl, coverStudio.targetId, coverStudio.color);
     } catch (err) {
       TJ.clearLoadingToasts();
       TJ.toast((err && err.message) || '图片读取失败，请换一张重试');
@@ -710,7 +717,9 @@ window.TJ = window.TJ || {};
     }
     const zone = document.querySelector('.glass-upload-zone');
     if (zone && state.recordDraft) {
-      zone.classList.toggle('is-full', state.recordDraft.photos.length >= 3);
+      const full = state.recordDraft.photos.length >= 3;
+      zone.classList.toggle('is-full', full);
+      zone.disabled = full;
     }
   }
 
@@ -1517,7 +1526,27 @@ window.TJ = window.TJ || {};
         }
         return;
       }
+      if (act === 'cutout-record-photo') {
+        const pid = el.dataset.productId || '';
+        const photoId = el.dataset.photoId || '';
+        const prod = store.product(pid);
+        if (!prod || !photoId) return;
+        TJ.toast('正在载入图片…');
+        store.photoGet(photoId).then(function (dataUrl) {
+          if (!dataUrl) {
+            TJ.clearLoadingToasts();
+            return TJ.toast('照片读取失败');
+          }
+          return openCoverStudioFromUrl(dataUrl, prod.id, store.productColor(prod));
+        }).catch(function (err) {
+          TJ.clearLoadingToasts();
+          TJ.toast((err && err.message) || '照片读取失败');
+        });
+        return;
+      }
       if (act === 'upload-product-cover') {
+        if (state.currentHead === 'record-edit') captureRecordDraft();
+        else if (state.currentHead === 'product-edit') captureProductDraft();
         const targetId = id || '__draft__';
         const prod = targetId !== '__draft__' ? store.product(targetId) : null;
         const color = prod
@@ -1743,6 +1772,18 @@ window.TJ = window.TJ || {};
         state.recordDraft = makeRecordDraft({ id: id });
         recordInitialSnap = draftSnap(state.recordDraft, 'record');
         return navigate('#record-edit/' + id);
+      }
+      if (act === 'pick-record-photo') {
+        if (!state.recordDraft) return;
+        if (state.recordDraft.photos.length >= 3) return TJ.toast('最多添加 3 张照片');
+        const fileEl = document.getElementById('photo-input');
+        if (fileEl) fileEl.click();
+        return;
+      }
+      if (act === 'pick-backup-file') {
+        const fileEl = document.getElementById('backup-file');
+        if (fileEl) fileEl.click();
+        return;
       }
       if (act === 'save-record') return saveRecord();
       if (act === 'delete-record') {

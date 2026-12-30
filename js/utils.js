@@ -124,6 +124,9 @@ window.TJ = window.TJ || {};
     const stopB = hslStop(hsl.h + (isLight ? 4 : 8), hsl.s + (isLight ? 2 : 5), hsl.l - (isLight ? 10 : 12));
     return {
       base: base,
+      rgb: rgb,
+      softBg: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.14)',
+      softBorder: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.24)',
       isLight: isLight,
       ink: isLight ? '#241D17' : '#FFFFFF',
       stopA: stopA,

@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.0.0-local",
+  "version": "2.0.1-local",
   "minNativeVersion": 17,
-  "notes": "v2.0.0 贴纸封面工坊、框选裁剪、HEIC 兼容与远程热更新",
-  "publishedAt": "2026-12-30T15:50:36.787Z",
+  "notes": "v2.0.1 修复添加品鉴照片无响应、贴纸柔光托盘防拉伸、适配 ColorOS 透明 PNG 与记录页封面快捷入口",
+  "publishedAt": "2026-12-30T16:06:47.223Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,18 +27,18 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "e9eb5217927c553610aed5b8e152920377f81dca55f325d0e60f6d2d5fa29ceb",
-      "size": 104430
+      "sha256": "56a1764d4bd31c8e88a11c1260887e0569d0f2accadb9232b932e45e82fd3c2f",
+      "size": 106166
     },
     {
       "path": "js/constants.js",
-      "sha256": "40e29a8c985fa6a65c4c673329e760900a6f833b3b9e6e7b4df06afff4fe8337",
+      "sha256": "99724e0c55c4a356566a0dccd1f1026ac8957fc4c9f4cf950f6a2da4b8bdd554",
       "size": 7555
     },
     {
       "path": "js/cutout.js",
-      "sha256": "aa46d9c6d7e800e9ac53684fbeaaedb2cc02c3a784dd901bca536e5b38907f69",
-      "size": 13124
+      "sha256": "e7947477a82c048ca389d6adb62504d4b278260dae97f42177b39a83079d12db",
+      "size": 13527
     },
     {
       "path": "js/poster.js",
@@ -52,23 +52,23 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "363434d7a2db26ec51a0a65a7fe94b57a6226b85cf01f23da380452d6c3160fc",
-      "size": 41613
+      "sha256": "cfaecd63220436f15e2aab320ec6cc99e1e910e122741b2f889a1f2e23910975",
+      "size": 42586
     },
     {
       "path": "js/utils.js",
-      "sha256": "1e84e39866f94aecbb3b1011468dbf32d76194519bb508f439f1a59c69f940c6",
-      "size": 12023
+      "sha256": "b7f72247c3cdb4bfab6b714813e9ca06bc291a7d7ca665deea4c16015e45c16b",
+      "size": 12189
     },
     {
       "path": "js/views.js",
-      "sha256": "eb4372ee211f8a2e1bd9e8d19cf8e550b131e74421cd2515cf7671391bf3fd5b",
-      "size": 87514
+      "sha256": "9cab509337ca4c961664d339cde6da09a8105ef1e6b89cc9d45503554e835ebb",
+      "size": 89093
     },
     {
       "path": "styles.css",
-      "sha256": "dd0ac0e77e192685d56edad880a4eb66984f47d151e13dcf4ee89730db86f454",
-      "size": 79429
+      "sha256": "b6cb5031649c5443277129972f44cec055c5964d6beeba9676aed99670934950",
+      "size": 82144
     }
   ]
 }

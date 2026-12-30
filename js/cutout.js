@@ -39,7 +39,18 @@ window.TJ = window.TJ || {};
       if (rgba[(y * w) * 4 + 3] < 200) borderTrans += 1;
       if (rgba[(y * w + (w - 1)) * 4 + 3] < 200) borderTrans += 1;
     }
-    return borderTotal > 0 && (borderTrans / borderTotal) >= 0.18;
+    // 兼容 ColorOS 等系统相册紧贴裁切的透明底 PNG：四角有 ≥3 个透明也判定为已抠图
+    const corners = [
+      3,
+      ((w - 1) * 4) + 3,
+      (((h - 1) * w) * 4) + 3,
+      (((h - 1) * w + (w - 1)) * 4) + 3
+    ];
+    let cornerTrans = 0;
+    for (let c = 0; c < corners.length; c += 1) {
+      if (rgba[corners[c]] < 180) cornerTrans += 1;
+    }
+    return cornerTrans >= 3 || (borderTotal > 0 && (borderTrans / borderTotal) >= 0.10);
   }
 
   // 采样四边背景主色簇（最多 4 个桶，兼容轻微渐变背景）

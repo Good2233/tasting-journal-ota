@@ -435,8 +435,20 @@ window.TJ = window.TJ || {};
     const target = store.product(item.productId);
     const snippet = item.feel ? item.feel.replace(/\s+/g, ' ').slice(0, 32) : '';
     const firstPhoto = item.photos && item.photos.length ? item.photos[0] : '';
+    const fallbackCover = !firstPhoto && target && target.coverPhotoId ? target.coverPhotoId : '';
+    const fallbackIsSticker = Boolean(fallbackCover && target && target.coverMode === 'sticker');
     const photoCountText = item.photos && item.photos.length > 1 ? ' · ' + item.photos.length + '张' : '';
     const showAgain = opts && opts.showAgain && target;
+    let thumbHtml = '';
+    if (firstPhoto) {
+      thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(firstPhoto) + '" alt="">';
+    } else if (fallbackCover && fallbackIsSticker) {
+      const ct = TJ.colorTheme(store.productColor(target), '#8A5A3C');
+      thumbHtml = '<span class="row-sticker-thumb" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+        + '<img data-photo-thumb="' + esc(fallbackCover) + '" alt=""></span>';
+    } else if (fallbackCover) {
+      thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(fallbackCover) + '" alt="">';
+    }
     return '<div class="card hub-row is-clickable" data-nav="#record/' + esc(item.id) + '">'
       + '<div class="hub-row-main">'
       + '<div class="hub-overline">' + badge(target ? target.categoryId : '')
@@ -444,7 +456,7 @@ window.TJ = window.TJ || {};
       + '<b>' + esc(store.productTitle(target)) + '</b>'
       + (snippet ? '<span class="row-snippet">' + esc(snippet) + '</span>' : '')
       + '</div>'
-      + (firstPhoto ? '<img class="row-thumb" data-photo-thumb="' + esc(firstPhoto) + '" alt="">' : '')
+      + thumbHtml
       + '<div class="hub-row-actions">'
       + '<strong class="price">' + esc(item.score || '-') + ' <small>/ 10</small></strong>'
       + (showAgain
@@ -495,10 +507,12 @@ window.TJ = window.TJ || {};
     const profile = cat ? cat.profile : 'generic';
     const isSticker = Boolean(item.coverPhotoId && item.coverMode === 'sticker');
     const hasPhotoCover = Boolean(item.coverPhotoId && !isSticker);
-    const bagStyle = hasPhotoCover
-      ? 'background-color:' + esc(ct.base)
-      : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink);
-    const bagInk = !hasPhotoCover && ct.isLight ? ' data-ink="dark"' : '';
+    const bagStyle = isSticker
+      ? 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder)
+      : (hasPhotoCover
+        ? 'background-color:' + esc(ct.base)
+        : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink));
+    const bagInk = !hasPhotoCover && !isSticker && ct.isLight ? ' data-ink="dark"' : '';
     const bagClass = 'hub-bag bag-' + esc(profile)
       + (hasPhotoCover ? ' has-cover' : '')
       + (isSticker ? ' has-sticker' : '');
@@ -706,8 +720,11 @@ window.TJ = window.TJ || {};
     const tol = Number(o.tolerance !== undefined ? o.tolerance : 34);
     const border = Number(o.borderPx !== undefined ? o.borderPx : 10);
     const hint = o.preCut
-      ? '已检测到透明底图，自动跳过抠图并包上白边。'
-      : '白底或纯色官图效果最佳；复杂实拍可切换「原图铺满」。';
+      ? '已识别为透明底贴纸，已自动跳过抠图并包上白边。'
+      : '复杂图推荐在手机相册（如 ColorOS）长按提取主体存 PNG 后导入，会自动加白边。';
+    const previewStyle = mode === 'photo'
+      ? 'background-color:' + esc(ct.base)
+      : 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder);
     showModal(
       '<div class="modal-sheet cover-studio-sheet" role="dialog" aria-modal="true">'
       + '<div class="sheet-handle"></div>'
@@ -720,7 +737,7 @@ window.TJ = window.TJ || {};
       + '</div>'
       + '<div id="cover-preview-pane">'
       + '<div class="studio-preview-wrap">'
-      + '<div id="cover-studio-card" class="studio-bag-preview' + (mode === 'photo' ? ' is-photo' : ' is-sticker') + '" style="background:' + esc(ct.gradient) + ';color:' + esc(ct.ink) + '"' + (ct.isLight ? ' data-ink="dark"' : '') + '>'
+      + '<div id="cover-studio-card" class="studio-bag-preview' + (mode === 'photo' ? ' is-photo' : ' is-sticker') + '" style="' + previewStyle + '">'
       + '<img id="cover-studio-img" src="' + (o.previewUrl || '') + '" alt="封面预览">'
       + '</div>'
       + '</div>'

@@ -757,14 +757,22 @@ window.TJ = window.TJ || {};
       + '<div class="field"><label>产品封面（可选）</label>'
       + '<div class="draft-cover-row">'
       + (d.coverPhotoId
-        ? '<span class="draft-cover-preview' + (d.coverMode === 'sticker' ? ' is-sticker' : '') + '" style="background:' + esc(TJ.colorTheme(d.color || store.categoryColor(d.categoryId)).gradient) + '">'
-          + '<img data-photo-thumb="' + esc(d.coverPhotoId) + '" alt=""></span>'
+        ? (function () {
+          const ct = TJ.colorTheme(d.color || store.categoryColor(d.categoryId));
+          const st = d.coverMode === 'sticker'
+            ? 'background-color:' + esc(ct.softBg) + ';border:1px solid ' + esc(ct.softBorder)
+            : 'background:' + esc(ct.gradient);
+          return '<span class="draft-cover-preview' + (d.coverMode === 'sticker' ? ' is-sticker' : '') + '" style="' + st + '">'
+            + '<img data-photo-thumb="' + esc(d.coverPhotoId) + '" alt=""></span>';
+        })()
         : '')
       + '<button type="button" class="btn btn-ghost btn-small draft-cover-btn" data-act="upload-product-cover" data-id="' + esc(d.id || '__draft__') + '">'
-      + (d.coverPhotoId ? '更换封面 / 抠图白边' : '＋ 上传产品图（自动抠图白边）')
+      + (d.coverPhotoId ? '更换封面 / 白边' : '＋ 导入贴纸或产品图')
       + '</button>'
       + (d.coverPhotoId ? '<button type="button" class="link-btn danger" data-act="clear-product-cover" data-id="' + esc(d.id || '__draft__') + '">移除</button>' : '')
-      + '</div></div>'
+      + '</div>'
+      + '<p class="hint cover-tip-inline">复杂背景推荐先在手机相册（如 ColorOS）长按提取主体存为透明 PNG，导入后自动加白边。</p>'
+      + '</div>'
       + '</section>'
       + '<button type="button" class="btn btn-ghost full toggle-btn" data-act="toggle-product-more">'
       + (d.more ? '收起完整档案字段 ▲' : '展开完整档案（设计者、包装、来源、价格、品类字段） ▼')
@@ -823,14 +831,27 @@ window.TJ = window.TJ || {};
   function recordProductPickerHtml(d) {
     const selected = d.productId ? store.product(d.productId) : null;
     if (selected && !d.changingProduct && !d.quickCreate) {
+      const ct = TJ.colorTheme(store.productColor(selected), '#8A5A3C');
+      const hasCover = Boolean(selected.coverPhotoId);
+      const isSticker = hasCover && selected.coverMode === 'sticker';
+      const thumbStyle = isSticker
+        ? 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder)
+        : 'background:' + esc(ct.gradient);
       return '<div class="selected-product" style="border-left-color:' + esc(store.productColor(selected)) + '">'
+        + (hasCover
+          ? '<span class="selected-product-thumb' + (isSticker ? ' is-sticker' : '') + '" style="' + thumbStyle + '">'
+            + '<img data-photo-thumb="' + esc(selected.coverPhotoId) + '" alt=""></span>'
+          : '')
         + '<div class="selected-product-main">'
         + ui.badge(selected.categoryId)
         + '<b>' + esc(store.productTitle(selected)) + '</b>'
         + (selected.origin || selected.packaging
           ? '<span>' + esc([selected.packaging, selected.origin].filter(Boolean).join(' · ')) + '</span>' : '')
         + '</div>'
+        + '<div class="selected-product-actions">'
+        + '<button type="button" class="mini-pill" data-act="upload-product-cover" data-id="' + esc(selected.id) + '">' + (hasCover ? '换封面' : '产品封面') + '</button>'
         + '<button type="button" class="mini-pill" data-act="change-record-product">更换</button>'
+        + '</div>'
         + '</div>';
     }
 
@@ -969,12 +990,12 @@ window.TJ = window.TJ || {};
       + '<div class="field"><label for="r-at">时间 *</label>'
       + '<input id="r-at" type="datetime-local" value="' + esc(d.at || TJ.nowLocal()) + '"></div>'
       + '<div class="field"><label>照片 <span class="upload-count" id="photo-count-pill">' + (d.photos ? d.photos.length : 0) + ' / 3</span></label>'
-      + '<label for="photo-input" class="glass-upload-zone">'
+      + '<button type="button" class="glass-upload-zone" data-act="pick-record-photo">'
       + '<span class="upload-icon-circle">'
       + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h2l1.4-1.8a1 1 0 0 1 .8-.4h2.6a1 1 0 0 1 .8.4L15.5 5h2A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><circle cx="12" cy="12" r="3.4"/></svg>'
       + '</span>'
       + '<span class="upload-text"><b>添加品鉴照片</b><small>轻点从相册选择或拍照，自动生成轻量缩略图</small></span>'
-      + '</label>'
+      + '</button>'
       + '<input id="photo-input" class="sr-file-input" type="file" accept="image/*" multiple>'
       + '<div id="photo-thumbs" class="thumbs"></div></div>'
       + '<div class="timer-strip">'
@@ -1058,8 +1079,11 @@ window.TJ = window.TJ || {};
             + '<button type="button" data-act="view-photo" data-photo-id="' + esc(photoId) + '">'
             + '<img data-photo-id="' + esc(photoId) + '" alt="品鉴照片"></button>'
             + (target
-              ? '<button type="button" class="cover-pick-btn' + (isCover ? ' is-on' : '') + '" data-act="set-product-cover" data-product-id="' + esc(target.id) + '" data-photo-id="' + esc(photoId) + '">'
+              ? '<div class="photo-tile-actions">'
+                + '<button type="button" class="cover-pick-btn' + (isCover ? ' is-on' : '') + '" data-act="set-product-cover" data-product-id="' + esc(target.id) + '" data-photo-id="' + esc(photoId) + '">'
                 + (isCover ? '当前封面' : '设为封面') + '</button>'
+                + '<button type="button" class="cover-pick-btn" data-act="cutout-record-photo" data-product-id="' + esc(target.id) + '" data-photo-id="' + esc(photoId) + '">贴纸白边</button>'
+                + '</div>'
               : '')
             + '</div>';
         }).join('') + '</div>'
@@ -1231,10 +1255,10 @@ window.TJ = window.TJ || {};
             ? '合并模式保留本机现有记录，仅新增缺失项或更新较新条目。'
             : '覆盖模式会用备份文件完全替换本机文字数据，建议先备份。') + '</p>'
           + '<div class="field"><label>备份文件（支持含照片备份）</label>'
-          + '<label for="backup-file" class="glass-file-btn">'
+          + '<button type="button" class="glass-file-btn" data-act="pick-backup-file">'
           + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h4.2l1.8 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/></svg>'
           + '<span id="backup-file-label">轻点选择 .json 备份文件</span>'
-          + '</label>'
+          + '</button>'
           + '<input id="backup-file" class="sr-file-input" type="file" accept=".json,application/json"></div>'
           + '<div class="field"><label for="backup-text">或粘贴备份 JSON</label><textarea id="backup-text" placeholder="粘贴导出的 JSON 内容"></textarea></div>'
           + '<button type="button" class="btn btn-dark full" data-act="import-backup">' + (state.importMode !== 'replace' ? '校验并合并' : '校验并覆盖恢复') + '</button>'
