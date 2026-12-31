@@ -29,7 +29,7 @@ window.TJ = window.TJ || {};
     homePickId: '',
     tabScroll: { home: 0, records: 0, library: 0, wishlist: 0 },
     records: { keyword: '', categoryId: 'all', mode: 'all', sort: 'time', limit: 30 },
-    library: { keyword: '', categoryId: 'all', tastedFilter: 'all', sort: 'recent', limit: 30 },
+    library: { keyword: '', categoryId: 'all', origin: '', tastedFilter: 'all', sort: 'recent', limit: 30 },
     recordDraft: null,
     productDraft: null
   };
@@ -2313,7 +2313,14 @@ window.TJ = window.TJ || {};
         return;
       }
       if (act === 'clear-record-search') { state.records.keyword = ''; state.records.limit = 30; return renderCurrentOnly(); }
-      if (act === 'library-category') { state.library.categoryId = id; state.library.limit = 30; runWithFlip('#library-results', function () { renderCurrentOnly(); }); return; }
+      if (act === 'library-category') { state.library.categoryId = id; state.library.origin = ''; state.library.limit = 30; runWithFlip('#library-results', function () { renderCurrentOnly(); }); return; }
+      if (act === 'library-origin') {
+        const nextOrig = el.dataset.origin || '';
+        state.library.origin = state.library.origin === nextOrig ? '' : nextOrig;
+        state.library.limit = 30;
+        runWithFlip('#library-results', function () { renderCurrentOnly(); });
+        return;
+      }
       if (act === 'library-tasted') { state.library.tastedFilter = el.dataset.value || 'all'; state.library.limit = 30; runWithFlip('#library-results', function () { renderCurrentOnly(); }); return; }
       if (act === 'more-library') {
         state.library.limit = (state.library.limit || 30) + 30;
@@ -2347,7 +2354,7 @@ window.TJ = window.TJ || {};
         TJ.toast('已选第 1 款，再挑 1 款即可对比');
         return renderCurrentOnly();
       }
-      if (act === 'clear-library-search') { state.library.keyword = ''; return renderCurrentOnly(); }
+      if (act === 'clear-library-search') { state.library.keyword = ''; state.library.origin = ''; return renderCurrentOnly(); }
       if (act === 'wishlist-category') { state.wishlistFilter = id; return renderCurrentOnly(); }
       if (act === 'filter-tag') {
         state.library.keyword = el.dataset.tag || '';
@@ -2623,6 +2630,31 @@ window.TJ = window.TJ || {};
       }
       if (act === 'timer-reset') {
         stopTimer(true);
+        return;
+      }
+      if (act === 'apply-brew-preset') {
+        if (!state.recordDraft) return;
+        const prof = el.dataset.profile || '';
+        const pid = el.dataset.preset || '';
+        const preset = (TJ.BREW_PRESETS && TJ.BREW_PRESETS[prof] || []).find(function (p) { return p.id === pid; });
+        if (!preset) return;
+        captureRecordDraft();
+        state.recordDraft.fields = Object.assign({}, state.recordDraft.fields || {});
+        Object.keys(preset.fields).forEach(function (k) {
+          const inputEl = document.getElementById('rf_' + k);
+          if (inputEl) {
+            inputEl.value = preset.fields[k];
+            state.recordDraft.fields[k] = preset.fields[k];
+          }
+        });
+        const cfWrap = document.getElementById('record-category-fields');
+        if (cfWrap) {
+          cfWrap.innerHTML = views.recordCategoryFieldsHtml(state.recordDraft);
+          ui.enhanceSelects(cfWrap);
+        }
+        schedulePersistDraft();
+        if (TJ.haptic) TJ.haptic(8);
+        TJ.toast('已填入「' + preset.label + '」参数');
         return;
       }
       if (act === 'timer-fill') {

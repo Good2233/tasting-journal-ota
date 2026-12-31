@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.12.1-local';
+  TJ.APP_VERSION = '2.12.2-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -11,6 +11,26 @@ window.TJ = window.TJ || {};
 
   // 再记一次时沿用的「制作/采购参数」键（评分与感官分不沿用，防止误存旧分）
   TJ.INHERIT_PARAM_KEYS = ['brew', 'dose', 'water', 'temp', 'time', 'vessel'];
+
+  // 快捷冲煮 / 泡煮参数模板（仅填当前产品可见的字段）
+  TJ.BREW_PRESETS = {
+    coffee: [
+      { id: 'pour_15', label: '手冲 1:15', fields: { brew: '手冲', dose: '15', water: '225', temp: '92', time: '2分30秒' } },
+      { id: 'ice_pour', label: '冰手冲', fields: { brew: '手冲', dose: '16', water: '150', temp: '93', time: '2分10秒' } },
+      { id: 'espresso', label: '意式 1:2', fields: { brew: '意式', dose: '18', water: '36', temp: '93', time: '28秒' } },
+      { id: 'cold_brew', label: '冷萃', fields: { brew: '冷萃', dose: '15', water: '240', time: '12小时' } }
+    ],
+    noodle: [
+      { id: 'boil_4', label: '浓香煮面', fields: { cookMethod: '煮', time: '4分' } },
+      { id: 'steep_3', label: '标准泡面', fields: { cookMethod: '泡', time: '3分' } },
+      { id: 'dry_mix', label: '干拌沥水', fields: { cookMethod: '拌', time: '3分30秒' } }
+    ],
+    tea: [
+      { id: 'gongfu', label: '功夫热泡', fields: { temp: '100', time: '15秒', vessel: '盖碗' } },
+      { id: 'cup_green', label: '杯泡绿茶', fields: { temp: '85', time: '2分', vessel: '玻璃杯' } },
+      { id: 'tea_cold', label: '冷泡', fields: { temp: '4', time: '8小时', vessel: '冷泡瓶' } }
+    ]
+  };
 
   // 严格沿用既有存储键，确保覆盖安装后老数据完整保留。
   TJ.KEYS = {

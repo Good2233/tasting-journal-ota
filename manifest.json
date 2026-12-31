@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.12.1-local",
+  "version": "2.12.2-local",
   "minNativeVersion": 29,
-  "notes": "Round 4：缩略图按视口懒加载、时间线月度分隔标题、洞察评分分布直方图、图鉴折合单价与最近品鉴排序、选择器渐隐遮罩",
-  "publishedAt": "2026-12-31T13:46:38.120Z",
+  "notes": "Round 5：同款历史评分曲线、冲煮/泡煮参数快捷模板、图鉴产地快筛、PK海报装帧角标与配料摘要、卡片高光质感提升、死CSS清理",
+  "publishedAt": "2026-12-31T13:51:18.123Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "4988c6bef47dc1ae6e8501527d106431e31fe9288e4c17c700aa92c3844ad493",
-      "size": 171954
+      "sha256": "09340f0a20672dcf22dfbb20555abf93bfd1f4a23681c9bf315ce29323856954",
+      "size": 173416
     },
     {
       "path": "js/barcode.js",
@@ -37,8 +37,8 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "615fb6eab8565c27367f18b117214e51a7d8a5ccfdfa00e01dc20bafc5a62b3f",
-      "size": 27978
+      "sha256": "ec0b8671d9d633f65c50c88a05a092370f304e1780fbe6a09c7e447b29cf0b9c",
+      "size": 29247
     },
     {
       "path": "js/cutout.js",
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "6ba0124a8a822aa9ff95e414bf5fc76c901eeb61ac63f1428675656036bd9335",
-      "size": 44582
+      "sha256": "6f68abec10d67de4fd23f9d4f5df55f6b0c5e97b235e507cd8b4d6a58433a7bd",
+      "size": 46950
     },
     {
       "path": "js/store.js",
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "ce10a15c1b2eb26a963d03013463e6ade15cb890e6c50fbe7468d844c10416b3",
-      "size": 135177
+      "sha256": "9e759ee89883ed9e7ed33eff246379728ec9928eb53f3a035eacb7b96fe27e3d",
+      "size": 139929
     },
     {
       "path": "styles.css",
-      "sha256": "e01dfc36d850f7cab2f218c4c23047abfed00a44e8b8a995532a88501d4ec2d0",
-      "size": 123884
+      "sha256": "34b747a1818310f237c62a8c5e114e6a50404ac05443f9917438a43fabf8e69e",
+      "size": 125872
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",

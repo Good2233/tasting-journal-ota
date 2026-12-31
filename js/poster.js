@@ -1036,6 +1036,18 @@ window.TJ = window.TJ || {};
     ctx.strokeStyle = dark ? 'rgba(255,238,220,0.14)' : 'rgba(132,118,98,0.14)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    // 编辑部装帧角标刻度（收藏卡细节）
+    const tick = 16;
+    const tCol = dark ? 'rgba(255,232,208,0.28)' : 'rgba(132,118,98,0.34)';
+    ctx.strokeStyle = tCol;
+    ctx.lineWidth = 1.6;
+    [[74, 74, 1, 1], [w - 74, 74, -1, 1], [74, h - 74, 1, -1], [w - 74, h - 74, -1, -1]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.moveTo(c[0], c[1] + c[3] * tick);
+      ctx.lineTo(c[0], c[1]);
+      ctx.lineTo(c[0] + c[2] * tick, c[1]);
+      ctx.stroke();
+    });
     ctx.restore();
 
     ctx.textAlign = 'center';
@@ -1105,8 +1117,28 @@ window.TJ = window.TJ || {};
       ctx.fillStyle = ink;
       ctx.font = '700 26px ' + SERIF;
       wrapCjk(ctx, store.productTitle(prod), colW - 12, 2).forEach(function (ln, idx) {
-        ctx.fillText(ln, x + colW / 2, 570 + idx * 34);
+        ctx.fillText(ln, x + colW / 2, 566 + idx * 32);
       });
+      const pTags = Array.isArray(prod.tags) ? prod.tags.slice(0, 3) : [];
+      if (pTags.length) {
+        ctx.font = '600 13px sans-serif';
+        const tagWidths = pTags.map(function (t) { return Math.min(92, ctx.measureText(t).width + 18); });
+        const totalTw = tagWidths.reduce(function (s, v) { return s + v; }, 0) + (pTags.length - 1) * 8;
+        let tx = x + (colW - totalTw) / 2;
+        const ty = 634;
+        pTags.forEach(function (t, ti) {
+          const tw = tagWidths[ti];
+          roundRect(ctx, tx, ty, tw, 24, 12);
+          ctx.fillStyle = dark ? 'rgba(255,238,220,0.10)' : 'rgba(132,118,98,0.10)';
+          ctx.fill();
+          ctx.fillStyle = muted;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.slice(0, 5), tx + tw / 2, ty + 12.5);
+          tx += tw + 8;
+        });
+        ctx.textBaseline = 'top';
+      }
     }
 
     await drawCol(a, sa, winA, 96);
@@ -1134,6 +1166,25 @@ window.TJ = window.TJ || {};
       ['再购率', sa.count ? TJ.percent(sa.repurchaseYes, sa.count) + '%' : '—', sb.count ? TJ.percent(sb.repurchaseYes, sb.count) + '%' : '—']
     ];
     let ry = 678;
+    const ingA = TJ.parseIngredients ? TJ.parseIngredients(a.ingredients) : [];
+    const ingB = TJ.parseIngredients ? TJ.parseIngredients(b.ingredients) : [];
+    if (ingA.length && ingB.length) {
+      const setB = Object.create(null);
+      ingB.forEach(function (it) { setB[it.toLowerCase()] = true; });
+      const commonCount = ingA.filter(function (it) { return setB[it.toLowerCase()]; }).length;
+      const summary = '配料对照：' + ingA.length + ' 项 vs ' + ingB.length + ' 项 · 共同 ' + commonCount + ' 项';
+      roundRect(ctx, 96, ry - 2, w - 192, 34, 17);
+      ctx.fillStyle = dark ? 'rgba(255,238,220,0.08)' : 'rgba(132,118,98,0.09)';
+      ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.font = '600 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(summary, w / 2, ry + 15);
+      ctx.textBaseline = 'top';
+      ry += 44;
+    }
+    const rowStep = (ingA.length && ingB.length) ? 80 : 90;
     rows.forEach(function (row) {
       ctx.strokeStyle = dark ? 'rgba(255,238,220,0.1)' : 'rgba(132,118,98,0.18)';
       ctx.lineWidth = 1;
@@ -1144,14 +1195,14 @@ window.TJ = window.TJ || {};
       ctx.fillStyle = muted;
       ctx.font = '600 17px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(row[0], w / 2, ry + 18);
+      ctx.fillText(row[0], w / 2, ry + 16);
       ctx.fillStyle = ink;
       ctx.font = '700 23px ' + SERIF;
       ctx.textAlign = 'left';
-      ctx.fillText(wrapCjk(ctx, row[1], 240, 1)[0] || '—', 96, ry + 50);
+      ctx.fillText(wrapCjk(ctx, row[1], 240, 1)[0] || '—', 96, ry + 44);
       ctx.textAlign = 'right';
-      ctx.fillText(wrapCjk(ctx, row[2], 240, 1)[0] || '—', w - 96, ry + 50);
-      ry += 90;
+      ctx.fillText(wrapCjk(ctx, row[2], 240, 1)[0] || '—', w - 96, ry + 44);
+      ry += rowStep;
     });
 
     // 票据虚线底栏

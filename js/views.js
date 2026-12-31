@@ -698,6 +698,26 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="mini-pill" data-act="open-barcode">扫条码</button>'
       + '</div>'
       + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较工艺、参数、配料表与风味。</div>' : '')
+      + (function () {
+        const originCounts = Object.create(null);
+        store.products().forEach(function (item) {
+          if (!store.inCategory(item.categoryId, state.library.categoryId)) return;
+          const orig = String(item.origin || '').trim();
+          if (orig) originCounts[orig] = (originCounts[orig] || 0) + 1;
+        });
+        const topOrigins = Object.keys(originCounts).sort(function (a, b) {
+          return originCounts[b] - originCounts[a];
+        }).slice(0, 8);
+        if (topOrigins.length < 2) return '';
+        const activeOrig = state.library.origin || '';
+        return '<div class="origin-filter-strip" role="group" aria-label="按产地筛选">'
+          + '<span class="origin-lbl">产地</span>'
+          + topOrigins.map(function (orig) {
+            return '<button type="button" class="origin-chip' + (activeOrig === orig ? ' active' : '') + '" data-act="library-origin" data-origin="' + esc(orig) + '">'
+              + esc(orig) + '</button>';
+          }).join('')
+          + '</div>';
+      })()
       + '<div id="library-results">' + libraryResults(state) + '</div>';
   }
 
@@ -710,8 +730,10 @@ window.TJ = window.TJ || {};
     const pkMode = Boolean(state.pkMode);
     const pkIds = state.pkIds || [];
 
+    const activeOrigin = String(state.library.origin || '').trim();
     let list = store.products().filter(function (item) {
       if (!store.inCategory(item.categoryId, state.library.categoryId)) return false;
+      if (activeOrigin && String(item.origin || '').trim() !== activeOrigin) return false;
       const hasRec = Boolean(statsMap[item.id] && statsMap[item.id].count > 0);
       if (tasted === 'tasted' && !hasRec) return false;
       if (tasted === 'untasted' && hasRec) return false;
@@ -1048,6 +1070,48 @@ window.TJ = window.TJ || {};
         + '</div>';
     }).join('');
 
+    const sparkHtml = (function () {
+      if (chrono.length < 2) return '';
+      const pts = chrono.slice(-10);
+      const w = 310;
+      const h = 84;
+      const padX = 18;
+      const padY = 18;
+      const minV = Math.max(0, Math.min.apply(null, pts.map(function (r) { return Number(r.score); })) - 1);
+      const maxV = Math.min(10, Math.max.apply(null, pts.map(function (r) { return Number(r.score); })) + 0.8);
+      const span = Math.max(1, maxV - minV);
+      const stepX = (w - padX * 2) / Math.max(1, pts.length - 1);
+      const coords = pts.map(function (r, idx) {
+        const s = Number(r.score);
+        return {
+          x: padX + idx * stepX,
+          y: padY + (1 - (s - minV) / span) * (h - padY * 2),
+          s: s
+        };
+      });
+      const meanNum = pts.reduce(function (sum, r) { return sum + Number(r.score); }, 0) / pts.length;
+      const meanY = padY + (1 - (meanNum - minV) / span) * (h - padY * 2);
+      const linePts = coords.map(function (c) { return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ');
+      const areaD = 'M' + coords[0].x.toFixed(1) + ',' + (h - padY).toFixed(1) + ' '
+        + coords.map(function (c) { return 'L' + c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ')
+        + ' L' + coords[coords.length - 1].x.toFixed(1) + ',' + (h - padY).toFixed(1) + ' Z';
+      const nodes = coords.map(function (c) {
+        return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="3.5" fill="currentColor"/>'
+          + '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 7).toFixed(1) + '" text-anchor="middle" class="cmp-spark-val">' + c.s + '</text>';
+      }).join('');
+      const firstDate = TJ.formatDateTime(pts[0].at).slice(5, 10);
+      const lastDate = TJ.formatDateTime(pts[pts.length - 1].at).slice(5, 10);
+      return '<div class="cmp-spark-wrap">'
+        + '<svg viewBox="0 0 ' + w + ' ' + h + '" class="cmp-spark-svg" role="img" aria-label="同款历史评分趋势">'
+        + '<line x1="' + padX + '" y1="' + meanY.toFixed(1) + '" x2="' + (w - padX) + '" y2="' + meanY.toFixed(1) + '" class="cmp-spark-mean"/>'
+        + '<path d="' + areaD + '" fill="currentColor" fill-opacity="0.11"/>'
+        + '<polyline points="' + linePts + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        + nodes
+        + '</svg>'
+        + '<div class="cmp-spark-foot"><span>' + esc(firstDate) + '</span><span>历史走势 · 虚线均值 ' + meanNum.toFixed(1) + '</span><span>' + esc(lastDate) + '</span></div>'
+        + '</div>';
+    })();
+
     return '<div class="section-head"><span class="section-title">多次品鉴对比</span><span class="muted">' + esc(trend) + '</span></div>'
       + '<section class="card cmp-card">'
       + '<div class="cmp-summary">'
@@ -1055,6 +1119,7 @@ window.TJ = window.TJ || {};
       + '<div><strong>' + esc(minScore !== null ? minScore : '--') + '</strong><span>最低</span></div>'
       + '<div><strong>' + esc(avgScore) + '</strong><span>均分</span></div>'
       + '</div>'
+      + sparkHtml
       + '<div class="cmp-list">' + rows + '</div>'
       + '</section>';
   }
@@ -1497,9 +1562,26 @@ window.TJ = window.TJ || {};
     }
     const hasDoseWater = fields.some(function (f) { return f.key === 'dose'; }) && fields.some(function (f) { return f.key === 'water'; });
     const ratio = hasDoseWater ? computeBrewRatio(d.fields) : '';
+    const catObj = store.category(categoryId);
+    const profKey = catObj ? catObj.profile : 'generic';
+    const visKeySet = Object.create(null);
+    fields.forEach(function (f) { visKeySet[f.key] = true; });
+    const presets = (TJ.BREW_PRESETS && TJ.BREW_PRESETS[profKey] ? TJ.BREW_PRESETS[profKey] : []).filter(function (pr) {
+      return Object.keys(pr.fields).filter(function (k) { return visKeySet[k]; }).length >= 2;
+    });
+    const presetHtml = presets.length
+      ? '<div class="brew-preset-row" role="group" aria-label="快捷参数模板">'
+        + '<span class="brew-preset-lbl">快捷模板</span>'
+        + presets.map(function (pr) {
+          return '<button type="button" class="brew-preset-pill" data-act="apply-brew-preset" data-profile="' + esc(profKey) + '" data-preset="' + esc(pr.id) + '">'
+            + esc(pr.label) + '</button>';
+        }).join('')
+        + '</div>'
+      : '';
     return '<div class="fields-section-title">' + esc(store.categoryName(categoryId)) + '专属项'
       + (hasDoseWater ? '<span id="brew-ratio-hint" class="ratio-pill' + (ratio ? '' : ' is-hidden') + '">粉水比 ' + esc(ratio) + '</span>' : '')
       + '</div>'
+      + presetHtml
       + fields.map(function (field) {
         return ui.fieldInput(field, d.fields ? d.fields[field.key] : '', 'rf_');
       }).join('');
