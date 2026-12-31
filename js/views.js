@@ -457,7 +457,7 @@ window.TJ = window.TJ || {};
           const st = statsMap[p.id];
           if (!st || !st.scoredCount) return null;
           const avgS = st.avgNum;
-          const uInfo = TJ.unitPriceInfo ? TJ.unitPriceInfo(price, p.currency, p.spec || p.priceUnit) : null;
+          const uInfo = TJ.unitPriceInfo ? TJ.unitPriceInfo(price, p.currency, p.spec, p.priceUnit) : null;
           const basis = uInfo ? uInfo.per100 : price;
           const basisText = uInfo ? uInfo.label : ('¥' + TJ.money(price));
           return { product: p, avg: avgS, basisText: basisText, hasUnit: Boolean(uInfo), ratio: (avgS / basis) * 10 };
@@ -757,8 +757,8 @@ window.TJ = window.TJ || {};
       return cmpRow(fieldMap[key], va, vb);
     }).filter(Boolean).join('');
 
-    const unitA = TJ.unitPriceLabel(a.price, a.currency, a.spec || a.priceUnit);
-    const unitB = TJ.unitPriceLabel(b.price, b.currency, b.spec || b.priceUnit);
+    const unitA = TJ.unitPriceLabel(a.price, a.currency, a.spec, a.priceUnit);
+    const unitB = TJ.unitPriceLabel(b.price, b.currency, b.spec, b.priceUnit);
 
     // 配料表对比与差异高亮
     const ingA = TJ.parseIngredients(a.ingredients);
@@ -930,7 +930,10 @@ window.TJ = window.TJ || {};
           + esc(host) + ' · 复制</button>';
       })
       : '';
-    const unitPrice = TJ.unitPriceLabel(item.price, item.currency, item.spec || item.priceUnit);
+    const unitInfo = TJ.unitPriceInfo ? TJ.unitPriceInfo(item.price, item.currency, item.spec, item.priceUnit) : null;
+    const unitPrice = unitInfo && !unitInfo.redundantUnit
+      ? (unitInfo.packLabel ? unitInfo.packLabel + ' · ' + unitInfo.label : unitInfo.label)
+      : '';
     const metaSpecs = [
       ui.spec('规格', item.spec),
       ui.spec('参考价', item.price !== null && item.price !== undefined && item.price !== ''

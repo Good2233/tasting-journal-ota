@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.2-local",
+  "version": "2.9.3-local",
   "minNativeVersion": 25,
-  "notes": "v2.9.2 崩溃诊断与 GPU 稳定版：含 v2.9.1 全部 GPU 减负修复，新增 Android 11+ 系统级退出原因读取、Java 异常与渲染进程崩溃记录（「设置 → 崩溃与退出诊断」一键复制），OTA 重载保留已编译着色器缓存",
-  "publishedAt": "2026-12-31T09:23:45.472Z",
+  "notes": "v2.9.3 修复折算单价：结合「单位（如 12盒）」与「规格（如 1L / 1000ml）」正确按总容量折算每盒与每 100ml/100g 价格，支持 12x250ml / 1L*12 / 12盒×1L，避免咖啡 100g 等直接容量重复展示",
+  "publishedAt": "2026-12-31T09:26:30.107Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -37,8 +37,8 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "075117e08c8d1ed9f913da9540317131000dcafb03216e2d820b874c3f5aa54d",
-      "size": 17668
+      "sha256": "8998f44066b17c89c660e8ba114470664b3c1e9baddc646bd652f9990720a5d5",
+      "size": 19787
     },
     {
       "path": "js/cutout.js",
@@ -77,8 +77,8 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "e28b6c883eb999f5ddc00daa2864f8a17209cddf6e127047a1550d2944357a77",
-      "size": 121802
+      "sha256": "21fb84fa208dab55d119c2963adf5bc62c1a21ac7c3de0f0eb63eb1b2382ec92",
+      "size": 121981
     },
     {
       "path": "styles.css",

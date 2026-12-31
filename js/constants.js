@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.9.2-local';
+  TJ.APP_VERSION = '2.9.3-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -225,32 +225,86 @@ window.TJ = window.TJ || {};
     return out;
   };
 
-  TJ.unitPriceInfo = function (price, currency, specText) {
+  TJ.unitPriceInfo = function (price, currency, specText, priceUnit) {
     const p = Number(price);
-    if (!Number.isFinite(p) || p <= 0 || !specText) return null;
-    const s = String(specText).replace(/×/g, '*').replace(/\s+/g, '');
-    const m = s.match(/(\d+(?:\.\d+)?)\s*(kg|l|g|ml)/i);
-    if (!m) return null;
-    let qty = Number(m[1]);
-    const unit = m[2].toLowerCase();
-    // 支持如 5*76g 或 12x250ml 乘积规格
-    const mul = s.match(/(\d+)\*(\d+(?:\.\d+)?)(kg|l|g|ml)/i);
-    if (mul) qty = Number(mul[1]) * Number(mul[2]);
-    if (unit === 'kg' || unit === 'l') qty *= 1000;
-    if (!Number.isFinite(qty) || qty <= 0) return null;
-    const baseUnit = (unit === 'ml' || unit === 'l') ? '100ml' : '100g';
-    const per100 = (p / qty) * 100;
+    if (!Number.isFinite(p) || p <= 0) return null;
+    const norm = function (v) { return String(v || '').replace(/[×xX✕]/g, '*').replace(/\s+/g, ''); };
+    const parseMeasure = function (raw) {
+      const s = norm(raw);
+      if (!s) return null;
+      const mulBefore = s.match(/(\d+)(?:盒|瓶|罐|听|袋|包|杯|桶|支|根|片|枚|块|个|件|条|套|份|组)?\*(\d+(?:\.\d+)?)(kg|l|g|ml)(?![a-z])/i);
+      const mulAfter = !mulBefore ? s.match(/(\d+(?:\.\d+)?)(kg|l|g|ml)\*(\d+)/i) : null;
+      const single = !mulBefore && !mulAfter ? s.match(/(\d+(?:\.\d+)?)(kg|l|g|ml)(?![a-z])/i) : null;
+      let qty = 0;
+      let unit = '';
+      let hasMul = false;
+      if (mulBefore) {
+        qty = Number(mulBefore[1]) * Number(mulBefore[2]);
+        unit = mulBefore[3].toLowerCase();
+        hasMul = true;
+      } else if (mulAfter) {
+        qty = Number(mulAfter[1]) * Number(mulAfter[3]);
+        unit = mulAfter[2].toLowerCase();
+        hasMul = true;
+      } else if (single) {
+        qty = Number(single[1]);
+        unit = single[2].toLowerCase();
+      } else {
+        return null;
+      }
+      if (unit === 'kg' || unit === 'l') qty *= 1000;
+      if (!Number.isFinite(qty) || qty <= 0) return null;
+      return {
+        qty: qty,
+        baseUnit: (unit === 'ml' || unit === 'l') ? '100ml' : '100g',
+        hasMul: hasMul,
+        rawNorm: s
+      };
+    };
+    const packPat = /(\d+)(盒|瓶|罐|听|袋|包|杯|桶|支|根|片|枚|块|个|件|条|套|份|组)/;
+    const specNorm = norm(specText);
+    const unitNorm = norm(priceUnit);
+    const mSpec = parseMeasure(specText);
+    const mUnit = parseMeasure(priceUnit);
+    let chosen = null;
+    let packCount = 1;
+    let packUnit = '';
+
+    // 单位本身自带容量/重量（如咖啡 100g / 227g）时，标价即为该单位价格
+    if (mUnit) {
+      chosen = mUnit;
+    } else if (mSpec) {
+      chosen = mSpec;
+      const pack = unitNorm.match(packPat);
+      const specAlreadyPacked = mSpec.hasMul || packPat.test(specNorm) || specNorm.indexOf('共') !== -1;
+      if (pack && !specAlreadyPacked) {
+        const n = Number(pack[1]);
+        if (Number.isFinite(n) && n > 1) {
+          packCount = n;
+          packUnit = pack[2];
+        }
+      }
+    }
+    if (!chosen) return null;
+    const totalQty = chosen.qty * packCount;
+    const per100 = (p / totalQty) * 100;
     const sym = TJ.CURRENCY_SYMBOLS[String(currency || 'CNY').toUpperCase()] || '¥';
+    const fmt = function (v) { return v >= 10 ? v.toFixed(1) : v.toFixed(2); };
+    const perPack = packCount > 1 ? (p / packCount) : 0;
     return {
       per100: per100,
-      baseUnit: baseUnit,
-      label: sym + (per100 >= 10 ? per100.toFixed(1) : per100.toFixed(2)) + ' / ' + baseUnit
+      baseUnit: chosen.baseUnit,
+      packCount: packCount,
+      packLabel: packCount > 1 ? (sym + fmt(perPack) + ' / ' + packUnit) : '',
+      label: sym + fmt(per100) + ' / ' + chosen.baseUnit,
+      redundantUnit: Boolean(mUnit && !mUnit.hasMul && Math.abs(mUnit.qty - 100) < 0.001)
     };
   };
 
-  TJ.unitPriceLabel = function (price, currency, specText) {
-    const info = TJ.unitPriceInfo(price, currency, specText);
-    return info ? info.label : '';
+  TJ.unitPriceLabel = function (price, currency, specText, priceUnit) {
+    const info = TJ.unitPriceInfo(price, currency, specText, priceUnit);
+    if (!info) return '';
+    return info.packLabel ? (info.packLabel + ' · ' + info.label) : info.label;
   };
 
   TJ.SOURCE_TYPES = ['官方', '访谈', '包装文案', '自己推测'];
