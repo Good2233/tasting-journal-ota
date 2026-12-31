@@ -6230,6 +6230,123 @@ body.has-modal #app {
     linear-gradient(180deg, #17130e 0%, #110d0a 54%, #18130e 100%);
 }
 
+/* ---------- v2.6.4：液态玻璃最后 4 处收口打磨 ---------- */
+/* 1. 老控件统一并入四级光学材质规范 */
+.score-pill:not(.active),
+.search,
+.chip:not(.active),
+.tabs {
+  border-color: var(--glass-l2-border);
+  background: var(--glass-l2-bg);
+  box-shadow: var(--glass-l2-shadow);
+}
+
+.hub-metrics {
+  border-color: var(--glass-l1-border);
+  background: var(--glass-l1-bg);
+  box-shadow: var(--glass-l1-shadow);
+}
+
+:root[data-theme="dark"] .score-pill:not(.active) {
+  color: var(--ink-soft);
+}
+
+/* 2. 顶部对称渐进模糊遮罩（滚动时柔化顶部状态栏与 mini 胶囊两侧切边） */
+.top-scrim {
+  position: fixed;
+  z-index: 44;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 70px);
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, rgba(245, 238, 228, 0.72) 0%, rgba(245, 238, 228, 0.28) 56%, rgba(245, 238, 228, 0) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.74) 48%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.74) 48%, transparent 100%);
+  transition: opacity 0.24s var(--ease-out);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top-scrim {
+    backdrop-filter: blur(12px) saturate(1.22);
+    -webkit-backdrop-filter: blur(12px) saturate(1.22);
+  }
+}
+
+.top-scrim.is-visible {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .top-scrim {
+  background: linear-gradient(to bottom, rgba(20, 16, 12, 0.78) 0%, rgba(20, 16, 12, 0.30) 56%, rgba(20, 16, 12, 0) 100%);
+}
+
+/* 3. Toast 中空棱镜厚边 & 主按钮曲面玻璃高光弧 */
+.toast {
+  border: 0;
+  background: rgba(38, 33, 28, 0.74);
+  backdrop-filter: blur(22px) saturate(1.85);
+  -webkit-backdrop-filter: blur(22px) saturate(1.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 236, 0.28),
+    0 12px 30px rgba(20, 16, 12, 0.28);
+}
+
+.toast::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-l4-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+:root[data-theme="dark"] .toast {
+  background: rgba(48, 40, 34, 0.76);
+}
+
+.btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 242, 230, 0.22) 0%, rgba(255, 255, 255, 0) 46%, rgba(88, 22, 10, 0.14) 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 240, 228, 0.42),
+    inset 0 -1.5px 2px rgba(88, 22, 10, 0.22),
+    0 8px 22px rgba(198, 74, 46, 0.28);
+}
+
+/* 4. 柔和弹窗顶边内高光 & 微嵌玻璃把手 */
+.modal-sheet {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 2px 0 10px rgba(235, 130, 95, 0.08),
+    inset -2px 0 10px rgba(105, 165, 198, 0.11),
+    0 24px 56px rgba(24, 16, 10, 0.26);
+}
+
+:root[data-theme="dark"] .modal-sheet {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 232, 0.18),
+    inset 2px 0 10px rgba(235, 130, 95, 0.10),
+    inset -2px 0 10px rgba(112, 174, 206, 0.14),
+    0 26px 60px rgba(0, 0, 0, 0.60);
+}
+
+.sheet-handle {
+  background: rgba(110, 94, 78, 0.26);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.08), 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+:root[data-theme="dark"] .sheet-handle {
+  background: rgba(255, 240, 224, 0.24);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 244, 232, 0.08);
+}
+
 @media (min-width: 500px) {
   #app {
     padding-right: 22px;

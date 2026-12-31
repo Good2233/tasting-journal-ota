@@ -1710,6 +1710,10 @@ window.TJ = window.TJ || {};
       bar.classList.toggle('is-visible', show);
       bar.setAttribute('aria-hidden', show ? 'false' : 'true');
     }
+    const topScrim = document.getElementById('top-scrim');
+    if (topScrim) {
+      topScrim.classList.toggle('is-visible', y > 28);
+    }
     if (!prefersReducedMotion) {
       const clampedY = Math.round(Math.min(240, Math.max(0, y)));
       if (clampedY !== lastScrollY && app) {

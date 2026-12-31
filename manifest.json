@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.6.3-local",
+  "version": "2.6.4-local",
   "minNativeVersion": 24,
-  "notes": "v2.6.3 全面防闪退加固（渲染进程回收自动恢复、返回键状态安全、大图降采样防 OOM、configChanges 补全与 largeHeap），含液态玻璃与全部动效",
-  "publishedAt": "2026-12-31T08:39:00.304Z",
+  "notes": "v2.6.4 液态玻璃收口打磨：统一 .score-pill/.search/.chip/.tabs/.hub-metrics 四级光学变量、新增顶部对称渐进模糊 #top-scrim、Toast 中空棱镜厚边与通透化、主按钮焦糖红曲面玻璃高光弧、柔和抽屉顶边与微嵌玻璃把手",
+  "publishedAt": "2026-12-31T08:44:10.872Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -22,13 +22,13 @@
     },
     {
       "path": "index.html",
-      "sha256": "50bdc13668497e8bc9c70c1d201da7175e8e77bc6519fd4eb9d4c05fb77fbffc",
-      "size": 2685
+      "sha256": "87109efe2a4dc945a60efc9217105ed6d60b0a7bad2af34fff8bc675bfca7c38",
+      "size": 2751
     },
     {
       "path": "js/app.js",
-      "sha256": "e21de8fa7b7431f6816f2363206647c07750f4ca81af2c4843b4a9ca0c9717c1",
-      "size": 145145
+      "sha256": "bbe04f558398cc563332d7f85699f9e8514861d23227219184741755a16ee4fc",
+      "size": 145285
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "202cadb7f691a7e8d333260a78590e7eee601306f637f037c05cda72d3899dd6",
+      "sha256": "e37db30bf33d348dae224bc5d99fc3848ef3c490075b8a3f4dcb5190d2377dcd",
       "size": 17668
     },
     {
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "85a25580f376c1d58a1aac65e0e1623cbb4ee8791045b54c4089c2075944ee2d",
-      "size": 134594
+      "sha256": "4c9570ea2329f2557589da75001981f8a4380ac334df5bc9a090a83de4455637",
+      "size": 138117
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",
