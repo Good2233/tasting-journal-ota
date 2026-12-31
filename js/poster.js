@@ -405,6 +405,18 @@ window.TJ = window.TJ || {};
 
     drawBackground(ctx, w, h, dark, color);
     drawGlassCard(ctx, 48, 54, w - 96, h - 108, dark);
+    // 统一杂志卡片装帧角标刻度（与 PK 对比海报同系）
+    ctx.save();
+    ctx.strokeStyle = dark ? 'rgba(255,232,208,0.26)' : 'rgba(132,118,98,0.32)';
+    ctx.lineWidth = 1.5;
+    [[74, 80, 1, 1], [w - 74, 80, -1, 1], [74, h - 80, 1, -1], [w - 74, h - 80, -1, -1]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.moveTo(c[0], c[1] + c[3] * 14);
+      ctx.lineTo(c[0], c[1]);
+      ctx.lineTo(c[0] + c[2] * 14, c[1]);
+      ctx.stroke();
+    });
+    ctx.restore();
 
     // 顶部品牌标头
     ctx.fillStyle = accent;
@@ -481,11 +493,11 @@ window.TJ = window.TJ || {};
     }
     ctx.restore();
 
-    // 产品标题 & 分数
+    // 产品标题 & 分数（统一编辑部衬线体系）
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = ink;
-    ctx.font = '800 34px sans-serif';
+    ctx.font = '700 34px ' + SERIF;
     const titleLines = wrapCjk(ctx, store.productTitle(prod), w - 340, 2);
     titleLines.forEach(function (ln, idx) {
       ctx.fillText(ln, 96, 482 + idx * 44);
@@ -493,8 +505,8 @@ window.TJ = window.TJ || {};
 
     ctx.textAlign = 'right';
     ctx.fillStyle = accent;
-    ctx.font = '800 72px sans-serif';
-    ctx.fillText(String(rec.score || '-'), w - 146, 472);
+    ctx.font = '700 72px ' + SERIF;
+    ctx.fillText(String(rec.score || '-'), w - 146, 470);
     ctx.fillStyle = muted;
     ctx.font = '600 24px sans-serif';
     ctx.fillText('/10', w - 96, 514);

@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.12.3-local",
+  "version": "2.12.4-local",
   "minNativeVersion": 29,
-  "notes": "Round 6：修复单条记录海报崩溃隐患、中文避头点防孤立标点换行、优化滚动玻璃高光重算、想尝预算概览条、补齐 5 类海报冒烟测试",
-  "publishedAt": "2026-12-31T14:40:41.190Z",
+  "notes": "Round 7：修复深色模式风味雷达图文字对比度、关闭抠图工作台主动释放画布显存、修复弹窗滑动关闭竞态、杂志海报统一衬线与装帧角标",
+  "publishedAt": "2026-12-31T14:44:28.012Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "9d0c4e77527f033fb9c21f6b0ac877230177c8ae4ce47e211a17669b93b70f78",
-      "size": 173738
+      "sha256": "fcbdcef3922de0ed62ca6dcd6cb102705a744ebba29bd13fcd6ee04abb5acff0",
+      "size": 174071
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "6149729c0a3768a48543f7b40f7f2f45c5b610aa975117e2ae527701d83ddb0a",
+      "sha256": "cfd79070672a98d5c64c2a2ca5d02a1564a6d7e4348f05cf79467211b78b4d80",
       "size": 29247
     },
     {
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "dec3a8be00000b70eed22b80ba9595cc57a0ac51b13fe939c5bcc10a0d083154",
-      "size": 46669
+      "sha256": "2c7b8624ee2fa9eb903cefb555f69660e713a08149ebfd942b2e6a9d691aea25",
+      "size": 47191
     },
     {
       "path": "js/store.js",
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "544a0aae8febf93ef738064e11f2fa5f15e7b4acaf0c62468416d9b0cad292e7",
-      "size": 69063
+      "sha256": "3213b047261c372ceaae9ef7043d634a2b56055385987a2ec2a208004238bd8f",
+      "size": 69365
     },
     {
       "path": "js/utils.js",
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "d0834ad730572a54786d5cfce8eaa31590c848ef68ffb98e8e5b9eed7e01ecb3",
-      "size": 126389
+      "sha256": "062b79a7213aef2d23a6f3fb62ffe3eb76f9a867308a93981949e5bc466a5178",
+      "size": 126871
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",

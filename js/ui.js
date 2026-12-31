@@ -134,9 +134,14 @@ window.TJ = window.TJ || {};
         : 'transform 0.36s var(--spring-snappy)';
       resetAppInline();
       if (shouldClose) {
+        const closingSheet = sheet;
         sheet.style.transform = 'translate3d(0, 110%, 0)';
         root.style.backgroundColor = '';
-        setTimeout(closeModal, Math.round(dur * 650));
+        setTimeout(function () {
+          if (root.classList.contains('show') && root.querySelector('.modal-sheet') === closingSheet) {
+            closeModal();
+          }
+        }, Math.round(dur * 650));
       } else {
         sheet.style.transform = 'translate3d(0, 0, 0)';
         root.style.backgroundColor = '';
@@ -391,15 +396,15 @@ window.TJ = window.TJ || {};
 
     const rings = levels.map(function (lvl) {
       const fracs = axes.map(function () { return lvl; });
-      return '<polygon points="' + polyPoints(fracs) + '" fill="none" stroke="rgba(132,118,98,0.2)" stroke-width="1"/>';
+      return '<polygon class="radar-ring" points="' + polyPoints(fracs) + '" fill="none" stroke-width="1"/>';
     }).join('');
 
     const spokes = axes.map(function (axis, i) {
       const outer = pt(i, 1);
       const lp = pt(i, 1.24);
       const anchor = lp.x < cx - 8 ? 'end' : (lp.x > cx + 8 ? 'start' : 'middle');
-      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + outer.x.toFixed(1) + '" y2="' + outer.y.toFixed(1) + '" stroke="rgba(132,118,98,0.22)" stroke-width="1"/>'
-        + '<text x="' + lp.x.toFixed(1) + '" y="' + (lp.y + 4).toFixed(1) + '" text-anchor="' + anchor + '" fill="#5c5246" font-size="11" font-weight="600">'
+      return '<line class="radar-spoke" x1="' + cx + '" y1="' + cy + '" x2="' + outer.x.toFixed(1) + '" y2="' + outer.y.toFixed(1) + '" stroke-width="1"/>'
+        + '<text class="radar-lbl" x="' + lp.x.toFixed(1) + '" y="' + (lp.y + 4).toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" font-weight="600">'
         + esc(TJ.cleanFieldLabel(axis.label)) + '</text>';
     }).join('');
 
@@ -413,7 +418,7 @@ window.TJ = window.TJ || {};
         const v = Number(s.values[axes[i].key] || 0);
         if (!v) return '';
         const p = pt(i, f);
-        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" fill="' + esc(color) + '" stroke="#fff" stroke-width="1.4"/>';
+        return '<circle class="radar-dot" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" fill="' + esc(color) + '" stroke-width="1.4"/>';
       }).join('');
       return '<polygon class="radar-data" points="' + polyPoints(fracs) + '" fill="' + esc(color) + '" fill-opacity="' + (s.opacity || 0.24) + '" stroke="' + esc(color) + '" stroke-width="2" stroke-linejoin="round"/>' + dots;
     }).join('');
@@ -655,6 +660,7 @@ window.TJ = window.TJ || {};
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'glass-select-btn' + (isCompact ? ' is-compact' : '');
+      btn.setAttribute('aria-haspopup', 'listbox');
       const selectedOpt = sel.options[sel.selectedIndex];
       const text = selectedOpt ? selectedOpt.textContent.replace(/^[\s　·]+/, '') : '请选择';
       btn.innerHTML = '<span>' + esc(text) + '</span>' + chevron;
@@ -930,6 +936,7 @@ window.TJ = window.TJ || {};
 
   function closeModal() {
     if (window.TJ_STOP_SCANNER) window.TJ_STOP_SCANNER();
+    if (window.TJ_RELEASE_COVER_STUDIO) window.TJ_RELEASE_COVER_STUDIO();
     const root = document.getElementById('modal-root');
     if (!root || !root.classList.contains('show')) return;
     clearTimeout(modalCloseTimer);

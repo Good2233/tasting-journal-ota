@@ -759,11 +759,24 @@ window.TJ = window.TJ || {};
         if (prevId && prevId.indexOf('cover_') === 0) store.photoDelete(prevId);
       }
     }
-    coverStudio = null;
+    releaseCoverStudio();
     ui.closeModal();
     TJ.toast(res.mode === 'sticker' ? '贴纸封面已更新' : '产品封面已更新');
     renderCurrentOnly();
   }
+
+  function releaseCoverStudio() {
+    if (!coverStudio) return;
+    [coverStudio.source, coverStudio.fullSource].forEach(function (src) {
+      if (src && src.canvas) {
+        src.canvas.width = 0;
+        src.canvas.height = 0;
+      }
+    });
+    coverStudio = null;
+  }
+
+  window.TJ_RELEASE_COVER_STUDIO = releaseCoverStudio;
 
   function refreshDraftPhotoCount() {
     const pill = document.getElementById('photo-count-pill');
