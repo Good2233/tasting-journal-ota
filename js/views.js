@@ -1408,20 +1408,20 @@ window.TJ = window.TJ || {};
           + '<span>保存后将此项从「想尝」清单移出</span></label>'
         : '')
       + '</section>'
-      + '<button type="button" class="btn btn-ghost full toggle-btn" data-act="toggle-record-more">'
+      + '<button type="button" class="btn btn-ghost full toggle-btn" id="record-more-toggle" data-act="toggle-record-more">'
       + (d.more ? '收起更多字段 ▲' : '展开更多（口味、香气、价格、品类专属项） ▼')
       + '</button>'
-      + (d.more
-        ? '<section class="card form-card">'
-          + '<div class="field"><label for="r-taste">口味口感</label><textarea id="r-taste" placeholder="层次、甜咸酸苦、顺滑度">' + esc(d.taste) + '</textarea></div>'
-          + '<div class="field"><label for="r-aroma">香气</label><input id="r-aroma" value="' + esc(d.aroma) + '" placeholder="前中后段香气"></div>'
-          + '<div class="two-col">'
-          + '<div class="field"><label for="r-price">本次价格</label><input id="r-price" type="number" step="0.01" inputmode="decimal" value="' + esc(d.price) + '"></div>'
-          + '<div class="field"><label for="r-channel">本次渠道</label><input id="r-channel" value="' + esc(d.channel) + '"></div>'
-          + '</div>'
-          + '<div id="record-category-fields">' + recordCategoryFieldsHtml(d) + '</div>'
-          + '</section>'
-        : '')
+      + '<div class="accordion-panel' + (d.more ? ' is-open' : '') + '" id="record-more-panel"><div class="accordion-inner">'
+      + '<section class="card form-card">'
+      + '<div class="field"><label for="r-taste">口味口感</label><textarea id="r-taste" placeholder="层次、甜咸酸苦、顺滑度">' + esc(d.taste) + '</textarea></div>'
+      + '<div class="field"><label for="r-aroma">香气</label><input id="r-aroma" value="' + esc(d.aroma) + '" placeholder="前中后段香气"></div>'
+      + '<div class="two-col">'
+      + '<div class="field"><label for="r-price">本次价格</label><input id="r-price" type="number" step="0.01" inputmode="decimal" value="' + esc(d.price) + '"></div>'
+      + '<div class="field"><label for="r-channel">本次渠道</label><input id="r-channel" value="' + esc(d.channel) + '"></div>'
+      + '</div>'
+      + '<div id="record-category-fields">' + recordCategoryFieldsHtml(d) + '</div>'
+      + '</section>'
+      + '</div></div>'
       + '<button type="button" class="btn btn-primary full save-btn" data-act="save-record">保存记录</button>';
   }
 

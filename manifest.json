@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.6.4-local",
+  "version": "2.7.0-local",
   "minNativeVersion": 24,
-  "notes": "v2.6.4 液态玻璃收口打磨：统一 .score-pill/.search/.chip/.tabs/.hub-metrics 四级光学变量、新增顶部对称渐进模糊 #top-scrim、Toast 中空棱镜厚边与通透化、主按钮焦糖红曲面玻璃高光弧、柔和抽屉顶边与微嵌玻璃把手",
-  "publishedAt": "2026-12-31T08:44:10.872Z",
+  "notes": "v2.7.0 原生级交互动效收官：浅/深色主题圆形水波扩散切换、子页左边缘右滑跟手返回、评分 1-10 连滑连选、表单丝滑手风琴展开、列表滚动入屏渐显、删除卡片折叠退场与抽签减速连切礼花",
+  "publishedAt": "2026-12-31T08:48:13.389Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "bbe04f558398cc563332d7f85699f9e8514861d23227219184741755a16ee4fc",
-      "size": 145285
+      "sha256": "1b69b48bb1fb37aec4602162ab62a8284e03bd963036cd9f821fd8883978d45a",
+      "size": 155939
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "e37db30bf33d348dae224bc5d99fc3848ef3c490075b8a3f4dcb5190d2377dcd",
+      "sha256": "ab1dc537a4c66483d3a7890bcc2f5c04cea5e61279a8206a5237d7ac74e8b36b",
       "size": 17668
     },
     {
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "775483ca864729ba2406da61e2626c42eb4e123b26d13ec1138381fc106bf94b",
-      "size": 116869
+      "sha256": "f5b5a821d8428064b8768ca2f38ebf83a6eb12bfb941817d52dfb9089334574e",
+      "size": 116978
     },
     {
       "path": "styles.css",
-      "sha256": "4c9570ea2329f2557589da75001981f8a4380ac334df5bc9a090a83de4455637",
-      "size": 138117
+      "sha256": "883fb1028dceaf96760e0898e234f53a5141402a9fb280b1b6dcf58735b70a9c",
+      "size": 140101
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",

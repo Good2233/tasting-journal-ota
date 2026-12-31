@@ -6347,6 +6347,87 @@ body.has-modal #app {
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 244, 232, 0.08);
 }
 
+/* ---------- v2.7.0：主题圆形扩散、边缘右滑返回阴影、手风琴展开、滚动渐显、删除退场 ---------- */
+html.is-theme-vt::view-transition-old(root),
+html.is-theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.is-theme-vt::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.is-theme-vt::view-transition-new(root) {
+  z-index: 9999;
+}
+
+#app.is-edge-swiping {
+  box-shadow: -14px 0 36px rgba(24, 16, 10, 0.22);
+  border-radius: 22px;
+}
+
+/* 表单「展开更多」丝滑手风琴 */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.38s var(--spring-smooth), opacity 0.28s var(--ease-out), margin-top 0.32s var(--ease-out), visibility 0s linear 0.38s;
+  margin-top: 0;
+}
+
+.accordion-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.38s var(--spring-smooth), opacity 0.28s var(--ease-out), margin-top 0.32s var(--ease-out), visibility 0s linear 0s;
+  margin-top: 10px;
+}
+
+.accordion-inner {
+  overflow: hidden;
+  padding: 2px;
+  margin: -2px;
+}
+
+/* 列表滚入视口轻柔浮现 */
+.is-reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.985);
+}
+
+.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.36s var(--ease-out), transform 0.42s var(--spring-smooth);
+}
+
+/* 删除卡片折叠退场 */
+@keyframes cardDeleteExit {
+  to { opacity: 0; transform: translate3d(-44px, 0, 0) scaleY(0.84); }
+}
+
+.is-deleting {
+  pointer-events: none;
+  transform-origin: left center;
+  animation: cardDeleteExit 0.24s var(--ease-drawer) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion-panel,
+  .is-reveal-pending,
+  .is-revealed {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .is-deleting {
+    animation: none !important;
+    opacity: 0.4;
+  }
+}
+
 @media (min-width: 500px) {
   #app {
     padding-right: 22px;
