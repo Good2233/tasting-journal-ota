@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.2.2-local",
-  "minNativeVersion": 20,
-  "notes": "v2.2.2 根治原生端 OTA 未生效 Bug（改用单文件内联 + 随机 CSP nonce + loadDataWithBaseURL 保留原 file:// 数据源），设置页新增实际运行版本校验",
-  "publishedAt": "2026-12-31T03:32:29.718Z",
+  "version": "2.3.0-local",
+  "minNativeVersion": 21,
+  "notes": "v2.3.0 新增应用内签名校验 APK 下载与安装（保留纯前端热更新双通道）",
+  "publishedAt": "2026-12-31T03:36:17.438Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,12 +27,12 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "91c205d641370ff48e555e11c61b9c4c0a6082cfeb3abce2aa929fe2999eaf8a",
-      "size": 120791
+      "sha256": "25b29e3f1bf64d96f59d32ab626da0b0c32b8bf740568192b427306780c6ab3e",
+      "size": 121877
     },
     {
       "path": "js/constants.js",
-      "sha256": "c6de5c4671fa0c079b61795c74139e058719cd78427546c09ce46c9c2c9a9a60",
+      "sha256": "6def6cab4a763716b6cbc50fa40b750226bf15492eda6f3958bad3d8f5e92f9d",
       "size": 15640
     },
     {
@@ -75,5 +75,8 @@
       "sha256": "42b1f4a574a3f08a6a9ec3bc9b29b9600732144d97a85bd7ec44e82c4cf28a92",
       "size": 106201
     }
-  ]
+  ],
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.3.0-local/tasting-journal-2.3.0-local-debug.apk",
+  "apkSha256": "820f489897bd92e3a35a85e1458af28b7efd7134134e8e874f34eac8a9d4c698",
+  "apkSize": 299282
 }

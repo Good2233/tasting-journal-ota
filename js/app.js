@@ -2711,8 +2711,27 @@ window.TJ = window.TJ || {};
     }
     if (type === 'need-apk') {
       const tip = message || '发现新版本，需要更新 APK 安装包';
-      if (box) box.textContent = tip;
-      TJ.toast(tip);
+      const hasApk = Boolean(info && info.apkUrl && info.apkSha256 && window.TastingNative && window.TastingNative.installApkUpdate);
+      if (box) {
+        box.innerHTML = TJ.esc(tip)
+          + (info && info.apkUrl
+            ? ' <button type="button" class="link-btn" data-act="copy-text" data-text="' + TJ.esc(info.apkUrl) + '">复制下载链接</button>'
+            : '');
+      }
+      if (hasApk) {
+        const sizeText = info.apkSize ? TJ.formatBytes(info.apkSize) : '约 300 KB';
+        ui.confirmSheet({
+          title: '发现新安装包 ' + (info.version || ''),
+          message: (info.notes ? info.notes + '\n' : '') + '此版本含原生功能升级（' + sizeText + '），将从官方 GitHub Release 下载并校验 SHA-256，随后拉起系统安装；原有记录与照片完整保留。',
+          confirmLabel: '下载并安装 APK',
+          onConfirm: function () {
+            if (box) box.textContent = '正在准备下载安装包…';
+            window.TastingNative.installApkUpdate(info.manifestUrl || TJ.val('ota-manifest-url'));
+          }
+        });
+      } else {
+        TJ.toast(tip);
+      }
       return;
     }
     if (type === 'checked' && info) {
