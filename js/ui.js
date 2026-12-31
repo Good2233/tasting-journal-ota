@@ -766,17 +766,27 @@ window.TJ = window.TJ || {};
     const root = document.getElementById('modal-root');
     if (!root) return;
     modalConfirmHandler = opts.onShare || null;
-    const switcher = opts.recordId
+    const activeTheme = opts.theme || (store.isDarkResolved() ? 'dark' : 'light');
+    const styleSwitch = opts.recordId
       ? '<div class="seg-group poster-style-switch" role="group" aria-label="海报版式">'
         + '<button type="button" class="seg-btn' + (opts.style !== 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="magazine" data-id="' + esc(opts.recordId) + '">杂志卡片</button>'
         + '<button type="button" class="seg-btn' + (opts.style === 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="polaroid" data-id="' + esc(opts.recordId) + '">拍立得</button>'
         + '</div>'
       : '';
+    const themeSwitch = opts.posterKind
+      ? '<div class="seg-group poster-theme-switch" role="group" aria-label="海报明暗">'
+        + '<button type="button" class="seg-btn' + (activeTheme === 'light' ? ' active' : '') + '" data-act="poster-theme" data-theme="light">浅色纸感</button>'
+        + '<button type="button" class="seg-btn' + (activeTheme === 'dark' ? ' active' : '') + '" data-act="poster-theme" data-theme="dark">深色暗调</button>'
+        + '</div>'
+      : '';
+    const controls = (styleSwitch || themeSwitch)
+      ? '<div class="poster-controls-row">' + styleSwitch + themeSwitch + '</div>'
+      : '';
     showModal(
       '<div class="modal-sheet poster-sheet" role="dialog" aria-modal="true">'
       + '<div class="sheet-handle"></div>'
       + '<h3>' + esc(opts.title || '海报预览') + '</h3>'
-      + switcher
+      + controls
       + '<img class="poster-preview-img" src="' + opts.dataUrl + '" alt="品鉴海报预览">'
       + '<div class="modal-actions">'
       + '<button type="button" class="btn btn-ghost" data-act="modal-cancel">关闭</button>'
@@ -939,6 +949,14 @@ window.TJ = window.TJ || {};
               + '<i style="background:' + esc(pct.gradient) + '"></i>'
               + '<span>' + esc(opt.role) + ' · ' + esc(opt.name) + '</span>'
               + '</button>';
+          }).join('')
+          + '<button type="button" class="studio-pal-chip studio-more-pal-btn" data-act="cover-toggle-palette">更多色 ▾</button>'
+          + '</div>'
+          + '<div class="studio-custom-palette is-hidden" id="cover-custom-palette">'
+          + (TJ.EDITORIAL_PALETTE || []).map(function (p) {
+            const pct = TJ.colorTheme(p.hex, '#7C5338');
+            const active = String(p.hex).toUpperCase() === String(o.color || '').toUpperCase();
+            return '<button type="button" class="studio-pal-dot' + (active ? ' active' : '') + '" data-act="cover-pick-color" data-color="' + esc(p.hex) + '" title="' + esc(p.name) + '" aria-label="' + esc(p.name) + '" style="background:' + esc(pct.gradient) + '"></button>';
           }).join('')
           + '</div>'
         : '')

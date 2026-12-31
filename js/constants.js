@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.3.4-local';
+  TJ.APP_VERSION = '2.4.0-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -24,6 +24,7 @@ window.TJ = window.TJ || {};
     enriched: 'tasting_enriched_v2',
     enrichedIntents: 'tasting_enriched_v3',
     recordDraft: 'tasting_record_draft_v1',
+    editRecordDraft: 'tasting_edit_record_draft_v1',
     productDraft: 'tasting_product_draft_v1',
     lastRoute: 'tasting_last_route_v1',
     theme: 'tasting_theme_v1',
@@ -291,6 +292,6 @@ window.TJ = window.TJ || {};
   TJ.COLOR_SWATCHES = [
     '#9E3E2E', '#B05D38', '#A97E3C', '#8E7F3E', '#647441', '#4D6F4B',
     '#3F6C58', '#3A646B', '#475E79', '#565A7D', '#6B5578', '#78526C',
-    '#7F4C5A', '#7C5338', '#49423E', '#C64A2E', '#D96D43', '#C9963B'
+    '#7F4C5A', '#7C5338', '#49423E'
   ];
 })(window.TJ);

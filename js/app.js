@@ -23,6 +23,8 @@ window.TJ = window.TJ || {};
     purchaseOpenFor: '',
     editingPurchaseId: '',
     posterStyle: 'magazine',
+    posterTheme: '',
+    posterContext: null,
     homeQuoteId: '',
     homePickId: '',
     tabScroll: { home: 0, records: 0, library: 0, wishlist: 0 },
@@ -40,17 +42,27 @@ window.TJ = window.TJ || {};
   let recordInitialSnap = '';
   let productInitialSnap = '';
   let timerSeconds = 0;
+  let timerStartedAt = 0;
+  let timerAccumulated = 0;
   let timerInterval = null;
   let draftSaveTimer = null;
   let productDraftSaveTimer = null;
 
+  function currentTimerSeconds() {
+    if (timerStartedAt > 0) {
+      return timerAccumulated + Math.max(0, Math.floor((Date.now() - timerStartedAt) / 1000));
+    }
+    return timerAccumulated;
+  }
+
   function schedulePersistDraft() {
     clearTimeout(draftSaveTimer);
-    if (!state.recordDraft || state.recordDraft.id || state.currentHead !== 'record-edit') return;
+    if (!state.recordDraft || state.currentHead !== 'record-edit') return;
     draftSaveTimer = setTimeout(function () {
-      if (!state.recordDraft || state.recordDraft.id || state.currentHead !== 'record-edit') return;
+      if (!state.recordDraft || state.currentHead !== 'record-edit') return;
       captureRecordDraft();
-      store.persistDraft(state.recordDraft);
+      if (state.recordDraft.id) store.persistEditRecordDraft(state.recordDraft);
+      else store.persistDraft(state.recordDraft);
     }, 250);
   }
 
@@ -67,9 +79,10 @@ window.TJ = window.TJ || {};
   function flushDraftsAndRoute() {
     clearTimeout(draftSaveTimer);
     clearTimeout(productDraftSaveTimer);
-    if (state.currentHead === 'record-edit' && state.recordDraft && !state.recordDraft.id) {
+    if (state.currentHead === 'record-edit' && state.recordDraft) {
       captureRecordDraft();
-      store.persistDraft(state.recordDraft);
+      if (state.recordDraft.id) store.persistEditRecordDraft(state.recordDraft);
+      else store.persistDraft(state.recordDraft);
     } else if (state.currentHead === 'product-edit' && state.productDraft) {
       captureProductDraft();
       store.persistProductDraft(state.productDraft);
@@ -103,7 +116,16 @@ window.TJ = window.TJ || {};
       clearInterval(timerInterval);
       timerInterval = null;
     }
-    if (reset) timerSeconds = 0;
+    if (timerStartedAt > 0) {
+      timerAccumulated += Math.max(0, Math.floor((Date.now() - timerStartedAt) / 1000));
+      timerStartedAt = 0;
+    }
+    if (reset) {
+      timerAccumulated = 0;
+      timerSeconds = 0;
+    } else {
+      timerSeconds = timerAccumulated;
+    }
     const disp = document.getElementById('brew-timer-display');
     if (disp) disp.textContent = formatTimer(timerSeconds);
     const btn = document.getElementById('brew-timer-toggle');
@@ -239,18 +261,39 @@ window.TJ = window.TJ || {};
     if (state.recordDraft && Array.isArray(state.recordDraft.photos)) ids.push.apply(ids, state.recordDraft.photos);
     const saved = store.loadSavedDraft();
     if (saved && Array.isArray(saved.photos)) ids.push.apply(ids, saved.photos);
+    const savedEdit = store.loadSavedEditRecordDraft();
+    if (savedEdit && Array.isArray(savedEdit.photos)) ids.push.apply(ids, savedEdit.photos);
+    if (state.productDraft) {
+      if (state.productDraft.coverPhotoId) ids.push(state.productDraft.coverPhotoId);
+      (state.productDraft.addedCoverIds || []).forEach(function (cid) { if (cid) ids.push(cid); });
+    }
     return ids.filter(Boolean);
   }
 
   function discardRecordDraftPhotos() {
     const d = state.recordDraft;
     if (!d || !d.addedPhotos || !d.addedPhotos.length) return;
-    // 有可恢复的草稿时保留照片，随草稿一起恢复；否则按原逻辑回收。
+    if (d.id) {
+      if (store.loadSavedEditRecordDraft(d.id)) {
+        store.persistEditRecordDraft(d);
+        return;
+      }
+      d.addedPhotos.forEach(function (photoId) { store.photoDelete(photoId); });
+      return;
+    }
+    // 新建记录：仅在仍保留草稿时随草稿保留照片；放弃离开时会先清草稿再走到这里回收。
     if (store.loadSavedDraft()) {
       store.persistDraft(d);
       return;
     }
     d.addedPhotos.forEach(function (photoId) { store.photoDelete(photoId); });
+  }
+
+  function cleanupAbandonedProductCovers(draft) {
+    if (!draft || !Array.isArray(draft.addedCoverIds)) return;
+    draft.addedCoverIds.forEach(function (cid) {
+      if (cid && cid.indexOf('cover_') === 0) store.photoDelete(cid);
+    });
   }
 
   function recentProductColors() {
@@ -296,6 +339,8 @@ window.TJ = window.TJ || {};
       manualColor: Boolean(existing && existing.color),
       coverPhotoId: existing ? (existing.coverPhotoId || '') : '',
       coverMode: existing ? (existing.coverMode || 'photo') : 'photo',
+      addedCoverIds: [],
+      replacedCoverIds: [],
       addWish: false,
       fields: existing && existing.fields ? Object.assign({}, existing.fields) : {},
       more: false
@@ -385,6 +430,28 @@ window.TJ = window.TJ || {};
   let colorSheetTone = { sat: 52, lit: 44 };
   let colorSheetValue = '#C64A2E';
   let navDirection = 'tab';
+
+  function syncDraftCoverPreviewColor(hex) {
+    const preview = document.querySelector('.draft-cover-preview');
+    if (!preview) return;
+    const ct = TJ.colorTheme(hex || '#7C5338', '#7C5338');
+    preview.style.background = ct.gradient;
+  }
+
+  function syncColorSwatchGroup(inputId, hex) {
+    const clean = TJ.safeColor(hex, '#7C5338').toUpperCase();
+    const input = document.getElementById(inputId);
+    if (input) input.value = clean;
+    const group = document.querySelector('[data-swatch-group="' + inputId + '"]');
+    if (group) {
+      group.querySelectorAll('.swatch').forEach(function (sw) {
+        sw.classList.toggle('active', (sw.dataset.color || '').toUpperCase() === clean);
+      });
+      const dot = group.querySelector('.swatch-more-dot');
+      if (dot) dot.style.background = clean;
+    }
+    if (inputId === 'p-color') syncDraftCoverPreviewColor(clean);
+  }
 
   function syncColorPreview(hex) {
     const clean = TJ.safeColor(hex, '#C64A2E').toUpperCase();
@@ -626,17 +693,28 @@ window.TJ = window.TJ || {};
     if (targetId === '__draft__' || (state.currentHead === 'product-edit' && state.productDraft)) {
       const prevId = state.productDraft ? state.productDraft.coverPhotoId : '';
       if (state.productDraft) {
+        state.productDraft.addedCoverIds = Array.isArray(state.productDraft.addedCoverIds) ? state.productDraft.addedCoverIds : [];
+        state.productDraft.replacedCoverIds = Array.isArray(state.productDraft.replacedCoverIds) ? state.productDraft.replacedCoverIds : [];
+        if (prevId && prevId.indexOf('cover_') === 0) {
+          const tempIdx = state.productDraft.addedCoverIds.indexOf(prevId);
+          if (tempIdx >= 0) {
+            state.productDraft.addedCoverIds.splice(tempIdx, 1);
+            store.photoDelete(prevId);
+          } else if (state.productDraft.replacedCoverIds.indexOf(prevId) === -1) {
+            // 旧封面延迟到「保存档案」成功后再删除，避免中途放弃导致原产品裂图
+            state.productDraft.replacedCoverIds.push(prevId);
+          }
+        }
         state.productDraft.coverPhotoId = coverId;
         state.productDraft.coverMode = res.mode;
+        state.productDraft.addedCoverIds.push(coverId);
         if (chosenColor) {
           state.productDraft.color = chosenColor;
           state.productDraft.manualColor = true;
-          const colorIn = document.getElementById('p-color');
-          if (colorIn) colorIn.value = chosenColor;
+          syncColorSwatchGroup('p-color', chosenColor);
         }
         store.persistProductDraft(state.productDraft);
       }
-      if (prevId && prevId.indexOf('cover_') === 0) store.photoDelete(prevId);
     } else {
       const prod = store.product(targetId);
       if (prod) {
@@ -912,6 +990,7 @@ window.TJ = window.TJ || {};
     skipDiscardOnce = true;
     clearTimeout(draftSaveTimer);
     if (!existing) store.clearSavedDraft();
+    else store.clearSavedEditRecordDraft();
     state.recordDraft = null;
     if (!existing) {
       const high = Number(item.score) >= 9;
@@ -975,6 +1054,12 @@ window.TJ = window.TJ || {};
     if (existing && existing.legacyId) item.legacyId = existing.legacyId;
 
     if (!store.saveProduct(item)) return;
+    // 保存成功后才真正删除被替换掉的旧封面
+    (d.replacedCoverIds || []).forEach(function (oldId) {
+      if (oldId && oldId !== item.coverPhotoId && oldId.indexOf('cover_') === 0) {
+        store.photoDelete(oldId);
+      }
+    });
     const alsoWish = !existing && Boolean(d.addWish);
     if (alsoWish) {
       store.saveWish({
@@ -1260,10 +1345,12 @@ window.TJ = window.TJ || {};
         onConfirm: function () {
           clearTimeout(draftSaveTimer);
           clearTimeout(productDraftSaveTimer);
-          if (state.currentHead === 'record-edit' && state.recordDraft && !state.recordDraft.id) {
-            store.clearSavedDraft();
+          if (state.currentHead === 'record-edit' && state.recordDraft) {
+            if (state.recordDraft.id) store.clearSavedEditRecordDraft();
+            else store.clearSavedDraft();
           }
           if (state.currentHead === 'product-edit' && state.productDraft) {
+            cleanupAbandonedProductCovers(state.productDraft);
             store.clearSavedProductDraft();
           }
           recordInitialSnap = '';
@@ -1421,7 +1508,7 @@ window.TJ = window.TJ || {};
     if (head === 'record-edit') {
       refreshDraftPhotos();
       const disp = document.getElementById('brew-timer-display');
-      if (disp) disp.textContent = formatTimer(timerSeconds);
+      if (disp) disp.textContent = formatTimer(currentTimerSeconds());
       const tbtn = document.getElementById('brew-timer-toggle');
       if (tbtn) tbtn.textContent = timerInterval ? '暂停' : '开始';
     }
@@ -1546,7 +1633,12 @@ window.TJ = window.TJ || {};
         const curInput = document.getElementById(targetId);
         colorSheetValue = TJ.safeColor(curInput ? curInput.value : '#C64A2E', '#C64A2E').toUpperCase();
         return ui.openColorSheet(targetId, function (hex) {
-          if (targetId === 'p-color' && state.productDraft) state.productDraft.color = hex;
+          if (targetId === 'p-color' && state.productDraft) {
+            state.productDraft.color = hex;
+            state.productDraft.manualColor = true;
+            syncDraftCoverPreviewColor(hex);
+            schedulePersistProductDraft();
+          }
         });
       }
       if (act === 'sheet-pick-color') {
@@ -1734,7 +1826,22 @@ window.TJ = window.TJ || {};
             btn.classList.toggle('active', String(btn.dataset.color || '').toUpperCase() === nextHex.toUpperCase());
           });
         }
+        const drawer = document.getElementById('cover-custom-palette');
+        if (drawer) {
+          drawer.querySelectorAll('.studio-pal-dot').forEach(function (dot) {
+            dot.classList.toggle('active', String(dot.dataset.color || '').toUpperCase() === nextHex.toUpperCase());
+          });
+        }
         updateCoverStudioPreview();
+        return;
+      }
+      if (act === 'cover-toggle-palette') {
+        const drawer = document.getElementById('cover-custom-palette');
+        if (drawer) {
+          const opening = drawer.classList.contains('is-hidden');
+          drawer.classList.toggle('is-hidden', !opening);
+          el.textContent = opening ? '收起色板 ▴' : '更多色 ▾';
+        }
         return;
       }
       if (act === 'cover-studio-save') return saveCoverFromStudio();
@@ -1784,6 +1891,13 @@ window.TJ = window.TJ || {};
         if (badge) badge.textContent = coverStudio.source.preCut ? '透明底图' : '离线抠图';
         const toggleSegs = document.querySelectorAll('.studio-mode-seg .seg-btn');
         toggleSegs.forEach(function (b) { b.classList.toggle('active', b.dataset.value === coverStudio.mode); });
+        if (ui.syncSegThumbs) ui.syncSegThumbs(document.querySelector('.studio-mode-seg'));
+        const drawerEl = document.getElementById('cover-custom-palette');
+        if (drawerEl) {
+          drawerEl.querySelectorAll('.studio-pal-dot').forEach(function (dot) {
+            dot.classList.toggle('active', String(dot.dataset.color || '').toUpperCase() === String(coverStudio.color || '').toUpperCase());
+          });
+        }
         const tolWrap = document.getElementById('cover-tol-wrap');
         const borderWrap = document.getElementById('cover-border-wrap');
         if (tolWrap) tolWrap.classList.toggle('is-hidden', coverStudio.mode !== 'cutout');
@@ -1796,11 +1910,22 @@ window.TJ = window.TJ || {};
         if (id === '__draft__' || (state.currentHead === 'product-edit' && state.productDraft && !id)) {
           const prevDraft = state.productDraft ? state.productDraft.coverPhotoId : '';
           if (state.productDraft) {
+            state.productDraft.addedCoverIds = Array.isArray(state.productDraft.addedCoverIds) ? state.productDraft.addedCoverIds : [];
+            state.productDraft.replacedCoverIds = Array.isArray(state.productDraft.replacedCoverIds) ? state.productDraft.replacedCoverIds : [];
+            if (prevDraft && prevDraft.indexOf('cover_') === 0) {
+              const tIdx = state.productDraft.addedCoverIds.indexOf(prevDraft);
+              if (tIdx >= 0) {
+                state.productDraft.addedCoverIds.splice(tIdx, 1);
+                store.photoDelete(prevDraft);
+              } else if (state.productDraft.replacedCoverIds.indexOf(prevDraft) === -1) {
+                state.productDraft.replacedCoverIds.push(prevDraft);
+              }
+            }
             state.productDraft.coverPhotoId = '';
             state.productDraft.coverMode = 'photo';
+            schedulePersistProductDraft();
           }
-          if (prevDraft && prevDraft.indexOf('cover_') === 0) store.photoDelete(prevDraft);
-          TJ.toast('已恢复色块封面');
+          TJ.toast('已恢复色块封面（点保存档案后生效）');
           return renderCurrentOnly();
         }
         const prod = store.product(id);
@@ -1818,11 +1943,12 @@ window.TJ = window.TJ || {};
         if (timerInterval) {
           stopTimer(false);
         } else {
+          timerStartedAt = Date.now();
           timerInterval = setInterval(function () {
-            timerSeconds += 1;
+            timerSeconds = currentTimerSeconds();
             const disp = document.getElementById('brew-timer-display');
             if (disp) disp.textContent = formatTimer(timerSeconds);
-          }, 1000);
+          }, 500);
           const btn = document.getElementById('brew-timer-toggle');
           if (btn) btn.textContent = '暂停';
         }
@@ -1833,9 +1959,11 @@ window.TJ = window.TJ || {};
         return;
       }
       if (act === 'timer-fill') {
-        if (timerSeconds <= 0) return TJ.toast('请先启动计时');
-        const mins = Math.floor(timerSeconds / 60);
-        const secs = timerSeconds % 60;
+        const elapsed = currentTimerSeconds();
+        if (elapsed <= 0) return TJ.toast('请先启动计时');
+        timerSeconds = elapsed;
+        const mins = Math.floor(elapsed / 60);
+        const secs = elapsed % 60;
         const text = mins > 0 ? (mins + '分' + (secs ? secs + '秒' : '')) : (secs + '秒');
         const timeInput = document.getElementById('rf_time');
         if (timeInput) {
@@ -1884,6 +2012,7 @@ window.TJ = window.TJ || {};
         return navigate(savedProd.id ? ('#product-edit/' + savedProd.id) : '#product-edit');
       }
       if (act === 'discard-product-draft') {
+        cleanupAbandonedProductCovers(store.loadSavedProductDraft());
         store.clearSavedProductDraft();
         TJ.toast('已丢弃产品草稿');
         return renderCurrentOnly();
@@ -1892,15 +2021,30 @@ window.TJ = window.TJ || {};
         state.importMode = el.dataset.value === 'replace' ? 'replace' : 'merge';
         return renderCurrentOnly();
       }
-      if (act === 'poster-style') {
-        const nextStyle = el.dataset.style === 'polaroid' ? 'polaroid' : 'magazine';
-        state.posterStyle = nextStyle;
-        TJ.poster.renderRecordPoster(id, nextStyle).then(function (res) {
+      if (act === 'poster-style' || act === 'poster-theme') {
+        const ctx = state.posterContext;
+        if (!ctx) return;
+        if (act === 'poster-style') {
+          ctx.style = el.dataset.style === 'polaroid' ? 'polaroid' : 'magazine';
+          state.posterStyle = ctx.style;
+        } else {
+          ctx.theme = el.dataset.theme === 'dark' ? 'dark' : 'light';
+          state.posterTheme = ctx.theme;
+        }
+        const renderOpts = { theme: ctx.theme };
+        let job = null;
+        if (ctx.kind === 'record') job = TJ.poster.renderRecordPoster(ctx.id, ctx.style, renderOpts);
+        else if (ctx.kind === 'month') job = TJ.poster.renderMonthlyPoster(TJ.today().slice(0, 7), renderOpts);
+        else if (ctx.kind === 'year') job = TJ.poster.renderYearPoster(TJ.today().slice(0, 4), renderOpts);
+        else job = TJ.poster.renderComparePoster(ctx.idA, ctx.idB, renderOpts);
+        job.then(function (res) {
           if (!res) return;
           ui.posterSheet({
-            title: '品鉴海报预览',
-            recordId: id,
-            style: nextStyle,
+            title: ctx.title,
+            posterKind: ctx.kind,
+            recordId: ctx.kind === 'record' ? ctx.id : '',
+            style: ctx.style,
+            theme: ctx.theme,
             dataUrl: res.dataUrl,
             confirmLabel: (window.TastingNative && window.TastingNative.shareImageDataUrl) ? '分享海报' : '保存图片',
             onShare: function () {
@@ -1923,28 +2067,46 @@ window.TJ = window.TJ || {};
       if (act === 'record-poster' || act === 'month-poster' || act === 'year-poster' || act === 'compare-poster') {
         TJ.toast('正在生成海报…');
         const style = state.posterStyle || 'magazine';
+        const theme = state.posterTheme || (store.isDarkResolved() ? 'dark' : 'light');
+        const renderOpts = { theme: theme };
         let job = null;
         let title = '海报预览';
+        let kind = 'record';
         if (act === 'record-poster') {
-          job = TJ.poster.renderRecordPoster(id, style);
+          kind = 'record';
+          job = TJ.poster.renderRecordPoster(id, style, renderOpts);
           title = '品鉴海报预览';
         } else if (act === 'month-poster') {
-          job = TJ.poster.renderMonthlyPoster(TJ.today().slice(0, 7));
+          kind = 'month';
+          job = TJ.poster.renderMonthlyPoster(TJ.today().slice(0, 7), renderOpts);
           title = '月度海报预览';
         } else if (act === 'year-poster') {
-          job = TJ.poster.renderYearPoster(TJ.today().slice(0, 4));
+          kind = 'year';
+          job = TJ.poster.renderYearPoster(TJ.today().slice(0, 4), renderOpts);
           title = '年度手账长图预览';
         } else {
-          job = TJ.poster.renderComparePoster(el.dataset.idA || '', el.dataset.idB || '');
+          kind = 'compare';
+          job = TJ.poster.renderComparePoster(el.dataset.idA || '', el.dataset.idB || '', renderOpts);
           title = 'PK 对比海报预览';
         }
+        state.posterContext = {
+          kind: kind,
+          id: id,
+          idA: el.dataset.idA || '',
+          idB: el.dataset.idB || '',
+          title: title,
+          style: style,
+          theme: theme
+        };
         job.then(function (res) {
           TJ.clearLoadingToasts();
           if (!res) return TJ.toast('生成失败，请稍后重试');
           ui.posterSheet({
             title: title,
-            recordId: act === 'record-poster' ? id : '',
+            posterKind: kind,
+            recordId: kind === 'record' ? id : '',
             style: style,
+            theme: theme,
             dataUrl: res.dataUrl,
             confirmLabel: (window.TastingNative && window.TastingNative.shareImageDataUrl) ? '分享海报' : '保存图片',
             onShare: function () {
@@ -2260,6 +2422,28 @@ window.TJ = window.TJ || {};
         productInitialSnap = draftSnap(state.productDraft, 'product');
         return navigate('#product-edit/' + id);
       }
+      if (act === 'duplicate-product') {
+        const srcProd = store.product(id);
+        if (!srcProd) return;
+        const dup = makeProductDraft(id);
+        dup.id = '';
+        dup.coverPhotoId = '';
+        dup.coverMode = 'photo';
+        dup.addedCoverIds = [];
+        dup.replacedCoverIds = [];
+        dup.openedAt = '';
+        dup.stockCount = '';
+        dup.barcode = '';
+        dup.manualColor = false;
+        const catObj = store.category(dup.categoryId);
+        dup.color = TJ.nextEditorialColor
+          ? TJ.nextEditorialColor(catObj ? catObj.profile : 'generic', recentProductColors())
+          : store.categoryColor(dup.categoryId);
+        state.productDraft = dup;
+        productInitialSnap = draftSnap(state.productDraft, 'product');
+        TJ.toast('已复制参数，改好名称或口味后保存');
+        return navigate('#product-edit');
+      }
       if (act === 'toggle-product-more') {
         captureProductDraft();
         state.productDraft.more = !state.productDraft.more;
@@ -2273,9 +2457,9 @@ window.TJ = window.TJ || {};
         if (act === 'pick-product-color' && state.productDraft) {
           state.productDraft.color = color;
           state.productDraft.manualColor = true;
+          syncDraftCoverPreviewColor(color);
           schedulePersistProductDraft();
         }
-        if (act === 'pick-product-color' && state.productDraft) state.productDraft.color = color;
         el.parentElement.querySelectorAll('.swatch').forEach(function (sw) {
           sw.classList.toggle('active', (sw.dataset.color || '').toUpperCase() === color);
         });
@@ -2641,7 +2825,7 @@ window.TJ = window.TJ || {};
     } else if (id === 'rf_dose' || id === 'rf_water') {
       updateBrewRatioHint();
       schedulePersistDraft();
-    } else if (state.currentHead === 'record-edit' && state.recordDraft && !state.recordDraft.id && /^(r-|rf_|qc-)/.test(id)) {
+    } else if (state.currentHead === 'record-edit' && state.recordDraft && /^(r-|rf_|qc-)/.test(id)) {
       schedulePersistDraft();
     } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(id)) {
       schedulePersistProductDraft();
@@ -2677,8 +2861,7 @@ window.TJ = window.TJ || {};
       if (!state.productDraft.id && !state.productDraft.manualColor && !state.productDraft.coverPhotoId && TJ.nextEditorialColor) {
         const nextCol = TJ.nextEditorialColor(cat ? cat.profile : 'generic', recentProductColors());
         state.productDraft.color = nextCol;
-        const colorIn = document.getElementById('p-color');
-        if (colorIn) colorIn.value = nextCol;
+        syncColorSwatchGroup('p-color', nextCol);
       }
       schedulePersistProductDraft();
     } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(target.id)) {
@@ -3054,7 +3237,13 @@ window.TJ = window.TJ || {};
   setTimeout(function () { store.autoBackup(); }, 600);
   window.addEventListener('hashchange', function () { route(false); });
   window.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') flushDraftsAndRoute();
+    if (document.visibilityState === 'hidden') {
+      flushDraftsAndRoute();
+    } else if (timerInterval && timerStartedAt > 0) {
+      timerSeconds = currentTimerSeconds();
+      const disp = document.getElementById('brew-timer-display');
+      if (disp) disp.textContent = formatTimer(timerSeconds);
+    }
   });
   window.addEventListener('pagehide', flushDraftsAndRoute);
   window.addEventListener('beforeunload', flushDraftsAndRoute);
@@ -3086,17 +3275,29 @@ window.TJ = window.TJ || {};
         } else if (editId) {
           targetHash = '#product/' + editId;
         }
-      } else if (targetHash === '#record-edit') {
-        const sr = store.loadSavedDraft();
-        if (sr) {
-          const sphotos = Array.isArray(sr.photos) ? sr.photos.slice(0, 3) : [];
-          state.recordDraft = Object.assign(makeRecordDraft({}), sr, {
-            photos: sphotos,
-            addedPhotos: Array.isArray(sr.addedPhotos) && sr.addedPhotos.length ? sr.addedPhotos.slice(0, 3) : sphotos.slice(),
-            removedPhotos: []
-          });
-          recordInitialSnap = draftSnap(state.recordDraft, 'record');
-          restoredTip = '已恢复刚才未保存的品鉴草稿';
+      } else if (targetHash.indexOf('#record-edit') === 0) {
+        const editRecId = targetHash.split('/')[1] || '';
+        if (editRecId) {
+          const ser = store.loadSavedEditRecordDraft(editRecId);
+          if (ser && store.record(editRecId)) {
+            state.recordDraft = Object.assign(makeRecordDraft({ id: editRecId }), ser);
+            recordInitialSnap = draftSnap(state.recordDraft, 'record');
+            restoredTip = '已恢复刚才编辑中的品鉴记录';
+          } else {
+            targetHash = '#record/' + editRecId;
+          }
+        } else {
+          const sr = store.loadSavedDraft();
+          if (sr) {
+            const sphotos = Array.isArray(sr.photos) ? sr.photos.slice(0, 3) : [];
+            state.recordDraft = Object.assign(makeRecordDraft({}), sr, {
+              photos: sphotos,
+              addedPhotos: Array.isArray(sr.addedPhotos) && sr.addedPhotos.length ? sr.addedPhotos.slice(0, 3) : sphotos.slice(),
+              removedPhotos: []
+            });
+            recordInitialSnap = draftSnap(state.recordDraft, 'record');
+            restoredTip = '已恢复刚才未保存的品鉴草稿';
+          }
         }
       }
       try { history.replaceState(null, '', targetHash); } catch (err) { location.hash = targetHash; }
@@ -3105,6 +3306,6 @@ window.TJ = window.TJ || {};
   route(false);
   if (restoredTip) setTimeout(function () { TJ.toast(restoredTip); }, 180);
   if (window.TastingNative && window.TastingNative.markBundleHealthy) {
-    setTimeout(function () { window.TastingNative.markBundleHealthy(); }, 800);
+    window.TastingNative.markBundleHealthy();
   }
 })(window.TJ);

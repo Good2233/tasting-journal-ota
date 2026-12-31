@@ -195,7 +195,7 @@ window.TJ = window.TJ || {};
           item.aroma || '',
           target ? (target.tags || []).join(' ') : ''
         ].join(' ').toLowerCase();
-        return hay.indexOf(keyword) !== -1;
+        return TJ.matchKeywords(hay, keyword);
       });
     }
     if (state.records.sort === 'score') {
@@ -543,7 +543,7 @@ window.TJ = window.TJ || {};
           Object.keys(item.fields || {}).map(function (k) { return item.fields[k]; }).join(' '),
           (item.tags || []).join(' ')
         ].join(' ').toLowerCase();
-        return hay.indexOf(keyword) !== -1;
+        return TJ.matchKeywords(hay, keyword);
       });
     }
     if (state.library.sort === 'score') {
@@ -905,6 +905,7 @@ window.TJ = window.TJ || {};
       + (item.coverPhotoId
         ? '<button type="button" class="link-btn danger" data-act="clear-product-cover" data-id="' + esc(id) + '">移除</button>'
         : '')
+      + '<button type="button" class="link-btn" data-act="duplicate-product" data-id="' + esc(id) + '">复制为新产品</button>'
       + '</div>'
       + '<div class="action-grid action-three">'
       + '<button type="button" class="btn btn-primary" data-act="record-product" data-id="' + esc(id) + '">记一次品鉴</button>'
@@ -1043,9 +1044,7 @@ window.TJ = window.TJ || {};
       + (d.coverPhotoId
         ? (function () {
           const ct = TJ.colorTheme(d.color || store.categoryColor(d.categoryId));
-          const st = d.coverMode === 'sticker'
-            ? 'background:' + esc(ct.gradient)
-            : 'background:' + esc(ct.gradient);
+          const st = 'background:' + esc(ct.gradient);
           return '<span class="draft-cover-preview' + (d.coverMode === 'sticker' ? ' is-sticker' : '') + '" style="' + st + '">'
             + '<img data-photo-thumb="' + esc(d.coverPhotoId) + '" alt=""></span>';
         })()
@@ -1185,7 +1184,7 @@ window.TJ = window.TJ || {};
           entry.designer || '',
           (entry.tags || []).join(' ')
         ].join(' ').toLowerCase();
-        return hay.indexOf(keyword) !== -1;
+        return TJ.matchKeywords(hay, keyword);
       });
     }
     list = list.slice().sort(function (a, b) {

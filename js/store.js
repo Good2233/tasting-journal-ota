@@ -953,7 +953,14 @@ window.TJ = window.TJ || {};
       if (prod.coverPhotoId) set[prod.coverPhotoId] = true;
     });
     const savedProdDraft = loadSavedProductDraft();
-    if (savedProdDraft && savedProdDraft.coverPhotoId) set[savedProdDraft.coverPhotoId] = true;
+    if (savedProdDraft) {
+      if (savedProdDraft.coverPhotoId) set[savedProdDraft.coverPhotoId] = true;
+      (savedProdDraft.addedCoverIds || []).forEach(function (id) { if (id) set[id] = true; });
+    }
+    const savedEditRec = loadSavedEditRecordDraft();
+    if (savedEditRec && Array.isArray(savedEditRec.photos)) {
+      savedEditRec.photos.forEach(function (id) { if (id) set[id] = true; });
+    }
     (extraIds || []).forEach(function (id) {
       if (id) set[id] = true;
     });
@@ -1701,6 +1708,45 @@ window.TJ = window.TJ || {};
     delete cache[KEYS.recordDraft];
   }
 
+  // 编辑已有记录时的临时草稿（防切后台被系统回收丢修改）
+  function loadSavedEditRecordDraft(expectedId) {
+    const raw = read(KEYS.editRecordDraft, null);
+    if (!raw || typeof raw !== 'object' || !raw.id) return null;
+    if (expectedId && String(raw.id) !== String(expectedId)) return null;
+    const photos = Array.isArray(raw.photos) ? raw.photos.filter(Boolean).slice(0, 3) : [];
+    const added = Array.isArray(raw.addedPhotos) ? raw.addedPhotos.filter(Boolean).slice(0, 3) : [];
+    const removed = Array.isArray(raw.removedPhotos) ? raw.removedPhotos.filter(Boolean) : [];
+    return Object.assign({}, raw, { photos: photos, addedPhotos: added, removedPhotos: removed });
+  }
+
+  function persistEditRecordDraft(draft) {
+    if (!draft || !draft.id) return;
+    const slim = {
+      id: String(draft.id),
+      productId: draft.productId || '',
+      at: draft.at || '',
+      score: draft.score || '',
+      repurchase: draft.repurchase || 'maybe',
+      feel: draft.feel || '',
+      taste: draft.taste || '',
+      aroma: draft.aroma || '',
+      price: draft.price || '',
+      channel: draft.channel || '',
+      fields: draft.fields && typeof draft.fields === 'object' ? Object.assign({}, draft.fields) : {},
+      photos: Array.isArray(draft.photos) ? draft.photos.filter(Boolean).slice(0, 3) : [],
+      addedPhotos: Array.isArray(draft.addedPhotos) ? draft.addedPhotos.filter(Boolean).slice(0, 3) : [],
+      removedPhotos: Array.isArray(draft.removedPhotos) ? draft.removedPhotos.filter(Boolean) : [],
+      more: Boolean(draft.more),
+      savedAt: new Date().toISOString()
+    };
+    writeSilent(KEYS.editRecordDraft, slim);
+  }
+
+  function clearSavedEditRecordDraft() {
+    try { localStorage.removeItem(KEYS.editRecordDraft); } catch (err) { /* ignore */ }
+    delete cache[KEYS.editRecordDraft];
+  }
+
   // ---------- 产品档案草稿与上次页面自动暂存（防切后台被系统回收丢数据） ----------
   function loadSavedProductDraft() {
     const raw = read(KEYS.productDraft, null);
@@ -1908,6 +1954,9 @@ window.TJ = window.TJ || {};
     loadSavedDraft: loadSavedDraft,
     persistDraft: persistDraft,
     clearSavedDraft: clearSavedDraft,
+    loadSavedEditRecordDraft: loadSavedEditRecordDraft,
+    persistEditRecordDraft: persistEditRecordDraft,
+    clearSavedEditRecordDraft: clearSavedEditRecordDraft,
     loadSavedProductDraft: loadSavedProductDraft,
     persistProductDraft: persistProductDraft,
     clearSavedProductDraft: clearSavedProductDraft,

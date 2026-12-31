@@ -314,6 +314,17 @@ window.TJ = window.TJ || {};
     return unique(String(raw || '').split(/[,，、]+/).map(function (s) { return s.trim(); }).filter(Boolean)).slice(0, 12);
   }
 
+  // 多词空格分词 AND 匹配（如 "巴氏 牛奶" / "水洗 耶加"）
+  function matchKeywords(hay, query) {
+    const tokens = String(query || '').trim().toLowerCase().split(/[\s\u3000]+/).filter(Boolean);
+    if (!tokens.length) return true;
+    const text = String(hay || '').toLowerCase();
+    for (let i = 0; i < tokens.length; i += 1) {
+      if (text.indexOf(tokens[i]) === -1) return false;
+    }
+    return true;
+  }
+
   function formatBytes(bytes) {
     const n = Number(bytes || 0);
     if (!Number.isFinite(n) || n <= 0) return '0 KB';
@@ -375,6 +386,7 @@ window.TJ = window.TJ || {};
   TJ.setFormError = setFormError;
   TJ.clearFormError = clearFormError;
   TJ.splitTags = splitTags;
+  TJ.matchKeywords = matchKeywords;
   TJ.formatBytes = formatBytes;
   TJ.downloadText = downloadText;
 })(window.TJ);

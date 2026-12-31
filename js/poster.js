@@ -154,12 +154,18 @@ window.TJ = window.TJ || {};
     ctx.stroke();
   }
 
-  async function renderRecordPoster(recordId, style) {
+  function resolveDark(opts) {
+    if (opts && opts.theme === 'dark') return true;
+    if (opts && opts.theme === 'light') return false;
+    return store.isDarkResolved();
+  }
+
+  async function renderRecordPoster(recordId, style, opts) {
     const mode = style === 'polaroid' ? 'polaroid' : 'magazine';
     const rec = store.record(recordId);
     if (!rec) return null;
     const prod = store.product(rec.productId);
-    const dark = store.isDarkResolved();
+    const dark = resolveDark(opts);
     const color = store.productColor(prod);
     const ink = dark ? '#f4ede4' : '#221d18';
     const muted = dark ? '#a89c8e' : '#73685c';
@@ -448,7 +454,7 @@ window.TJ = window.TJ || {};
     };
   }
 
-  async function renderMonthlyPoster(monthKey) {
+  async function renderMonthlyPoster(monthKey, opts) {
     const month = monthKey || TJ.today().slice(0, 7);
     const list = store.records().filter(function (r) { return String(r.at || '').slice(0, 7) === month; });
     const scored = list.filter(function (r) { return Number(r.score) > 0; });
@@ -472,7 +478,7 @@ window.TJ = window.TJ || {};
       return true;
     }).slice(0, 3);
 
-    const dark = store.isDarkResolved();
+    const dark = resolveDark(opts);
     const ink = dark ? '#f4ede4' : '#221d18';
     const muted = dark ? '#a89c8e' : '#73685c';
     const accent = '#c64a2e';
@@ -608,9 +614,9 @@ window.TJ = window.TJ || {};
   }
 
   // 年度手账长图（900×1420）：总次数、均分、再购率、月度柱图、Top 3 与偏好标签
-  async function renderYearPoster(year) {
+  async function renderYearPoster(year, opts) {
     const y = String(year || TJ.today().slice(0, 4));
-    const dark = store.isDarkResolved();
+    const dark = resolveDark(opts);
     const w = 900;
     const h = 1420;
     const canvas = document.createElement('canvas');
@@ -798,11 +804,11 @@ window.TJ = window.TJ || {};
   }
 
   // 双款 PK 对比海报（900×1240）
-  async function renderComparePoster(idA, idB) {
+  async function renderComparePoster(idA, idB, opts) {
     const a = store.product(idA);
     const b = store.product(idB);
     if (!a || !b) return null;
-    const dark = store.isDarkResolved();
+    const dark = resolveDark(opts);
     const w = 900;
     const h = 1240;
     const canvas = document.createElement('canvas');
@@ -841,10 +847,14 @@ window.TJ = window.TJ || {};
       const ct = TJ.colorTheme(store.productColor(prod), '#8A5A3C');
       ctx.save();
       roundRect(ctx, x, 214, colW, 330, 26);
-      ctx.fillStyle = ct.softBg;
+      const cg = ctx.createLinearGradient(x, 214, x + colW, 544);
+      cg.addColorStop(0, ct.stopA);
+      cg.addColorStop(0.55, ct.base);
+      cg.addColorStop(1, ct.stopB);
+      ctx.fillStyle = cg;
       ctx.fill();
-      ctx.strokeStyle = isWin ? accent : ct.softBorder;
-      ctx.lineWidth = isWin ? 3 : 1.5;
+      ctx.strokeStyle = isWin ? accent : 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = isWin ? 4 : 1.5;
       ctx.stroke();
       ctx.restore();
       let drawn = false;
@@ -856,13 +866,18 @@ window.TJ = window.TJ || {};
             const fit = Math.min((colW - 44) / img.width, 190 / img.height);
             const dw = img.width * fit;
             const dh = img.height * fit;
+            ctx.save();
+            ctx.shadowColor = 'rgba(24,18,12,0.34)';
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 9;
             ctx.drawImage(img, x + (colW - dw) / 2, 238 + (190 - dh) / 2, dw, dh);
+            ctx.restore();
             drawn = true;
           }
         }
       }
       if (!drawn) {
-        ctx.fillStyle = ct.base;
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
         roundRect(ctx, x + colW / 2 - 58, 250, 116, 148, 20);
         ctx.fill();
         ctx.fillStyle = ct.ink;
@@ -873,10 +888,10 @@ window.TJ = window.TJ || {};
         ctx.textBaseline = 'top';
       }
       ctx.textAlign = 'center';
-      ctx.fillStyle = accent;
+      ctx.fillStyle = ct.ink;
       ctx.font = '800 44px sans-serif';
       ctx.fillText(stat.avg ? stat.avg + ' 分' : '未评分', x + colW / 2, 444);
-      ctx.fillStyle = isWin ? accent : muted;
+      ctx.fillStyle = ct.isLight ? 'rgba(36,29,23,0.82)' : 'rgba(255,255,255,0.88)';
       ctx.font = '700 18px sans-serif';
       ctx.fillText(isWin ? '★ 本场胜出' : (stat.count + ' 次记录'), x + colW / 2, 502);
 

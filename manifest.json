@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.3.4-local",
-  "minNativeVersion": 21,
-  "notes": "v2.3.4 补齐 360° 均匀分布的 15 色低饱和画册色盘，改用抠图前景像素提取主色（24 桶平滑 + 主面积权重），修复白绿/黄绿/青绿/蓝瓶包装普遍误判为陈金琥珀的问题",
-  "publishedAt": "2026-12-31T05:15:02.249Z",
+  "version": "2.4.0-local",
+  "minNativeVersion": 22,
+  "notes": "v2.4.0 修复封面误删/照片泄漏/编辑记录强杀恢复/锁屏计时失准/色点与滑块同步/PK 海报视觉/原生转义与防误回滚；新增多词 AND 搜索、复制为新产品、封面 15 色抽屉与海报浅深主题切换",
+  "publishedAt": "2026-12-31T05:24:14.743Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,13 +27,13 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "2b30f107334b8a1b25a97407bbbfbd5024c5bb0971d6cb51a664df23c31368ef",
-      "size": 131179
+      "sha256": "c70781051262c2b16a89539b2200d11a43c6097432299aa65f4f2ea20187429d",
+      "size": 139921
     },
     {
       "path": "js/constants.js",
-      "sha256": "c5908b0b4c1f61e19b9397059c10dc564b28fc5cb1172f033426cb5985dcdc93",
-      "size": 17408
+      "sha256": "18b38661dc281f44e3eb9cc706d7325438efcb7d448ee4b253d1f1b8c230d963",
+      "size": 17428
     },
     {
       "path": "js/cutout.js",
@@ -42,13 +42,13 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "ea97ef1435e533c72c784effd6cbcc338ac38e5f2e2437044b46762544b15916",
-      "size": 34825
+      "sha256": "a9e946e311a06c9a0a53c80d8dc4ffff53ccda1a72dcc06de2bdd292aac58efa",
+      "size": 35414
     },
     {
       "path": "js/store.js",
-      "sha256": "9b441aea4b4d2b010bb4bd26e86193f22a5da1de91f46853589574176c85da13",
-      "size": 69528
+      "sha256": "496b668c5cbe6edcde250ab350d00acadd0de1953514daa71bf54540c5ba5e89",
+      "size": 71857
     },
     {
       "path": "js/theme-init.js",
@@ -57,23 +57,26 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "9d1a697941f33a3ee49751fd55a8f81bfc508166f250f05d6c9cb44404f1d557",
-      "size": 54417
+      "sha256": "758032486c4cc10ea82215aa9f7e54df6b7f51e835fd7d13d1e62ca926073a04",
+      "size": 55893
     },
     {
       "path": "js/utils.js",
-      "sha256": "f057b1479d982f317d2f84848eff4b0a8b70506bcd16cee4dea5fbf6198dacfe",
-      "size": 12956
+      "sha256": "c43795015c81abba37f3cff097ba227eeb9d60cf1aa0320042e15dbd187693b0",
+      "size": 13427
     },
     {
       "path": "js/views.js",
-      "sha256": "86228f324328a4c207e311c1006546ce43a8757bf4e1a4b7981a144a9a7a962d",
-      "size": 111694
+      "sha256": "b662158a3dbd5bf014707d845d3b83059c20920c6b033c2bdb620ed785e413b2",
+      "size": 111748
     },
     {
       "path": "styles.css",
-      "sha256": "30a804dc466d2856ca35a8a14bdc4a4a45e189b6f5402cc774e730bf71da53f7",
-      "size": 107379
+      "sha256": "8a78c1afb32b2077343cccdcdebf1276304acc7d6534984abc19f7f9370e368c",
+      "size": 108407
     }
-  ]
+  ],
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.4.0-local/tasting-journal-2.4.0-local-debug.apk",
+  "apkSha256": "5c4357d2bdc3ea813bf4b6d5107c8e00cc217be65c97a6a6832a98af5b485c88",
+  "apkSize": 310115
 }
