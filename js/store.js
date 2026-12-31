@@ -7,36 +7,52 @@ window.TJ = window.TJ || {};
   const dbCache = Object.create(null);
   const photoUrlCache = Object.create(null);
   const photoUrlOrder = [];
-  const PHOTO_CACHE_MAX = 40;
+  const PHOTO_CACHE_MAX = 48;
+  const PHOTO_CACHE_MAX_BYTES = 14 * 1024 * 1024;
+  let photoCacheBytes = 0;
   let recordsSortedCache = null;
   let recordStatsCache = null;
   let productMapCache = null;
   let detectedImageMime = null;
 
-  function cachePhotoUrl(key, url) {
-    if (!key || !url) return;
-    if (Object.prototype.hasOwnProperty.call(photoUrlCache, key)) {
-      photoUrlCache[key] = url;
-      return;
-    }
-    photoUrlCache[key] = url;
+  function touchPhotoCacheKey(key) {
+    const idx = photoUrlOrder.indexOf(key);
+    if (idx >= 0) photoUrlOrder.splice(idx, 1);
     photoUrlOrder.push(key);
-    while (photoUrlOrder.length > PHOTO_CACHE_MAX) {
-      const oldest = photoUrlOrder.shift();
-      delete photoUrlCache[oldest];
-    }
   }
 
   function evictPhotoUrl(key) {
     if (!key) return;
-    delete photoUrlCache[key];
+    if (Object.prototype.hasOwnProperty.call(photoUrlCache, key)) {
+      photoCacheBytes -= String(photoUrlCache[key] || '').length;
+      if (photoCacheBytes < 0) photoCacheBytes = 0;
+      delete photoUrlCache[key];
+    }
     const idx = photoUrlOrder.indexOf(key);
     if (idx >= 0) photoUrlOrder.splice(idx, 1);
+  }
+
+  function cachePhotoUrl(key, url) {
+    if (!key || !url) return;
+    if (Object.prototype.hasOwnProperty.call(photoUrlCache, key)) {
+      photoCacheBytes -= String(photoUrlCache[key] || '').length;
+      photoUrlCache[key] = url;
+      photoCacheBytes += String(url).length;
+      touchPhotoCacheKey(key);
+    } else {
+      photoUrlCache[key] = url;
+      photoCacheBytes += String(url).length;
+      photoUrlOrder.push(key);
+    }
+    while (photoUrlOrder.length > PHOTO_CACHE_MAX || (photoCacheBytes > PHOTO_CACHE_MAX_BYTES && photoUrlOrder.length > 1)) {
+      evictPhotoUrl(photoUrlOrder[0]);
+    }
   }
 
   function clearPhotoCache() {
     Object.keys(photoUrlCache).forEach(function (k) { delete photoUrlCache[k]; });
     photoUrlOrder.length = 0;
+    photoCacheBytes = 0;
   }
 
   function readRaw(key, fallback) {
@@ -340,10 +356,12 @@ window.TJ = window.TJ || {};
     let daysLeft = null;
     let urgency = '';
     if (openedAt && /^\d{4}-\d{2}-\d{2}$/.test(openedAt)) {
-      const t0 = new Date(openedAt + 'T00:00:00').getTime();
-      const now = new Date(TJ.today() + 'T00:00:00').getTime();
+      const op = openedAt.split('-');
+      const np = TJ.today().split('-');
+      const t0 = Date.UTC(Number(op[0]), Number(op[1]) - 1, Number(op[2]));
+      const now = Date.UTC(Number(np[0]), Number(np[1]) - 1, Number(np[2]));
       if (Number.isFinite(t0) && Number.isFinite(now)) {
-        daysOpen = Math.max(0, Math.round((now - t0) / 86400000));
+        daysOpen = Math.max(0, Math.floor((now - t0) / 86400000));
         if (shelfDays > 0) {
           daysLeft = shelfDays - daysOpen;
           if (daysLeft <= 0) urgency = 'expired';
@@ -554,7 +572,10 @@ window.TJ = window.TJ || {};
 
   async function photoGet(id) {
     if (!id) return null;
-    if (Object.prototype.hasOwnProperty.call(photoUrlCache, id)) return photoUrlCache[id];
+    if (Object.prototype.hasOwnProperty.call(photoUrlCache, id)) {
+      touchPhotoCacheKey(id);
+      return photoUrlCache[id];
+    }
     for (let i = 0; i < TJ.PHOTO_DBS.length; i += 1) {
       try {
         const db = await openDb(TJ.PHOTO_DBS[i]);

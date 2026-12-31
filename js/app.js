@@ -162,9 +162,9 @@ window.TJ = window.TJ || {};
     let inheritedPrice = '';
     let inheritedChannel = '';
     let inheritedFlag = false;
-    if (!existing && o.inheritLast && o.productId) {
-      const stat = store.recordStatsMap()[o.productId];
-      const last = stat ? stat.latestRecord : null;
+    if (!existing && (o.sourceRecordId || (o.inheritLast && o.productId))) {
+      const stat = o.productId ? store.recordStatsMap()[o.productId] : null;
+      const last = o.sourceRecordId ? store.record(o.sourceRecordId) : (stat ? stat.latestRecord : null);
       if (last) {
         if (last.fields) {
           TJ.INHERIT_PARAM_KEYS.forEach(function (k) {
@@ -471,14 +471,16 @@ window.TJ = window.TJ || {};
   let coverStudio = null;
   let coverRenderTimer = null;
 
-  function updateCoverStudioPreview() {
+  function updateCoverStudioPreview(fast) {
     if (!coverStudio || !coverStudio.source || !TJ.cutout) return;
     const res = TJ.cutout.renderCover(coverStudio.source, {
       mode: coverStudio.mode,
       tolerance: coverStudio.tolerance,
-      borderPx: coverStudio.borderPx
+      borderPx: coverStudio.borderPx,
+      fastPreview: Boolean(fast),
+      previewMax: fast ? 260 : 0
     });
-    coverStudio.lastResult = res;
+    coverStudio.lastResult = fast ? null : res;
     const img = document.getElementById('cover-studio-img');
     if (img) img.src = res.dataUrl;
     const card = document.getElementById('cover-studio-card');
@@ -501,7 +503,7 @@ window.TJ = window.TJ || {};
 
   function scheduleCoverStudioRender() {
     clearTimeout(coverRenderTimer);
-    coverRenderTimer = setTimeout(updateCoverStudioPreview, 40);
+    coverRenderTimer = setTimeout(function () { updateCoverStudioPreview(true); }, 36);
   }
 
   async function openCoverStudioFromUrl(rawUrl, targetId, color) {
@@ -887,17 +889,31 @@ window.TJ = window.TJ || {};
   async function hydratePhotos() {
     const thumbs = Array.prototype.slice.call(document.querySelectorAll('img[data-photo-thumb]'));
     const fulls = Array.prototype.slice.call(document.querySelectorAll('img[data-photo-id]'));
+    if (!thumbs.length && !fulls.length) return;
+    const thumbJobs = Object.create(null);
+    const fullJobs = Object.create(null);
     const tasks = thumbs.map(async function (node) {
-      const url = await store.photoGetThumb(node.getAttribute('data-photo-thumb'));
+      const id = node.getAttribute('data-photo-thumb');
+      if (!id) return;
+      node.decoding = 'async';
+      if (!thumbJobs[id]) thumbJobs[id] = store.photoGetThumb(id);
+      const url = await thumbJobs[id];
       if (url && node.isConnected) {
         node.src = url;
         node.classList.add('is-loaded');
       }
     }).concat(fulls.map(async function (node) {
-      const url = await store.photoGet(node.getAttribute('data-photo-id'));
-      if (url && node.isConnected) node.src = url;
+      const id = node.getAttribute('data-photo-id');
+      if (!id) return;
+      node.decoding = 'async';
+      if (!fullJobs[id]) fullJobs[id] = store.photoGet(id);
+      const url = await fullJobs[id];
+      if (url && node.isConnected) {
+        node.src = url;
+        node.classList.add('is-loaded');
+      }
     }));
-    if (tasks.length) await Promise.all(tasks);
+    await Promise.all(tasks);
   }
 
   // ---------- 业务保存 ----------
@@ -1683,6 +1699,52 @@ window.TJ = window.TJ || {};
       if (act === 'back') return goBack();
       if (act === 'tab') return navigate('#' + (el.dataset.tab || 'home'));
       if (act === 'open-settings' || act === 'open-categories') return navigate('#settings');
+      if (act === 'footprint-day') {
+        const dateKey = el.dataset.date || '';
+        if (!dateKey) return;
+        const hits = store.records().filter(function (r) { return String(r.at || '').slice(0, 10) === dateKey; });
+        return ui.openFootprintDaySheet(dateKey, hits);
+      }
+      if (act === 'open-footprint-record') {
+        ui.closeModal();
+        return navigate('#record/' + id);
+      }
+      if (act === 'open-draw-picker' || act === 'draw-filter' || act === 'draw-reroll') {
+        const mode = el.dataset.mode || 'all';
+        const stats = store.recordStatsMap();
+        const pool = store.products().filter(function (p) {
+          if (mode === 'stock') {
+            const st = store.pantryStatusOf(p);
+            return Boolean(st && st.stockCount !== null && st.stockCount > 0);
+          }
+          if (mode === 'untasted') return !(stats[p.id] && stats[p.id].count > 0);
+          if (mode === 'fav') {
+            const s = stats[p.id];
+            return Boolean(s && s.avgNum >= 8 && s.repurchaseYes > 0);
+          }
+          return true;
+        });
+        let pick = null;
+        if (pool.length === 1) pick = pool[0];
+        else if (pool.length > 1) {
+          pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pick.id === state.lastDrawId) {
+            pick = pool[(pool.indexOf(pick) + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
+          }
+        }
+        state.lastDrawId = pick ? pick.id : '';
+        return ui.openDrawSheet(mode, pool.length, pick);
+      }
+      if (act === 'draw-record') {
+        ui.closeModal();
+        state.recordDraft = makeRecordDraft({ productId: id });
+        recordInitialSnap = draftSnap(state.recordDraft, 'record');
+        return navigate('#record-edit');
+      }
+      if (act === 'draw-open-product') {
+        ui.closeModal();
+        return navigate('#product/' + id);
+      }
       if (act === 'shuffle-pick') {
         const list = store.products();
         if (list.length > 1) {
@@ -2216,9 +2278,10 @@ window.TJ = window.TJ || {};
         return navigate('#record-edit');
       }
       if (act === 'record-again') {
-        state.recordDraft = makeRecordDraft({ productId: id, inheritLast: true });
+        const srcRecId = el.dataset.recordId || '';
+        state.recordDraft = makeRecordDraft({ productId: id, inheritLast: !srcRecId, sourceRecordId: srcRecId });
         recordInitialSnap = draftSnap(state.recordDraft, 'record');
-        if (state.recordDraft.more) TJ.toast('已沿用上次冲煮/记录参数');
+        if (state.recordDraft.more) TJ.toast(srcRecId ? '已复刻该次冲煮/记录参数' : '已沿用上次冲煮/记录参数');
         return navigate('#record-edit');
       }
       if (act === 'edit-record') {

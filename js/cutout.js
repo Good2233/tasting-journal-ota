@@ -245,8 +245,8 @@ window.TJ = window.TJ || {};
     return c;
   }
 
-  // 生成圆润均匀白边贴纸 Canvas
-  function applyStickerBorder(trimmed, borderPx) {
+  // 生成圆润均匀白边贴纸 Canvas（fastPreview 时减半描边步数，保障滑块拖动 60fps 丝滑）
+  function applyStickerBorder(trimmed, borderPx, fastPreview) {
     const pad = Math.max(0, Math.round(Number(borderPx || 0)));
     const cw = trimmed.width;
     const ch = trimmed.height;
@@ -267,7 +267,7 @@ window.TJ = window.TJ || {};
         sctx.globalCompositeOperation = 'source-in';
         sctx.fillStyle = '#FFFFFF';
         sctx.fillRect(0, 0, cw, ch);
-        const steps = pad > 10 ? 32 : 24;
+        const steps = fastPreview ? (pad > 10 ? 18 : 14) : (pad > 10 ? 32 : 24);
         const rings = pad > 8 ? [pad, Math.round(pad * 0.56)] : [pad];
         rings.forEach(function (radius) {
           for (let i = 0; i < steps; i += 1) {
@@ -325,9 +325,11 @@ window.TJ = window.TJ || {};
     const mode = o.mode || (source.preCut ? 'border' : 'cutout');
     const tolerance = Number(o.tolerance !== undefined ? o.tolerance : 34);
     const borderPx = Number(o.borderPx !== undefined ? o.borderPx : 10);
+    const fastPreview = Boolean(o.fastPreview);
+    const previewMax = Number(o.previewMax || 0);
 
     if (mode === 'photo') {
-      const scaled = scaleToMax(source.canvas, 640);
+      const scaled = scaleToMax(source.canvas, fastPreview && previewMax ? previewMax : 640);
       const thumb = scaleToMax(scaled, 220);
       return {
         mode: 'photo',
@@ -337,10 +339,26 @@ window.TJ = window.TJ || {};
       };
     }
 
+    let workData = source.data;
+    let workW = source.width;
+    let workH = source.height;
+    let scaledBorder = borderPx;
+    if (fastPreview && previewMax > 0 && Math.max(source.width, source.height) > previewMax) {
+      const tmpCanvas = scaleToMax(source.canvas, previewMax);
+      const tctx = tmpCanvas.getContext('2d');
+      if (tctx) {
+        const sRatio = tmpCanvas.width / Math.max(1, source.width);
+        workData = tctx.getImageData(0, 0, tmpCanvas.width, tmpCanvas.height).data;
+        workW = tmpCanvas.width;
+        workH = tmpCanvas.height;
+        scaledBorder = Math.max(0, Math.round(borderPx * sRatio));
+      }
+    }
+
     const rgba = mode === 'border'
-      ? new Uint8ClampedArray(source.data)
-      : removeEdgeBackground(source.data, source.width, source.height, tolerance);
-    const trimmed = trimCanvas(rgba, source.width, source.height);
+      ? new Uint8ClampedArray(workData)
+      : removeEdgeBackground(workData, workW, workH, tolerance);
+    const trimmed = trimCanvas(rgba, workW, workH);
     if (!trimmed) {
       // 容差过高把主体全抠掉时回退原图并标 empty，防止存入空白封面
       return {
@@ -351,14 +369,14 @@ window.TJ = window.TJ || {};
       };
     }
 
-    const bordered = applyStickerBorder(trimmed, borderPx);
-    const full = scaleToMax(bordered, 520);
-    const thumb = scaleToMax(full, 220);
+    const bordered = applyStickerBorder(trimmed, scaledBorder, fastPreview);
+    const full = scaleToMax(bordered, fastPreview && previewMax ? previewMax : 520);
+    const thumb = fastPreview ? full : scaleToMax(full, 220);
     return {
       mode: 'sticker',
       dataUrl: full.toDataURL('image/png'),
       thumbUrl: thumb.toDataURL('image/png'),
-      fgRgba: mode === 'cutout' && !source.preCut ? rgba : null,
+      fgRgba: !fastPreview && mode === 'cutout' && !source.preCut ? rgba : null,
       isEmpty: false
     };
   }

@@ -1023,11 +1023,74 @@ window.TJ = window.TJ || {};
     );
   }
 
+  function openFootprintDaySheet(dateKey, dayRecords) {
+    const rows = (dayRecords || []).map(function (rec) {
+      const prod = store.product(rec.productId);
+      const snippet = rec.feel ? rec.feel.replace(/\s+/g, ' ').slice(0, 28) : '';
+      return '<button type="button" class="day-rec-row" data-act="open-footprint-record" data-id="' + esc(rec.id) + '">'
+        + '<div class="day-rec-main"><b>' + esc(store.productTitle(prod)) + '</b>'
+        + '<span>' + esc(TJ.formatDateTime(rec.at).slice(11, 16)) + (snippet ? ' · ' + esc(snippet) : '') + '</span></div>'
+        + '<strong class="price">' + esc(rec.score || '-') + ' <small>/10</small></strong>'
+        + '</button>';
+    }).join('');
+    showModal(
+      '<div class="modal-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<div class="select-sheet-head"><h3>' + esc(dateKey) + ' · ' + dayRecords.length + ' 条记录</h3>'
+      + '<button type="button" class="link-btn" data-act="modal-cancel">关闭</button></div>'
+      + '<div class="day-rec-list">' + (rows || '<p class="hint">这一天没有记录。</p>') + '</div>'
+      + '</div>'
+    );
+  }
+
+  function openDrawSheet(mode, count, pick) {
+    const filters = [['all', '全部'], ['stock', '家里有货'], ['untasted', '未品鉴'], ['fav', '高分回购']];
+    let cardHtml = '<div class="empty-inline bare">这个条件下暂时没有可选产品，换个条件试试。</div>';
+    if (pick) {
+      const color = store.productColor(pick);
+      const ct = TJ.colorTheme(color, '#7C5338');
+      const avg = store.averageScore(pick.id);
+      const st = store.pantryStatusOf(pick);
+      const meta = [
+        store.categoryName(pick.categoryId),
+        avg ? avg + ' 分' : '未品鉴',
+        st && st.stockCount !== null && st.stockCount > 0 ? ('库存 ' + st.stockCount + ' 份') : ''
+      ].filter(Boolean).join(' · ');
+      cardHtml = '<div class="draw-card-preview" style="background:' + esc(ct.gradient) + ';color:' + esc(ct.ink) + '">'
+        + '<small>' + esc(pick.brand || store.categoryName(pick.categoryId)) + '</small>'
+        + '<b>' + esc(pick.name) + '</b>'
+        + '<span>' + esc(meta) + '</span>'
+        + '</div>';
+    }
+    showModal(
+      '<div class="modal-sheet draw-sheet" role="dialog" aria-modal="true">'
+      + '<div class="sheet-handle"></div>'
+      + '<div class="select-sheet-head"><h3>今天喝 / 吃什么</h3>'
+      + '<span class="muted small-meta">' + count + ' 款候选</span></div>'
+      + '<div class="draw-filter-bar">'
+      + filters.map(function (f) {
+        return '<button type="button" class="mini-pill' + (mode === f[0] ? ' active-dark' : '') + '" data-act="draw-filter" data-mode="' + f[0] + '">' + f[1] + '</button>';
+      }).join('')
+      + '</div>'
+      + cardHtml
+      + (pick
+        ? '<div class="action-grid">'
+          + '<button type="button" class="btn btn-ghost" data-act="draw-reroll" data-mode="' + esc(mode) + '">再抽一次</button>'
+          + '<button type="button" class="btn btn-primary" data-act="draw-record" data-id="' + esc(pick.id) + '">就它了 · 记一笔</button>'
+          + '</div>'
+          + '<button type="button" class="link-btn full-center-link" data-act="draw-open-product" data-id="' + esc(pick.id) + '">先看产品档案 ›</button>'
+        : '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-act="modal-cancel">关闭</button></div>')
+      + '</div>'
+    );
+  }
+
   TJ.ui = {
     navIcon: navIcon,
     syncSegThumbs: syncSegThumbs,
     openCoverStudioSheet: openCoverStudioSheet,
     openBarcodeSheet: openBarcodeSheet,
+    openFootprintDaySheet: openFootprintDaySheet,
+    openDrawSheet: openDrawSheet,
     animateCounters: animateCounters,
     loadingInline: loadingInline,
     burst: burst,

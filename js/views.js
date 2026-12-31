@@ -80,7 +80,11 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="btn btn-ghost" data-act="new-product">'
       + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h9l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M14 4v5h5"/><path d="M12 12v6M9 15h6"/></svg>'
       + '<span>收进图鉴</span></button>'
-      + '</div></section>'
+      + '</div>'
+      + (allProducts.length >= 2
+        ? '<button type="button" class="hero-draw-link" data-act="open-draw-picker">选择困难？按库存 / 未尝 / 高分随机抽一款 ›</button>'
+        : '')
+      + '</section>'
       + '<section class="hub-metrics">'
       + '<div class="is-clickable" data-nav="#records"><strong>' + allRecords.length + '</strong><span>记录</span></div>'
       + '<div class="is-clickable" data-nav="#library"><strong>' + allProducts.length + '</strong><span>产品</span></div>'
@@ -104,9 +108,11 @@ window.TJ = window.TJ || {};
           + '</div></section>'
         : '')
       + (function () {
-        const alerts = store.pantryAlerts().slice(0, 3);
-        if (!alerts.length) return '';
-        return '<div class="section-head"><span class="section-title">赏味 / 囤货提醒</span><span class="muted">' + alerts.length + ' 项</span></div>'
+        const allAlerts = store.pantryAlerts();
+        if (!allAlerts.length) return '';
+        const alerts = allAlerts.slice(0, 3);
+        const countText = allAlerts.length > 3 ? ('显示 3 / 共 ' + allAlerts.length + ' 项') : (allAlerts.length + ' 项');
+        return '<div class="section-head"><span class="section-title">赏味 / 囤货提醒</span><span class="muted">' + countText + '</span></div>'
           + '<div class="pantry-strip">'
           + alerts.map(function (entry) {
             const p = entry.product;
@@ -227,6 +233,7 @@ window.TJ = window.TJ || {};
     const leadBlanks = (first.getDay() + 6) % 7; // 周一为一周首日
     const todayNum = Number(TJ.today().slice(8, 10));
     const dayCounts = Object.create(null);
+    const dayMaxScore = Object.create(null);
     let activeDays = 0;
     let monthTotal = 0;
     all.forEach(function (rec) {
@@ -236,6 +243,8 @@ window.TJ = window.TJ || {};
       if (!d) return;
       if (!dayCounts[d]) activeDays += 1;
       dayCounts[d] = (dayCounts[d] || 0) + 1;
+      const sc = Number(rec.score || 0);
+      if (sc > (dayMaxScore[d] || 0)) dayMaxScore[d] = sc;
       monthTotal += 1;
     });
     const cells = [];
@@ -244,16 +253,75 @@ window.TJ = window.TJ || {};
     }
     for (let d = 1; d <= daysInMonth; d += 1) {
       const cnt = dayCounts[d] || 0;
-      const cls = 'fp-cell' + (cnt === 1 ? ' is-hit-1' : (cnt >= 2 ? ' is-hit-2' : '')) + (d === todayNum ? ' is-today' : '');
-      const delayStyle = cnt > 0 ? ' style="animation-delay:' + Math.min(420, d * 12) + 'ms"' : '';
-      cells.push('<span class="' + cls + '"' + delayStyle + ' title="' + d + '日 ' + cnt + '次"><i>' + d + '</i></span>');
+      const maxS = dayMaxScore[d] || 0;
+      let hitCls = '';
+      if (cnt > 0) {
+        if (cnt >= 3 || (cnt >= 2 && maxS >= 9)) hitCls = ' is-hit-4';
+        else if (cnt >= 2) hitCls = ' is-hit-3';
+        else if (maxS >= 8.5) hitCls = ' is-hit-2';
+        else hitCls = ' is-hit-1';
+      }
+      const cls = 'fp-cell' + hitCls + (d === todayNum ? ' is-today' : '');
+      const dateKey = curMonth + '-' + String(d).padStart(2, '0');
+      if (cnt > 0) {
+        cells.push('<button type="button" class="' + cls + '" data-act="footprint-day" data-date="' + esc(dateKey) + '" aria-label="' + d + '日 ' + cnt + '条记录"><i>' + d + '</i></button>');
+      } else {
+        cells.push('<span class="' + cls + '"><i>' + d + '</i></span>');
+      }
     }
     const headers = ['一', '二', '三', '四', '五', '六', '日'].map(function (w) {
       return '<span class="fp-head">' + w + '</span>';
     }).join('');
     return '<div class="section-head"><span class="section-title">本月足迹</span>'
-      + '<span class="muted">' + activeDays + ' 天有记录 · ' + monthTotal + ' 次</span></div>'
+      + '<span class="muted">' + activeDays + ' 天有记录 · 点日期看详情</span></div>'
       + '<section class="card fp-card"><div class="fp-grid">' + headers + cells.join('') + '</div></section>';
+  }
+
+  function monthlyTrendSvg(months, byMonth) {
+    const pts = months.map(function (m) {
+      const e = byMonth[m];
+      return { label: m.slice(5) + '月', full: m, avg: e && e.count ? e.sum / e.count : 0, count: e ? e.count : 0 };
+    }).filter(function (p) { return p.avg > 0; });
+    if (pts.length < 2) return '';
+    const w = 320;
+    const h = 132;
+    const padX = 24;
+    const padTop = 22;
+    const padBot = 26;
+    const plotW = w - padX * 2;
+    const plotH = h - padTop - padBot;
+    const vals = pts.map(function (p) { return p.avg; });
+    const minV = Math.max(1, Math.floor(Math.min.apply(null, vals) - 0.8));
+    const maxV = Math.min(10, Math.ceil(Math.max.apply(null, vals) + 0.5));
+    const span = Math.max(1, maxV - minV);
+    const mean = vals.reduce(function (s, n) { return s + n; }, 0) / vals.length;
+    function xAt(i) { return padX + (pts.length === 1 ? plotW / 2 : (plotW * i) / (pts.length - 1)); }
+    function yAt(v) { return padTop + plotH - ((v - minV) / span) * plotH; }
+    const linePts = pts.map(function (p, i) { return xAt(i).toFixed(1) + ',' + yAt(p.avg).toFixed(1); }).join(' ');
+    const areaPath = 'M ' + xAt(0).toFixed(1) + ',' + (padTop + plotH).toFixed(1)
+      + ' L ' + pts.map(function (p, i) { return xAt(i).toFixed(1) + ',' + yAt(p.avg).toFixed(1); }).join(' L ')
+      + ' L ' + xAt(pts.length - 1).toFixed(1) + ',' + (padTop + plotH).toFixed(1) + ' Z';
+    const meanY = yAt(mean).toFixed(1);
+    const dots = pts.map(function (p, i) {
+      const cx = xAt(i).toFixed(1);
+      const cy = yAt(p.avg).toFixed(1);
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="4" class="trend-dot"/>'
+        + '<text x="' + cx + '" y="' + (yAt(p.avg) - 9).toFixed(1) + '" text-anchor="middle" class="trend-val">' + p.avg.toFixed(1) + '</text>'
+        + '<text x="' + cx + '" y="' + (h - 6) + '" text-anchor="middle" class="trend-lbl">' + esc(p.label) + '</text>';
+    }).join('');
+    return '<div class="trend-chart-wrap">'
+      + '<svg viewBox="0 0 ' + w + ' ' + h + '" class="trend-svg" role="img" aria-label="月度均分趋势">'
+      + '<defs><linearGradient id="tjTrendGrad" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0%" stop-color="currentColor" stop-opacity="0.28"/>'
+      + '<stop offset="100%" stop-color="currentColor" stop-opacity="0.02"/>'
+      + '</linearGradient></defs>'
+      + '<line x1="' + padX + '" y1="' + meanY + '" x2="' + (w - padX) + '" y2="' + meanY + '" class="trend-mean"/>'
+      + '<path d="' + areaPath + '" fill="url(#tjTrendGrad)"/>'
+      + '<polyline points="' + linePts + '" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      + dots
+      + '</svg>'
+      + '<div class="trend-foot"><span>虚线：区间均分 ' + mean.toFixed(1) + '</span><span>共 ' + pts.length + ' 个月有评分</span></div>'
+      + '</div>';
   }
 
   function insightsView() {
@@ -378,14 +446,21 @@ window.TJ = window.TJ || {};
         });
         const loveTags = tagArr.filter(function (t) { return t.avg >= 8; }).sort(function (a, b) { return b.avg - a.avg || b.count - a.count; }).slice(0, 5);
         const avoidTags = tagArr.filter(function (t) { return t.avg <= 5.5; }).sort(function (a, b) { return a.avg - b.avg; }).slice(0, 5);
+        const statsMap = store.recordStatsMap();
         const valueList = allProducts.map(function (p) {
           const price = Number(p.price);
           if (!Number.isFinite(price) || price <= 0 || (p.currency && p.currency !== 'CNY')) return null;
-          const recs = all.filter(function (r) { return r.productId === p.id && Number(r.score) > 0; });
-          if (!recs.length) return null;
-          const avgS = recs.reduce(function (s, r) { return s + Number(r.score); }, 0) / recs.length;
-          return { product: p, avg: avgS, price: price, ratio: (avgS / price) * 10 };
-        }).filter(Boolean).sort(function (a, b) { return b.ratio - a.ratio; }).slice(0, 5);
+          const st = statsMap[p.id];
+          if (!st || !st.scoredCount) return null;
+          const avgS = st.avgNum;
+          const uInfo = TJ.unitPriceInfo ? TJ.unitPriceInfo(price, p.currency, p.spec || p.priceUnit) : null;
+          const basis = uInfo ? uInfo.per100 : price;
+          const basisText = uInfo ? uInfo.label : ('¥' + TJ.money(price));
+          return { product: p, avg: avgS, basisText: basisText, hasUnit: Boolean(uInfo), ratio: (avgS / basis) * 10 };
+        }).filter(Boolean).sort(function (a, b) {
+          if (a.hasUnit !== b.hasUnit) return a.hasUnit ? -1 : 1;
+          return b.ratio - a.ratio;
+        }).slice(0, 5);
         const topBrands = Object.keys(brandStats).map(function (k) {
           const b = brandStats[k];
           return { name: b.name, count: b.count, repPct: Math.round((b.repYes / b.count) * 100), avg: (b.sum / b.count).toFixed(1) };
@@ -403,13 +478,14 @@ window.TJ = window.TJ || {};
             + '</div></div></div>';
         }
         if (valueList.length) {
-          html += '<div class="section-head"><span class="section-title">性价比 Top 榜</span><span class="muted">均分 ÷ 参考价</span></div>'
+          const hasAnyUnit = valueList.some(function (v) { return v.hasUnit; });
+          html += '<div class="section-head"><span class="section-title">性价比 Top 榜</span><span class="muted">' + (hasAnyUnit ? '均分 ÷ 每100ml/g单价' : '均分 ÷ 参考价') + '</span></div>'
             + '<section class="card progress-card">'
             + valueList.map(function (v, idx) {
               return '<div class="rank-row is-clickable" data-nav="#product/' + esc(v.product.id) + '">'
                 + '<div class="rank-left"><span class="rank-num">' + (idx + 1) + '</span>'
                 + '<span class="rank-name">' + esc(store.productTitle(v.product)) + '</span></div>'
-                + '<span class="rank-meta">' + v.avg.toFixed(1) + '分 · ¥' + esc(TJ.money(v.price)) + '</span></div>';
+                + '<span class="rank-meta">' + v.avg.toFixed(1) + '分 · ' + esc(v.basisText) + '</span></div>';
             }).join('')
             + '</section>';
         }
@@ -451,13 +527,17 @@ window.TJ = window.TJ || {};
       + '</section>'
       + '<div class="section-head"><span class="section-title">月度均分</span></div>'
       + '<section class="card progress-card">'
-      + (months.length
-        ? months.map(function (month) {
-          const entry = byMonth[month];
-          const avgVal = entry.count ? (entry.sum / entry.count) : 0;
-          return ui.progress(month, avgVal * 10, 100, 'gold', avgVal ? avgVal.toFixed(1) + ' 分' : '无评分');
-        }).join('')
-        : '<div class="empty-inline bare">还没有数据。</div>')
+      + (function () {
+        const trend = monthlyTrendSvg(months, byMonth);
+        if (trend) return trend;
+        return months.length
+          ? months.map(function (month) {
+            const entry = byMonth[month];
+            const avgVal = entry.count ? (entry.sum / entry.count) : 0;
+            return ui.progress(month, avgVal * 10, 100, 'gold', avgVal ? avgVal.toFixed(1) + ' 分' : '无评分');
+          }).join('')
+          : '<div class="empty-inline bare">还没有数据。</div>';
+      })()
       + '</section>'
       + '<div class="section-head"><span class="section-title">高频风味与标签</span></div>'
       + (topTags.length
@@ -1418,7 +1498,7 @@ window.TJ = window.TJ || {};
         : '')
       + '</section>'
       + '<div class="action-grid">'
-      + (target ? '<button type="button" class="btn btn-primary" data-act="record-again" data-id="' + esc(target.id) + '">再记一次</button>' : '')
+      + (target ? '<button type="button" class="btn btn-primary" data-act="record-again" data-id="' + esc(target.id) + '" data-record-id="' + esc(id) + '">按此次参数再记</button>' : '')
       + '<button type="button" class="btn btn-dark" data-act="record-poster" data-id="' + esc(id) + '">生成海报</button>'
       + '</div>'
       + '<div class="detail-tool-row">'

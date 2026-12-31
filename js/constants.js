@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.4.0-local';
+  TJ.APP_VERSION = '2.4.1-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -225,23 +225,32 @@ window.TJ = window.TJ || {};
     return out;
   };
 
-  TJ.unitPriceLabel = function (price, currency, specText) {
+  TJ.unitPriceInfo = function (price, currency, specText) {
     const p = Number(price);
-    if (!Number.isFinite(p) || p <= 0 || !specText) return '';
+    if (!Number.isFinite(p) || p <= 0 || !specText) return null;
     const s = String(specText).replace(/×/g, '*').replace(/\s+/g, '');
-    let m = s.match(/(\d+(?:\.\d+)?)\s*(kg|l|g|ml)/i);
-    if (!m) return '';
+    const m = s.match(/(\d+(?:\.\d+)?)\s*(kg|l|g|ml)/i);
+    if (!m) return null;
     let qty = Number(m[1]);
     const unit = m[2].toLowerCase();
     // 支持如 5*76g 或 12x250ml 乘积规格
     const mul = s.match(/(\d+)\*(\d+(?:\.\d+)?)(kg|l|g|ml)/i);
     if (mul) qty = Number(mul[1]) * Number(mul[2]);
     if (unit === 'kg' || unit === 'l') qty *= 1000;
-    if (!Number.isFinite(qty) || qty <= 0) return '';
+    if (!Number.isFinite(qty) || qty <= 0) return null;
     const baseUnit = (unit === 'ml' || unit === 'l') ? '100ml' : '100g';
     const per100 = (p / qty) * 100;
     const sym = TJ.CURRENCY_SYMBOLS[String(currency || 'CNY').toUpperCase()] || '¥';
-    return sym + (per100 >= 10 ? per100.toFixed(1) : per100.toFixed(2)) + ' / ' + baseUnit;
+    return {
+      per100: per100,
+      baseUnit: baseUnit,
+      label: sym + (per100 >= 10 ? per100.toFixed(1) : per100.toFixed(2)) + ' / ' + baseUnit
+    };
+  };
+
+  TJ.unitPriceLabel = function (price, currency, specText) {
+    const info = TJ.unitPriceInfo(price, currency, specText);
+    return info ? info.label : '';
   };
 
   TJ.SOURCE_TYPES = ['官方', '访谈', '包装文案', '自己推测'];
