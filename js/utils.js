@@ -165,14 +165,23 @@ window.TJ = window.TJ || {};
   function bindToastSwipe(el, id) {
     let startX = 0;
     let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let vx = 0;
+    let vy = 0;
     let dx = 0;
     let dy = 0;
     let dragging = false;
 
     el.addEventListener('touchstart', function (e) {
       if (!e.touches || !e.touches[0]) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      startX = lastX = e.touches[0].clientX;
+      startY = lastY = e.touches[0].clientY;
+      lastT = now;
+      vx = 0;
+      vy = 0;
       dx = 0;
       dy = 0;
       dragging = true;
@@ -181,10 +190,20 @@ window.TJ = window.TJ || {};
 
     el.addEventListener('touchmove', function (e) {
       if (!dragging || !e.touches || !e.touches[0]) return;
-      dx = e.touches[0].clientX - startX;
-      dy = Math.max(-16, e.touches[0].clientY - startY);
-      const fade = Math.max(0.25, 1 - (Math.abs(dx) + Math.max(0, dy)) / 140);
-      el.style.transform = 'translate3d(calc(-50% + ' + dx + 'px), ' + dy + 'px, 0)';
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const cx = e.touches[0].clientX;
+      const cy = e.touches[0].clientY;
+      const dt = Math.max(1, now - lastT);
+      vx = (cx - lastX) / dt;
+      vy = (cy - lastY) / dt;
+      lastX = cx;
+      lastY = cy;
+      lastT = now;
+      dx = cx - startX;
+      const rawDy = cy - startY;
+      dy = rawDy < 0 ? -Math.pow(-rawDy, 0.78) * 1.15 : rawDy;
+      const fade = Math.max(0.22, 1 - (Math.abs(dx) + Math.abs(dy) * 1.2) / 140);
+      el.style.transform = 'translate3d(calc(-50% + ' + dx + 'px), ' + dy.toFixed(1) + 'px, 0) scale(' + (1 - Math.min(0.08, Math.abs(dx) / 900)).toFixed(3) + ')';
       el.style.opacity = String(fade);
     }, { passive: true });
 
@@ -192,9 +211,21 @@ window.TJ = window.TJ || {};
       if (!dragging) return;
       dragging = false;
       el.classList.remove('is-dragging');
-      if (Math.abs(dx) > 64 || dy > 36) {
-        el.style.transform = '';
-        el.style.opacity = '';
+      const flickX = Math.abs(vx) > 0.42 && Math.abs(dx) > 20;
+      const flickDown = vy > 0.38 && dy > 16;
+      const flickUp = vy < -0.45 && dy < -18;
+      if (Math.abs(dx) > 64 || dy > 36 || dy < -34 || flickX || flickDown || flickUp) {
+        if (flickUp || dy < -34) {
+          el.style.transform = 'translate3d(-50%, -26px, 0) scale(0.9)';
+          el.style.opacity = '0';
+        } else if (flickX || Math.abs(dx) > 64) {
+          const dir = (Math.abs(vx) > 0.2 ? vx : dx) >= 0 ? 1 : -1;
+          el.style.transform = 'translate3d(calc(-50% + ' + (dir * 160) + 'px), ' + dy.toFixed(1) + 'px, 0) scale(0.9)';
+          el.style.opacity = '0';
+        } else {
+          el.style.transform = '';
+          el.style.opacity = '';
+        }
         dismissToast(id);
       } else {
         el.style.transform = '';

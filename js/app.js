@@ -41,6 +41,11 @@ window.TJ = window.TJ || {};
   let lastTabIdx = 0;
   let dropletTimer = null;
   let pendingVtProductId = '';
+  let pendingVtRecordId = '';
+  let suppressNavClickUntil = 0;
+  let lastScrollY = -1;
+  let specRaf = 0;
+  let specPending = null;
   const searchTimers = Object.create(null);
   let recordInitialSnap = '';
   let productInitialSnap = '';
@@ -114,6 +119,23 @@ window.TJ = window.TJ || {};
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   }
 
+  function timerCycleSeconds() {
+    const lbl = document.getElementById('brew-timer-label');
+    const txt = lbl ? String(lbl.textContent || '') : '';
+    return /冲煮|手冲|焖蒸|浸泡/.test(txt) ? 180 : 60;
+  }
+
+  function syncTimerRing(sec) {
+    const wrap = document.getElementById('timer-strip-wrap');
+    if (wrap) wrap.classList.toggle('is-running', Boolean(timerInterval));
+    const ring = document.getElementById('timer-ring-fill');
+    if (!ring) return;
+    const cycle = timerCycleSeconds();
+    const s = Math.max(0, Number(sec || 0));
+    const pct = s <= 0 ? 0 : Math.min(100, (s / cycle) * 100);
+    ring.style.strokeDashoffset = (100 - pct).toFixed(2);
+  }
+
   function stopTimer(reset) {
     if (timerInterval) {
       clearInterval(timerInterval);
@@ -133,6 +155,7 @@ window.TJ = window.TJ || {};
     if (disp) disp.textContent = formatTimer(timerSeconds);
     const btn = document.getElementById('brew-timer-toggle');
     if (btn) btn.textContent = '开始';
+    syncTimerRing(timerSeconds);
   }
 
   function draftSnap(d, kind) {
@@ -1260,6 +1283,80 @@ window.TJ = window.TJ || {};
     performBack();
   }
 
+  function bindNavScrub(track) {
+    if (!track || track.getAttribute('data-scrub-bound') === '1') return;
+    track.setAttribute('data-scrub-bound', '1');
+    let active = false;
+    let scrubbing = false;
+    let startX = 0;
+    let hoverIdx = -1;
+    let trackRect = null;
+
+    track.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      active = true;
+      scrubbing = false;
+      startX = e.touches[0].clientX;
+      trackRect = track.getBoundingClientRect();
+      hoverIdx = lastTabIdx;
+    }, { passive: true });
+
+    track.addEventListener('touchmove', function (e) {
+      if (!active || !trackRect || !e.touches || e.touches.length !== 1) return;
+      const cx = e.touches[0].clientX;
+      if (!scrubbing && Math.abs(cx - startX) < 8) return;
+      scrubbing = true;
+      e.preventDefault();
+      const count = TJ.TABS.length;
+      const slotW = Math.max(1, trackRect.width / count);
+      const rawIdx = (cx - trackRect.left) / slotW - 0.5;
+      let pct = rawIdx * 100;
+      const maxPct = (count - 1) * 100;
+      if (pct < 0) pct = -Math.pow(-pct, 0.72) * 1.1;
+      else if (pct > maxPct) pct = maxPct + Math.pow(pct - maxPct, 0.72) * 1.1;
+      const droplet = track.querySelector('.nav-droplet');
+      if (droplet) {
+        droplet.classList.add('is-scrubbing');
+        droplet.style.transition = 'none';
+        droplet.style.transform = 'translateX(' + pct.toFixed(1) + '%) scale(1.04, 0.95)';
+      }
+      const clamped = Math.max(0, Math.min(count - 1, Math.round(rawIdx)));
+      if (clamped !== hoverIdx) {
+        hoverIdx = clamped;
+        if (TJ.haptic) TJ.haptic(5);
+        track.querySelectorAll('a[data-nav-tab]').forEach(function (link, li) {
+          link.classList.toggle('is-scrub-hover', li === clamped);
+        });
+      }
+    }, { passive: false });
+
+    function finish() {
+      if (!active) return;
+      active = false;
+      const droplet = track.querySelector('.nav-droplet');
+      track.querySelectorAll('a[data-nav-tab]').forEach(function (link) {
+        link.classList.remove('is-scrub-hover');
+      });
+      if (droplet) {
+        droplet.classList.remove('is-scrubbing');
+        droplet.style.transition = '';
+      }
+      if (scrubbing) {
+        scrubbing = false;
+        suppressNavClickUntil = Date.now() + 320;
+        const targetTab = TJ.TABS[hoverIdx];
+        if (targetTab && targetTab.id !== state.currentHead) {
+          navigate('#' + targetTab.id);
+        } else if (droplet) {
+          droplet.style.transform = 'translateX(' + (lastTabIdx * 100) + '%)';
+        }
+      }
+    }
+
+    track.addEventListener('touchend', finish, { passive: true });
+    track.addEventListener('touchcancel', finish, { passive: true });
+  }
+
   function renderNav(activeId) {
     if (!nav.querySelector('.nav-track')) {
       nav.innerHTML = '<div class="nav-track">'
@@ -1270,6 +1367,7 @@ window.TJ = window.TJ || {};
             + '<span>' + tab.label + '</span></a>';
         }).join('')
         + '</div>';
+      bindNavScrub(nav.querySelector('.nav-track'));
     }
     const idx = TJ.TABS.findIndex(function (tab) { return tab.id === activeId; });
     const droplet = nav.querySelector('.nav-droplet');
@@ -1356,22 +1454,33 @@ window.TJ = window.TJ || {};
       }
     }
 
+    const vtKind = (head === 'product' && param && isTab(prevHead))
+      ? 'product-in'
+      : ((prevHead === 'product' && prevParam && isTab(head))
+        ? 'product-out'
+        : ((head === 'record' && param && isTab(prevHead))
+          ? 'record-in'
+          : ((prevHead === 'record' && prevParam && isTab(head)) ? 'record-out' : '')));
     const useVt = !preserveScroll
       && !prefersReducedMotion
       && typeof document.startViewTransition === 'function'
-      && (
-        (head === 'product' && param && isTab(prevHead))
-        || (prevHead === 'product' && prevParam && isTab(head))
-      );
-    const vtTargetId = head === 'product' ? param : (prevHead === 'product' ? prevParam : '');
-    if (useVt && head === 'product' && pendingVtProductId === param) {
+      && Boolean(vtKind);
+    const vtTargetId = (vtKind === 'product-in' || vtKind === 'record-in') ? param : ((vtKind === 'product-out' || vtKind === 'record-out') ? prevParam : '');
+    if (useVt && vtKind === 'product-in' && pendingVtProductId === param) {
       const srcCard = document.querySelector('[data-nav="#product/' + param + '"] .hub-bag');
       if (srcCard) srcCard.style.viewTransitionName = 'tj-hero-card';
-    } else if (useVt && prevHead === 'product') {
+    } else if (useVt && vtKind === 'product-out') {
       const oldHero = document.querySelector('.t-hero');
       if (oldHero) oldHero.style.viewTransitionName = 'tj-hero-card';
+    } else if (useVt && vtKind === 'record-in' && pendingVtRecordId === param) {
+      const srcRow = document.querySelector('[data-nav="#record/' + param + '"]');
+      if (srcRow) srcRow.style.viewTransitionName = 'tj-hero-card';
+    } else if (useVt && vtKind === 'record-out') {
+      const oldRecHead = document.querySelector('.record-detail-head');
+      if (oldRecHead) oldRecHead.style.viewTransitionName = 'tj-hero-card';
     }
     pendingVtProductId = '';
+    pendingVtRecordId = '';
 
     state.currentHead = head;
     state.currentParam = param;
@@ -1425,12 +1534,18 @@ window.TJ = window.TJ || {};
       ui.enhanceSelects(app);
       if (ui.syncSegThumbs) ui.syncSegThumbs(app);
       if (useVt && vtTargetId) {
-        if (head === 'product') {
+        if (vtKind === 'product-in') {
           const hero = document.querySelector('.t-hero');
           if (hero) hero.style.viewTransitionName = 'tj-hero-card';
-        } else {
+        } else if (vtKind === 'product-out') {
           const destCard = document.querySelector('[data-nav="#product/' + vtTargetId + '"] .hub-bag');
           if (destCard) destCard.style.viewTransitionName = 'tj-hero-card';
+        } else if (vtKind === 'record-in') {
+          const recHead = document.querySelector('.record-detail-head');
+          if (recHead) recHead.style.viewTransitionName = 'tj-hero-card';
+        } else if (vtKind === 'record-out') {
+          const destRow = document.querySelector('[data-nav="#record/' + vtTargetId + '"]');
+          if (destRow) destRow.style.viewTransitionName = 'tj-hero-card';
         }
       }
       if (!preserveScroll) {
@@ -1459,9 +1574,11 @@ window.TJ = window.TJ || {};
       if (head === 'record-edit') {
         refreshDraftPhotos();
         const disp = document.getElementById('brew-timer-display');
-        if (disp) disp.textContent = formatTimer(currentTimerSeconds());
+        const curSec = currentTimerSeconds();
+        if (disp) disp.textContent = formatTimer(curSec);
         const tbtn = document.getElementById('brew-timer-toggle');
         if (tbtn) tbtn.textContent = timerInterval ? '暂停' : '开始';
+        syncTimerRing(curSec);
       }
       if (head === 'settings' || head === 'categories') refreshPhotoStats();
       hydratePhotos();
@@ -1488,6 +1605,79 @@ window.TJ = window.TJ || {};
     } else {
       commitDom();
     }
+  }
+
+  function runWithFlip(selector, mutateFn) {
+    if (prefersReducedMotion) {
+      mutateFn();
+      return;
+    }
+    const beforeEl = document.querySelector(selector);
+    const oldRects = Object.create(null);
+    if (beforeEl) {
+      const items = beforeEl.querySelectorAll('[data-nav]');
+      const lim = Math.min(items.length, 24);
+      for (let i = 0; i < lim; i += 1) {
+        const key = items[i].getAttribute('data-nav');
+        if (key) oldRects[key] = items[i].getBoundingClientRect();
+      }
+    }
+    mutateFn();
+    const afterEl = document.querySelector(selector);
+    if (!afterEl) return;
+    const nextItems = afterEl.querySelectorAll('[data-nav]');
+    const lim2 = Math.min(nextItems.length, 24);
+    const moved = [];
+    const added = [];
+    // 先读后写，避免逐项强制重排
+    for (let i = 0; i < lim2; i += 1) {
+      const node = nextItems[i];
+      const key = node.getAttribute('data-nav');
+      const prev = key ? oldRects[key] : null;
+      if (prev) {
+        const cur = node.getBoundingClientRect();
+        const dx = prev.left - cur.left;
+        const dy = prev.top - cur.top;
+        if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) {
+          moved.push({ node: node, dx: dx, dy: dy });
+        }
+      } else {
+        added.push(node);
+      }
+    }
+    if (!moved.length && !added.length) {
+      flashListSwap(selector);
+      return;
+    }
+    for (let m = 0; m < moved.length; m += 1) {
+      const it = moved[m];
+      it.node.style.transition = 'none';
+      it.node.style.transform = 'translate3d(' + it.dx.toFixed(1) + 'px, ' + it.dy.toFixed(1) + 'px, 0)';
+    }
+    for (let a = 0; a < added.length; a += 1) {
+      added[a].classList.add('flip-item-enter');
+      added[a].style.animationDelay = Math.min(180, a * 28) + 'ms';
+    }
+    void afterEl.offsetWidth;
+    const release = function () {
+      for (let m = 0; m < moved.length; m += 1) {
+        const node = moved[m].node;
+        node.style.transition = 'transform 0.4s var(--spring-smooth)';
+        node.style.transform = 'translate3d(0, 0, 0)';
+      }
+      setTimeout(function () {
+        for (let m = 0; m < moved.length; m += 1) {
+          moved[m].node.style.transition = '';
+          moved[m].node.style.transform = '';
+        }
+        for (let a = 0; a < added.length; a += 1) {
+          added[a].classList.remove('flip-item-enter');
+          added[a].style.animationDelay = '';
+        }
+      }, 460);
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(release);
+    else release();
   }
 
   function flashListSwap(selector) {
@@ -1518,21 +1708,64 @@ window.TJ = window.TJ || {};
       bar.classList.toggle('is-visible', show);
       bar.setAttribute('aria-hidden', show ? 'false' : 'true');
     }
-    if (state.currentHead === 'product' && !hasNativeScrollTimeline && !prefersReducedMotion) {
-      const sticker = document.querySelector('.hero-sticker-img');
-      if (sticker) {
-        const shift = Math.min(28, Math.max(-6, y * 0.14));
-        const rot = 2.5 + Math.min(3.5, Math.max(-1, y * 0.015));
-        sticker.style.transform = 'translate3d(0, calc(-50% + ' + shift.toFixed(1) + 'px), 0) rotate(' + rot.toFixed(2) + 'deg)';
+    if (!prefersReducedMotion) {
+      const clampedY = Math.round(Math.min(240, Math.max(0, y)));
+      if (clampedY !== lastScrollY && app) {
+        lastScrollY = clampedY;
+        app.style.setProperty('--scroll-y', String(clampedY));
+      }
+      if (state.currentHead === 'product' && !hasNativeScrollTimeline) {
+        const sticker = document.querySelector('.hero-sticker-img');
+        if (sticker) {
+          const shift = Math.min(28, Math.max(-6, y * 0.14));
+          const rot = 2.5 + Math.min(3.5, Math.max(-1, y * 0.015));
+          sticker.style.transform = 'translate3d(0, calc(-50% + ' + shift.toFixed(1) + 'px), 0) rotate(' + rot.toFixed(2) + 'deg)';
+        }
       }
     }
   }
+
+  // 主卡片实时镜面高光（仅写 CSS 变量，零布局重排）
+  function bindSpecularSheen() {
+    if (prefersReducedMotion) return;
+    document.addEventListener('pointermove', function (e) {
+      const card = e.target && e.target.closest ? e.target.closest('.t-quick, .t-hero') : null;
+      if (!card) return;
+      specPending = { card: card, x: e.clientX, y: e.clientY };
+      if (specRaf) return;
+      specRaf = requestAnimationFrame(function () {
+        specRaf = 0;
+        if (!specPending || !specPending.card.isConnected) return;
+        const r = specPending.card.getBoundingClientRect();
+        const px = Math.max(0, Math.min(100, ((specPending.x - r.left) / Math.max(1, r.width)) * 100));
+        const py = Math.max(0, Math.min(100, ((specPending.y - r.top) / Math.max(1, r.height)) * 100));
+        specPending.card.style.setProperty('--spec-x', px.toFixed(1) + '%');
+        specPending.card.style.setProperty('--spec-y', py.toFixed(1) + '%');
+        specPending.card.style.setProperty('--spec-o', '1');
+      });
+    }, { passive: true });
+    document.addEventListener('pointerleave', function (e) {
+      const card = e.target && e.target.closest ? e.target.closest('.t-quick, .t-hero') : null;
+      if (card) card.style.setProperty('--spec-o', '0');
+    }, true);
+    document.addEventListener('pointerup', function () {
+      document.querySelectorAll('.t-quick, .t-hero').forEach(function (card) {
+        card.style.setProperty('--spec-o', '0');
+      });
+    }, { passive: true });
+  }
+  bindSpecularSheen();
 
   // ---------- 全局事件委托 ----------
   document.addEventListener('click', function (event) {
     // 拦截外链：本地离线版一律只复制并提示
     const link = event.target.closest('a[href]');
     if (link) {
+      if (Date.now() < suppressNavClickUntil && link.hasAttribute('data-nav-tab')) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       const href = link.getAttribute('href') || '';
       if (link.getAttribute('download') != null && /^(blob:|data:)/i.test(href)) return;
       event.preventDefault();
@@ -1722,8 +1955,8 @@ window.TJ = window.TJ || {};
         if (state.recordView === 'insights') ui.animateCounters(app);
         return;
       }
-      if (act === 'record-category') { state.records.categoryId = id; state.records.limit = 30; renderCurrentOnly(); flashListSwap('#record-results'); return; }
-      if (act === 'record-mode') { state.records.mode = el.dataset.value || 'all'; state.records.limit = 30; renderCurrentOnly(); flashListSwap('#record-results'); return; }
+      if (act === 'record-category') { state.records.categoryId = id; state.records.limit = 30; runWithFlip('#record-results', function () { renderCurrentOnly(); }); return; }
+      if (act === 'record-mode') { state.records.mode = el.dataset.value || 'all'; state.records.limit = 30; runWithFlip('#record-results', function () { renderCurrentOnly(); }); return; }
       if (act === 'more-records') {
         state.records.limit = (state.records.limit || 30) + 30;
         const elBox = document.getElementById('record-results');
@@ -1731,8 +1964,8 @@ window.TJ = window.TJ || {};
         return;
       }
       if (act === 'clear-record-search') { state.records.keyword = ''; state.records.limit = 30; return renderCurrentOnly(); }
-      if (act === 'library-category') { state.library.categoryId = id; state.library.limit = 30; renderCurrentOnly(); flashListSwap('#library-results'); return; }
-      if (act === 'library-tasted') { state.library.tastedFilter = el.dataset.value || 'all'; state.library.limit = 30; renderCurrentOnly(); flashListSwap('#library-results'); return; }
+      if (act === 'library-category') { state.library.categoryId = id; state.library.limit = 30; runWithFlip('#library-results', function () { renderCurrentOnly(); }); return; }
+      if (act === 'library-tasted') { state.library.tastedFilter = el.dataset.value || 'all'; state.library.limit = 30; runWithFlip('#library-results', function () { renderCurrentOnly(); }); return; }
       if (act === 'more-library') {
         state.library.limit = (state.library.limit || 30) + 30;
         const elBox = document.getElementById('library-results');
@@ -1986,9 +2219,12 @@ window.TJ = window.TJ || {};
             timerSeconds = currentTimerSeconds();
             const disp = document.getElementById('brew-timer-display');
             if (disp) disp.textContent = formatTimer(timerSeconds);
+            syncTimerRing(timerSeconds);
           }, 500);
           const btn = document.getElementById('brew-timer-toggle');
           if (btn) btn.textContent = '暂停';
+          syncTimerRing(currentTimerSeconds());
+          if (TJ.haptic) TJ.haptic(8);
         }
         return;
       }
@@ -2785,12 +3021,14 @@ window.TJ = window.TJ || {};
       return;
     }
 
-    // 卡片整行点击跳转（记录目标产品 ID 以启动共享元素飞入转场）
+    // 卡片整行点击跳转（记录目标产品/记录 ID 以启动共享元素飞入转场）
     const navCard = event.target.closest('[data-nav]');
     if (navCard) {
       const dest = navCard.getAttribute('data-nav') || '';
       const pm = dest.match(/^#product\/(.+)$/);
+      const rm = dest.match(/^#record\/(.+)$/);
       pendingVtProductId = pm ? pm[1] : '';
+      pendingVtRecordId = rm ? rm[1] : '';
       navigate(dest);
     }
   });
@@ -3098,6 +3336,7 @@ window.TJ = window.TJ || {};
       timerSeconds = currentTimerSeconds();
       const disp = document.getElementById('brew-timer-display');
       if (disp) disp.textContent = formatTimer(timerSeconds);
+      syncTimerRing(timerSeconds);
     }
   });
   window.addEventListener('pagehide', flushDraftsAndRoute);

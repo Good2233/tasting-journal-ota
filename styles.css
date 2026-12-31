@@ -4274,7 +4274,7 @@ body.has-modal {
   pointer-events: none;
   touch-action: pan-y;
   transform: translate3d(-50%, 16px, 0) scale(0.94);
-  transition: opacity 0.2s var(--ease-out), transform 0.26s var(--ease-out);
+  transition: opacity 0.22s var(--ease-out), transform 0.36s var(--spring-snappy);
   text-align: center;
 }
 
@@ -5263,6 +5263,171 @@ body.has-modal #app {
   animation-timing-function: var(--ease-out);
 }
 
+/* ---------- v2.6.0：Fluid 连续手势、FLIP、滚动视差与镜面高光、Odometer、计时环 ---------- */
+.nav-droplet.is-scrubbing {
+  scale: 1.06 0.94;
+}
+
+.bottom-nav a.is-scrub-hover {
+  color: var(--accent);
+  transform: scale(1.06);
+}
+
+/* 滚动驱动大标题微收拢 & Hero 柔和视差（仅合成器属性） */
+#app .page-head {
+  opacity: calc(1 - min(1, max(0, (var(--scroll-y, 0) - 8) / 86)) * 0.45);
+  transform: translate3d(0, calc(min(1, var(--scroll-y, 0) / 140) * -8px), 0);
+  transform-origin: left top;
+}
+
+#app .t-quick,
+#app .t-hero {
+  --spec-x: 50%;
+  --spec-y: 22%;
+  --spec-o: 0;
+}
+
+#app .t-quick {
+  transform: translate3d(0, calc(min(180, var(--scroll-y, 0)) * 0.08px), 0) scale(calc(1 - min(180, var(--scroll-y, 0)) * 0.00018));
+}
+
+#app .t-hero {
+  transform: translate3d(0, calc(min(220, var(--scroll-y, 0)) * 0.07px), 0) scale(calc(1 - min(220, var(--scroll-y, 0)) * 0.00016));
+}
+
+.t-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(240px circle at var(--spec-x, 50%) var(--spec-y, 20%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 70%);
+  opacity: var(--spec-o, 0);
+  transition: opacity 0.28s var(--ease-out);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.t-quick::after {
+  inset: 0;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: auto;
+  border-radius: inherit;
+  transform: none;
+  background:
+    radial-gradient(260px circle at var(--spec-x, 50%) var(--spec-y, 20%), rgba(255, 246, 234, calc(var(--spec-o, 0) * 0.28)) 0%, rgba(255, 246, 234, 0) 70%),
+    linear-gradient(112deg, rgba(255, 244, 232, 0) 28%, rgba(255, 236, 214, 0.08) 52%, rgba(255, 244, 232, 0) 74%);
+}
+
+/* 列表 FLIP 新增项柔和浮入 */
+@keyframes flipItemEnter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.flip-item-enter {
+  animation: flipItemEnter 0.32s var(--spring-smooth) backwards;
+}
+
+/* Odometer 机械滚轮数字 */
+.odo-num {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.odo-digit {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1.25em;
+  vertical-align: bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.odo-reel {
+  display: flex;
+  flex-direction: column;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.62s var(--spring-smooth);
+  will-change: transform;
+}
+
+.odo-reel > span {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
+}
+
+.odo-sep {
+  display: inline-block;
+  line-height: 1.25em;
+}
+
+@keyframes numTickPop {
+  0% { transform: translate3d(0, 4px, 0) scale(0.92); opacity: 0.6; }
+  65% { transform: translate3d(0, -1px, 0) scale(1.06); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+
+.is-num-tick {
+  display: inline-block;
+  animation: numTickPop 0.28s var(--spring-snappy) both;
+}
+
+/* 计时器环形进度与运行呼吸 */
+.timer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.timer-ring {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  transform: rotate(-90deg);
+}
+
+.timer-ring-track {
+  fill: none;
+  stroke: rgba(120, 92, 68, 0.16);
+  stroke-width: 3;
+}
+
+.timer-ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.45s linear;
+}
+
+@keyframes timerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(198, 74, 46, 0.16); }
+  50% { box-shadow: 0 0 0 4px rgba(198, 74, 46, 0.05); }
+}
+
+.timer-strip.is-running {
+  border-color: rgba(198, 74, 46, 0.34);
+  animation: timerPulse 1.8s ease-in-out infinite;
+}
+
+/* 抠图贴纸加载完毕的微弹浮现 */
+@keyframes stickerRevealPop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.hub-bag img.is-loaded,
+.record-cover-thumb.is-loaded {
+  animation: stickerRevealPop 0.34s var(--spring-snappy) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-droplet.is-moving,
   .studio-bag-preview.is-color-pop,
@@ -5274,6 +5439,11 @@ body.has-modal #app {
   .radar-svg .radar-data,
   .pk-bar-half span,
   .draw-card-preview.is-flip,
+  .flip-item-enter,
+  .is-num-tick,
+  .timer-strip.is-running,
+  .hub-bag img.is-loaded,
+  .record-cover-thumb.is-loaded,
   #app[class*="page-enter-"] > .card,
   #app[class*="page-enter-"] > .hub-metrics,
   #app[class*="page-enter-"] #library-results > .hub-card,
@@ -5282,6 +5452,17 @@ body.has-modal #app {
     opacity: 1 !important;
     stroke-dashoffset: 0 !important;
   }
+  .odo-reel,
+  .timer-ring-fill,
+  #app .page-head,
+  #app .t-quick,
+  #app .t-hero,
+  .t-hero::after {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  #app .t-hero::after { opacity: 0 !important; }
   #app,
   body.has-modal #app {
     transition: none !important;

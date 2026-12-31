@@ -60,9 +60,21 @@ window.TJ = window.TJ || {};
   function bindModalSheetDrag(root) {
     const sheet = root && root.querySelector('.modal-sheet');
     if (!sheet) return;
+    const appEl = document.getElementById('app');
     let startY = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let vy = 0;
     let dy = 0;
     let dragging = false;
+
+    function resetAppInline() {
+      if (!appEl) return;
+      appEl.style.transition = '';
+      appEl.style.transform = '';
+      appEl.style.opacity = '';
+      appEl.style.borderRadius = '';
+    }
 
     sheet.addEventListener('touchstart', function (e) {
       if (!e.touches || e.touches.length !== 1) return;
@@ -70,40 +82,67 @@ window.TJ = window.TJ || {};
       const inHandle = target.closest('.sheet-handle, .color-sheet-head, h3');
       if (!inHandle && sheet.scrollTop > 0) return;
       if (target.closest('input, textarea, select, button, .studio-crop-stage')) return;
-      startY = e.touches[0].clientY;
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      startY = lastY = e.touches[0].clientY;
+      lastT = now;
+      vy = 0;
       dy = 0;
       dragging = true;
       sheet.style.transition = 'none';
+      if (appEl) appEl.style.transition = 'none';
     }, { passive: true });
 
     sheet.addEventListener('touchmove', function (e) {
       if (!dragging || !e.touches || e.touches.length !== 1) return;
-      const delta = e.touches[0].clientY - startY;
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const cy = e.touches[0].clientY;
+      const dt = Math.max(1, now - lastT);
+      vy = (cy - lastY) / dt;
+      lastY = cy;
+      lastT = now;
+      const delta = cy - startY;
+      e.preventDefault();
       if (delta <= 0) {
+        // 向上拉提供阻尼橡皮筋拉伸，不再死撞 0px 墙壁
+        const stretch = -Math.pow(-delta, 0.72) * 1.1;
         dy = 0;
-        sheet.style.transform = 'translate3d(0, 0, 0)';
+        sheet.style.transform = 'translate3d(0, ' + stretch.toFixed(1) + 'px, 0) scaleY(' + (1 + Math.min(0.035, Math.abs(stretch) / 900)).toFixed(4) + ')';
         return;
       }
-      e.preventDefault();
       dy = delta;
-      sheet.style.transform = 'translate3d(0, ' + Math.round(dy) + 'px, 0)';
-      const alpha = Math.max(0.25, 1 - dy / 340);
-      root.style.backgroundColor = 'rgba(20, 16, 12, ' + (0.44 * alpha).toFixed(2) + ')';
+      sheet.style.transform = 'translate3d(0, ' + dy.toFixed(1) + 'px, 0)';
+      const p = Math.min(1, dy / 340);
+      root.style.backgroundColor = 'rgba(20, 16, 12, ' + (0.44 * Math.max(0.18, 1 - p)).toFixed(2) + ')';
+      if (appEl) {
+        const sc = 0.964 + 0.036 * p;
+        const ty = 6 * (1 - p);
+        const op = 0.9 + 0.1 * p;
+        const br = 24 * (1 - p);
+        appEl.style.transform = 'scale(' + sc.toFixed(4) + ') translate3d(0, ' + ty.toFixed(2) + 'px, 0)';
+        appEl.style.opacity = op.toFixed(3);
+        appEl.style.borderRadius = br.toFixed(1) + 'px';
+      }
     }, { passive: false });
 
     function finish() {
       if (!dragging) return;
       dragging = false;
-      sheet.style.transition = 'transform 0.24s cubic-bezier(0.23, 1, 0.32, 1)';
-      if (dy > 90) {
+      const shouldClose = dy > 88 || (vy > 0.45 && dy > 24);
+      const dur = shouldClose ? Math.max(0.14, Math.min(0.24, 0.24 - Math.max(0, vy - 0.3) * 0.08)) : 0.32;
+      sheet.style.transition = shouldClose
+        ? 'transform ' + dur.toFixed(2) + 's cubic-bezier(0.32, 0.72, 0, 1)'
+        : 'transform 0.36s var(--spring-snappy)';
+      resetAppInline();
+      if (shouldClose) {
         sheet.style.transform = 'translate3d(0, 110%, 0)';
         root.style.backgroundColor = '';
-        setTimeout(closeModal, 140);
+        setTimeout(closeModal, Math.round(dur * 650));
       } else {
         sheet.style.transform = 'translate3d(0, 0, 0)';
         root.style.backgroundColor = '';
       }
       dy = 0;
+      vy = 0;
     }
 
     sheet.addEventListener('touchend', finish, { passive: true });
@@ -865,39 +904,53 @@ window.TJ = window.TJ || {};
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const nodes = root.querySelectorAll('.hub-metrics strong, .spend-summary strong');
     if (!nodes.length) return;
-    const duration = 360;
     nodes.forEach(function (el) {
       const raw = String(el.textContent || '').trim();
-      const match = raw.match(/^([^\d.-]*)(-?\d+(?:\.\d+)?)(.*)$/);
-      if (!match) return;
-      const prefix = match[1];
-      const numStr = match[2];
-      const suffix = match[3];
-      const target = Number(numStr);
-      if (!Number.isFinite(target) || target === 0) return;
-      const decimals = (numStr.split('.')[1] || '').length;
-      const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      let lastText = prefix + (decimals ? (0).toFixed(decimals) : '0') + suffix;
-      el.textContent = lastText;
-      function step(now) {
-        if (!el.isConnected) return;
-        const ts = now || Date.now();
-        const t = Math.min(1, Math.max(0, (ts - start) / duration));
-        if (t >= 1) {
-          el.textContent = raw;
-          return;
+      if (!/\d/.test(raw)) return;
+      if (el.querySelector('.odo-num')) return;
+      el.setAttribute('aria-label', raw);
+      let dIdx = 0;
+      const html = ['<span class="odo-num" aria-hidden="true">'];
+      for (let i = 0; i < raw.length; i += 1) {
+        const ch = raw.charAt(i);
+        if (ch >= '0' && ch <= '9') {
+          const digit = Number(ch);
+          const delay = Math.min(280, dIdx * 48);
+          dIdx += 1;
+          const reel = '0123456789'.split('').map(function (n) { return '<span>' + n + '</span>'; }).join('');
+          html.push('<span class="odo-digit"><span class="odo-reel" data-to="' + digit + '" style="transition-delay:' + delay + 'ms">' + reel + '</span></span>');
+        } else {
+          html.push('<span class="odo-sep">' + esc(ch) + '</span>');
         }
-        const eased = 1 - Math.pow(1 - t, 3);
-        const cur = target * eased;
-        const nextText = prefix + (decimals ? cur.toFixed(decimals) : String(Math.round(cur))) + suffix;
-        if (nextText !== lastText) {
-          el.textContent = nextText;
-          lastText = nextText;
-        }
-        requestAnimationFrame(step);
       }
-      requestAnimationFrame(step);
+      html.push('</span>');
+      el.innerHTML = html.join('');
+      const reels = el.querySelectorAll('.odo-reel');
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (!el.isConnected) return;
+          for (let r = 0; r < reels.length; r += 1) {
+            const to = Number(reels[r].getAttribute('data-to') || 0);
+            reels[r].style.transform = 'translate3d(0, -' + (to * 10) + '%, 0)';
+          }
+          // 动画结束后还原纯文本，避免复杂 DOM 影响后续局部复制或读屏
+          setTimeout(function () {
+            if (el.isConnected) {
+              el.textContent = raw;
+              el.removeAttribute('aria-label');
+            }
+          }, 860);
+        });
+      });
     });
+  }
+
+  function tickNumberEl(el, nextText) {
+    if (!el) return;
+    el.textContent = nextText;
+    el.classList.remove('is-num-tick');
+    void el.offsetWidth;
+    el.classList.add('is-num-tick');
   }
 
   function loadingInline(text) {
@@ -1126,6 +1179,7 @@ window.TJ = window.TJ || {};
     openFootprintDaySheet: openFootprintDaySheet,
     openDrawSheet: openDrawSheet,
     animateCounters: animateCounters,
+    tickNumberEl: tickNumberEl,
     loadingInline: loadingInline,
     burst: burst,
     coverIcon: coverIcon,

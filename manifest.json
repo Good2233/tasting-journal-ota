@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.5.0-local",
+  "version": "2.6.0-local",
   "minNativeVersion": 22,
-  "notes": "v2.5.0 全面动效升级：共享元素飞入转场、Tab 左右方向滑入与卡片错落入场、iOS 弹窗景深与底栏水滴弹性形变、全卡片按压回弹与微震动、折线/雷达/PK 对比条生长动画、抽签 3D 翻牌、封面换色回弹与 Hero 单次玻璃扫光",
-  "publishedAt": "2026-12-31T08:07:06.533Z",
+  "notes": "v2.6.0 Fluid 顶级动效升级：弹窗速度甩动/橡皮筋/背后景深跟手、底栏拖拽切 Tab、大图缩略图飞入飞出与双击放大、筛选排序 FLIP 重排、记录详情共享元素转场、滚动视差与标题收拢、主卡实时镜面高光、Odometer 滚轮数字、Toast 甩走弹簧挤压、计时器环形进度呼吸与贴纸微弹浮现",
+  "publishedAt": "2026-12-31T08:14:11.900Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "ba9d19e8d116de4f3644bbf898e639074af3b0e188ce899e7492353bfb26861e",
-      "size": 134917
+      "sha256": "4e7c85a37c551ae9e8590d046f6a0c5b007d1a76df60c2f1a040389ff941cd0d",
+      "size": 144705
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "2f204beec9103ba98afa7df0280c9bd46b75c66c383851d5fdaceedb13d5819b",
+      "sha256": "427a05b6ae178d56d71bbc7c2b64be734c3b3b9758959333f75fc5fed7fdf2e0",
       "size": 17668
     },
     {
@@ -47,8 +47,8 @@
     },
     {
       "path": "js/photo-viewer.js",
-      "sha256": "b48c797992e81436a4331429628c58921a09cd7a9dae5248ef3cacf2a9d26609",
-      "size": 7477
+      "sha256": "fb691ca81e5e29cb31453fa73ffb277972bbc0009d6cdbfc46473e4ffdba32d5",
+      "size": 15527
     },
     {
       "path": "js/poster.js",
@@ -67,23 +67,23 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "cdb764b6ea1a8435a87d56648fa8899191af2c49acf5738749727c75d7ef344f",
-      "size": 61329
+      "sha256": "4c7f6dd677602ace3f88f350d8fd05a4bb59b12dc3618932df5e3a33cd48e13c",
+      "size": 63582
     },
     {
       "path": "js/utils.js",
-      "sha256": "c96350ac9e2e49783df19538d6a0b2824faac93ae67c276360a63073b0463805",
-      "size": 13841
+      "sha256": "32e3aae4d7e164eb520c3d0280f7cfb175ce693601371f4abf4320ce67185052",
+      "size": 15194
     },
     {
       "path": "js/views.js",
-      "sha256": "579a7ec777702ebd8fff921650f426144bcdc31f80dbb505185fb54666287685",
-      "size": 116529
+      "sha256": "775483ca864729ba2406da61e2626c42eb4e123b26d13ec1138381fc106bf94b",
+      "size": 116869
     },
     {
       "path": "styles.css",
-      "sha256": "d01d0eb42683af97233c762c2f800ad4cef3d1902f16c6d081a482a0068e8337",
-      "size": 119786
+      "sha256": "f349f6741e1877c41190bfc2e38bc70b30063e33db38a1b9fa18fa221e9110ef",
+      "size": 124309
     }
   ]
 }

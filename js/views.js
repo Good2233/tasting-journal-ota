@@ -1390,7 +1390,13 @@ window.TJ = window.TJ || {};
       + (function () {
         const tLabel = recordTimerLabel(d);
         return '<div id="timer-strip-wrap" class="timer-strip' + (tLabel ? '' : ' is-hidden') + '">'
+          + '<div class="timer-left">'
+          + '<svg class="timer-ring" viewBox="0 0 36 36" aria-hidden="true">'
+          + '<circle class="timer-ring-track" cx="18" cy="18" r="15"/>'
+          + '<circle class="timer-ring-fill" id="timer-ring-fill" cx="18" cy="18" r="15" pathLength="100"/>'
+          + '</svg>'
           + '<div class="timer-readout"><span class="timer-label" id="brew-timer-label">' + esc(tLabel || '冲煮 / 浸泡计时') + '</span><strong id="brew-timer-display">00:00</strong></div>'
+          + '</div>'
           + '<div class="timer-actions">'
           + '<button type="button" class="mini-pill primary" id="brew-timer-toggle" data-act="timer-toggle">开始</button>'
           + '<button type="button" class="mini-pill" data-act="timer-reset">重置</button>'
