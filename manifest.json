@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.12.2-local",
+  "version": "2.12.3-local",
   "minNativeVersion": 29,
-  "notes": "Round 5：同款历史评分曲线、冲煮/泡煮参数快捷模板、图鉴产地快筛、PK海报装帧角标与配料摘要、卡片高光质感提升、死CSS清理",
-  "publishedAt": "2026-12-31T13:51:18.123Z",
+  "notes": "Round 6：修复单条记录海报崩溃隐患、中文避头点防孤立标点换行、优化滚动玻璃高光重算、想尝预算概览条、补齐 5 类海报冒烟测试",
+  "publishedAt": "2026-12-31T14:40:41.190Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "09340f0a20672dcf22dfbb20555abf93bfd1f4a23681c9bf315ce29323856954",
-      "size": 173416
+      "sha256": "9d0c4e77527f033fb9c21f6b0ac877230177c8ae4ce47e211a17669b93b70f78",
+      "size": 173738
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "ec0b8671d9d633f65c50c88a05a092370f304e1780fbe6a09c7e447b29cf0b9c",
+      "sha256": "6149729c0a3768a48543f7b40f7f2f45c5b610aa975117e2ae527701d83ddb0a",
       "size": 29247
     },
     {
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "6f68abec10d67de4fd23f9d4f5df55f6b0c5e97b235e507cd8b4d6a58433a7bd",
-      "size": 46950
+      "sha256": "dec3a8be00000b70eed22b80ba9595cc57a0ac51b13fe939c5bcc10a0d083154",
+      "size": 46669
     },
     {
       "path": "js/store.js",
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "9e759ee89883ed9e7ed33eff246379728ec9928eb53f3a035eacb7b96fe27e3d",
-      "size": 139929
+      "sha256": "8513d828897a89783bcac102781ee13e1be9a66f26bc5dffda4049dc19c478b3",
+      "size": 141281
     },
     {
       "path": "styles.css",
-      "sha256": "34b747a1818310f237c62a8c5e114e6a50404ac05443f9917438a43fabf8e69e",
-      "size": 125872
+      "sha256": "d0834ad730572a54786d5cfce8eaa31590c848ef68ffb98e8e5b9eed7e01ecb3",
+      "size": 126389
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",

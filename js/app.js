@@ -44,6 +44,7 @@ window.TJ = window.TJ || {};
   let pendingVtRecordId = '';
   let suppressNavClickUntil = 0;
   let lastScrollY = -1;
+  let lastRimDeg = -1;
   let specRaf = 0;
   let specPending = null;
   let drawSpinning = false;
@@ -1832,10 +1833,14 @@ window.TJ = window.TJ || {};
       if (clampedY !== lastScrollY && app) {
         lastScrollY = clampedY;
         app.style.setProperty('--scroll-y', String(clampedY));
-        const rimDeg = Math.round(126 + (clampedY * 0.45));
-        document.documentElement.style.setProperty('--rim-angle', rimDeg + 'deg');
+        // 量化至 6° 步长才更新 :root 变量，避免每像素滚动触发整棵 DOM 样式重算
+        const rimDeg = 126 + Math.round((clampedY * 0.45) / 6) * 6;
+        if (rimDeg !== lastRimDeg) {
+          lastRimDeg = rimDeg;
+          document.documentElement.style.setProperty('--rim-angle', rimDeg + 'deg');
+        }
       }
-      if (state.currentHead === 'product' && !hasNativeScrollTimeline) {
+      if (state.currentHead === 'product' && !hasNativeScrollTimeline && y <= 260) {
         const sticker = document.querySelector('.hero-sticker-img');
         if (sticker) {
           const shift = Math.min(28, Math.max(-6, y * 0.14));
@@ -3588,7 +3593,7 @@ window.TJ = window.TJ || {};
     store.records().forEach(function (r) {
       const p = store.product(r.productId);
       const pTitle = p ? store.productTitle(p) : '已删除产品';
-      const hay = [pTitle, r.feel, r.tags ? r.tags.join(' ') : ''].join(' ');
+      const hay = [pTitle, r.feel, r.taste, r.aroma, r.tags ? r.tags.join(' ') : ''].join(' ');
       if (TJ.matchKeywords(hay, q)) {
         rows.push({
           kind: r.score ? (r.score + '分') : '记录',
@@ -3605,7 +3610,7 @@ window.TJ = window.TJ || {};
           kind: '想尝',
           title: [w.brand, w.name].filter(Boolean).join(' · ') || '未命名想尝',
           sub: w.note || store.categoryName(w.categoryId),
-          href: '#wishlist'
+          href: w.productId && store.product(w.productId) ? ('#product/' + w.productId) : '#wishlist'
         });
       }
     });

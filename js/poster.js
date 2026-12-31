@@ -59,10 +59,12 @@ window.TJ = window.TJ || {};
       const chars = Array.from(paragraphs[p]);
       let line = '';
       for (let i = 0; i < chars.length; i += 1) {
-        const test = line + chars[i];
-        if (ctx.measureText(test).width > maxWidth && line) {
+        const ch = chars[i];
+        const test = line + ch;
+        const isKinsoku = /^[。，、；：！？）》】」』”’,.!?;:)]$/.test(ch);
+        if (!isKinsoku && ctx.measureText(test).width > maxWidth && line) {
           lines.push(line);
-          line = chars[i];
+          line = ch;
           if (lines.length >= maxLines) break;
         } else {
           line = test;
@@ -270,14 +272,6 @@ window.TJ = window.TJ || {};
     const ink = dark ? '#f4ede4' : paper.ink;
     const muted = dark ? '#a89c8e' : paper.muted;
     const accent = dark ? pa.fg : (paper.accent || pa.fg);
-    const monthTagCount = Object.create(null);
-    list.forEach(function (r) {
-      const p = store.product(r.productId);
-      if (p && Array.isArray(p.tags)) {
-        p.tags.forEach(function (t) { monthTagCount[t] = (monthTagCount[t] || 0) + 1; });
-      }
-    });
-    const monthTopTags = Object.keys(monthTagCount).sort(function (a, b) { return monthTagCount[b] - monthTagCount[a]; }).slice(0, 5);
     const plaque = recordPlaqueText(rec, prod);
 
     const w = 750;

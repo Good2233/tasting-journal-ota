@@ -1802,12 +1802,40 @@ window.TJ = window.TJ || {};
         || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
     });
 
+    let highCount = 0;
+    let cnyBudget = 0;
+    let pricedCount = 0;
+    const otherBudget = Object.create(null);
+    all.forEach(function (item) {
+      if (Number(item.priority || 2) === 1) highCount += 1;
+      const pVal = Number(item.targetPrice);
+      if (item.targetPrice !== null && item.targetPrice !== undefined && item.targetPrice !== '' && Number.isFinite(pVal) && pVal > 0) {
+        const target = item.productId ? store.product(item.productId) : null;
+        const cur = String((target && target.currency) || 'CNY').toUpperCase();
+        if (cur === 'CNY') { cnyBudget += pVal; pricedCount += 1; }
+        else { otherBudget[cur] = (otherBudget[cur] || 0) + pVal; }
+      }
+    });
+    const otherBudgetNote = Object.keys(otherBudget).sort().map(function (c) {
+      return TJ.formatPrice(otherBudget[c], c);
+    }).join(' · ');
+    const summaryBar = all.length >= 2
+      ? '<div class="wish-summary-bar">'
+        + '<span>共 <b>' + all.length + '</b> 项 · 高优先 <b>' + highCount + '</b></span>'
+        + (pricedCount || otherBudgetNote
+          ? '<span class="wish-budget">预计 ' + (pricedCount ? '<b>¥' + esc(TJ.money(cnyBudget)) + '</b>' : '')
+            + (otherBudgetNote ? (pricedCount ? ' + ' : '') + esc(otherBudgetNote) : '') + '</span>'
+          : '')
+        + '</div>'
+      : '';
+
     return ui.header(
       '想尝',
       'WISHLIST',
       '面、豆、茶、奶、气泡水，先收进这里。',
       '<button type="button" class="btn btn-primary btn-small" data-act="new-wish">＋ 新增</button>'
     )
+      + summaryBar
       + (catIds.length > 1 ? ui.categoryChips(filter, 'wishlist-category', { onlyIds: catIds }) : '')
       + (all.length
         ? '<div class="result-meta"><span>' + filtered.length + ' 条想尝</span>'
