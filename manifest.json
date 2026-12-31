@@ -2,8 +2,8 @@
   "app": "tasting-journal",
   "version": "2.6.2-local",
   "minNativeVersion": 23,
-  "notes": "v2.6.2 液态玻璃全面重调：统一 4 级光学材质规范、mask-composite 中空棱镜渐变厚边与滚动光角联动、通透水滴透镜 .nav-droplet、底部渐进模糊遮罩、释放弹窗 blur 通透感与深色黑曜石冷暖色散玻璃",
-  "publishedAt": "2026-12-31T08:28:13.236Z",
+  "notes": "v2.6.2 含完整原生更新修复与液态玻璃/Fluid 动效（2.4.1 可一键下载安装 APK 直升）",
+  "publishedAt": "2026-12-31T08:32:35.966Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -85,5 +85,8 @@
       "sha256": "85a25580f376c1d58a1aac65e0e1623cbb4ee8791045b54c4089c2075944ee2d",
       "size": 134594
     }
-  ]
+  ],
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.2-local/tasting-journal-2.6.2-local-debug.apk",
+  "apkSha256": "02beb4cdca17dded13afdfa861a60dea12070a2eb1ed2be90241597ddaf965ac",
+  "apkSize": 334693
 }
