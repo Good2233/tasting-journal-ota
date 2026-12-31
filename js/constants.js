@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.3.2-local';
+  TJ.APP_VERSION = '2.3.3-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -262,9 +262,30 @@ window.TJ = window.TJ || {};
     { label: '核心取舍', text: '取舍在于：' },
     { label: '三行模板', text: '想解决的问题：\n适合人群与场景：\n取舍在于：' }
   ];
+  // 精选低饱和暖调画册色盘（10 色）：白边贴纸与浅色字在任一底色上均有清晰层次
+  TJ.EDITORIAL_PALETTE = [
+    { hex: '#9E3E2E', name: '铁锈红', h: 9, neutral: false },
+    { hex: '#B05D38', name: '焙橙陶', h: 19, neutral: false },
+    { hex: '#A97E3C', name: '陈金琥珀', h: 36, neutral: false },
+    { hex: '#7C5338', name: '深烘焦咖', h: 24, neutral: true },
+    { hex: '#49423E', name: '暖炭褐', h: 22, neutral: true },
+    { hex: '#466B54', name: '松烟绿', h: 143, neutral: false },
+    { hex: '#3A646B', name: '鸦青黛', h: 188, neutral: false },
+    { hex: '#475E79', name: '雾灰蓝', h: 212, neutral: false },
+    { hex: '#655678', name: '烟熏梅紫', h: 266, neutral: false },
+    { hex: '#7F4C5A', name: '干枯玫瑰', h: 343, neutral: false }
+  ];
+  TJ.CATEGORY_PALETTE_ORDER = {
+    coffee: ['#7C5338', '#49423E', '#A97E3C', '#3A646B', '#9E3E2E', '#466B54'],
+    dairy: ['#475E79', '#A97E3C', '#3A646B', '#466B54', '#7C5338', '#655678'],
+    noodle: ['#9E3E2E', '#B05D38', '#49423E', '#A97E3C', '#7F4C5A', '#466B54'],
+    tea: ['#466B54', '#3A646B', '#A97E3C', '#49423E', '#7C5338', '#475E79'],
+    soda: ['#3A646B', '#475E79', '#655678', '#9E3E2E', '#466B54', '#B05D38'],
+    generic: ['#475E79', '#7C5338', '#466B54', '#9E3E2E', '#A97E3C', '#655678']
+  };
   TJ.COLOR_SWATCHES = [
-    '#C64A2E', '#9F3A2D', '#D96D43', '#B7793F', '#C9963B', '#8A5A3C',
-    '#6B4A35', '#49423E', '#568164', '#3D6B59', '#647F9C', '#4A6482',
-    '#6D6A91', '#8C5B6E', '#A66A3F', '#9B7047', '#C9A56A', '#7A8678'
+    '#9E3E2E', '#B05D38', '#A97E3C', '#7C5338', '#49423E', '#466B54',
+    '#3A646B', '#475E79', '#655678', '#7F4C5A', '#C64A2E', '#D96D43',
+    '#C9963B', '#8A5A3C', '#568164', '#647F9C', '#6D6A91', '#9B7047'
   ];
 })(window.TJ);

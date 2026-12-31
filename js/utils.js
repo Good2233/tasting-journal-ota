@@ -339,6 +339,20 @@ window.TJ = window.TJ || {};
     }
   }
 
+  function nextEditorialColor(profileOrCat, recentColors) {
+    const orders = TJ.CATEGORY_PALETTE_ORDER || {};
+    const list = orders[profileOrCat] || orders.generic || (TJ.EDITORIAL_PALETTE || []).map(function (p) { return p.hex; });
+    const recent = (recentColors || []).map(function (c) { return String(c || '').toUpperCase(); }).filter(Boolean);
+    for (let i = 0; i < list.length; i += 1) {
+      if (recent.indexOf(list[i].toUpperCase()) === -1) return list[i];
+    }
+    const all = (TJ.EDITORIAL_PALETTE || []).map(function (p) { return p.hex; });
+    for (let j = 0; j < all.length; j += 1) {
+      if (recent.indexOf(all[j].toUpperCase()) === -1) return all[j];
+    }
+    return list[0] || '#7C5338';
+  }
+
   TJ.esc = esc;
   TJ.uid = uid;
   TJ.unique = unique;
@@ -350,6 +364,7 @@ window.TJ = window.TJ || {};
   TJ.formatDateTime = formatDateTime;
   TJ.safeColor = safeColor;
   TJ.colorTheme = colorTheme;
+  TJ.nextEditorialColor = nextEditorialColor;
   TJ.cleanFieldLabel = cleanFieldLabel;
   TJ.toast = toast;
   TJ.runToastAction = runToastAction;

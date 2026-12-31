@@ -390,12 +390,125 @@ window.TJ = window.TJ || {};
     };
   }
 
+  function rgbToHslLocal(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    const l = (max + min) * 0.5;
+    if (max === min) return { h: 0, s: 0, l: l };
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    return { h: h * 60, s: s, l: l };
+  }
+
+  function hueDist(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  // 从主体像素提取代表色相（自动忽略透明、白底、极暗影和低饱和灰），再映射到编辑级低饱和画册色盘
+  function suggestEditorialPalette(source, profileKey, recentColors) {
+    const palette = Array.isArray(TJ.EDITORIAL_PALETTE) && TJ.EDITORIAL_PALETTE.length
+      ? TJ.EDITORIAL_PALETTE
+      : [
+          { hex: '#9E3E2E', name: '铁锈红', h: 9, neutral: false },
+          { hex: '#A97E3C', name: '陈金琥珀', h: 36, neutral: false },
+          { hex: '#7C5338', name: '深烘焦咖', h: 24, neutral: true },
+          { hex: '#49423E', name: '暖炭褐', h: 22, neutral: true },
+          { hex: '#466B54', name: '松烟绿', h: 143, neutral: false },
+          { hex: '#475E79', name: '雾灰蓝', h: 212, neutral: false }
+        ];
+    const bins = [];
+    for (let i = 0; i < 12; i += 1) bins.push({ w: 0, sin: 0, cos: 0, n: 0 });
+    let validCount = 0;
+    if (source && source.data && source.width && source.height) {
+      const data = source.data;
+      const w = source.width;
+      const h = source.height;
+      const step = Math.max(1, Math.floor(Math.max(w, h) / 72));
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const idx = (y * w + x) * 4;
+          if (data[idx + 3] < 180) continue;
+          const hsl = rgbToHslLocal(data[idx], data[idx + 1], data[idx + 2]);
+          if (hsl.l > 0.90 || hsl.l < 0.12) continue;
+          if (hsl.s < 0.16 || (hsl.s < 0.24 && hsl.l > 0.72)) continue;
+          const weight = hsl.s * hsl.s * (1 - Math.abs(hsl.l - 0.48) * 0.85);
+          const bIdx = Math.floor(hsl.h / 30) % 12;
+          const rad = (hsl.h * Math.PI) / 180;
+          bins[bIdx].w += weight;
+          bins[bIdx].sin += Math.sin(rad) * weight;
+          bins[bIdx].cos += Math.cos(rad) * weight;
+          bins[bIdx].n += 1;
+          validCount += 1;
+        }
+      }
+    }
+
+    let bestBin = bins[0];
+    for (let b = 1; b < bins.length; b += 1) {
+      if (bins[b].w > bestBin.w) bestBin = bins[b];
+    }
+
+    function pickByHex(hex) {
+      return palette.find(function (p) { return p.hex.toUpperCase() === String(hex).toUpperCase(); }) || palette[0];
+    }
+
+    // 纯黑白/极简灰包装：回退到防撞邻色的分类精选色盘
+    if (validCount < 10 || bestBin.w <= 0) {
+      const fbHex = TJ.nextEditorialColor ? TJ.nextEditorialColor(profileKey || 'generic', recentColors) : '#7C5338';
+      const first = pickByHex(fbHex);
+      const second = palette.find(function (p) { return p.hex !== first.hex && !p.neutral; }) || palette[1];
+      const third = palette.find(function (p) { return p.neutral && p.hex !== first.hex && p.hex !== second.hex; }) || pickByHex('#49423E');
+      return [
+        { role: '推荐衬色', hex: first.hex, name: first.name },
+        { role: '换个氛围', hex: second.hex, name: second.name },
+        { role: '沉稳中性', hex: third.hex, name: third.name }
+      ];
+    }
+
+    let domHue = (Math.atan2(bestBin.sin, bestBin.cos) * 180) / Math.PI;
+    if (domHue < 0) domHue += 360;
+
+    // 1. 同系高级衬色（优先非中性色，贴近包装点睛色但保持低饱和深沉质感）
+    const tonal = palette.slice().sort(function (a, b) {
+      const penA = a.neutral ? 18 : 0;
+      const penB = b.neutral ? 18 : 0;
+      return (hueDist(a.h, domHue) + penA) - (hueDist(b.h, domHue) + penB);
+    })[0];
+
+    // 2. 对比互补色（绕开同色相，选 135°–195° 附近最耐看的衬色）
+    const targetComp = (domHue + 168) % 360;
+    const contrast = palette.filter(function (p) { return p.hex !== tonal.hex; }).sort(function (a, b) {
+      const penA = a.neutral ? 25 : 0;
+      const penB = b.neutral ? 25 : 0;
+      return (hueDist(a.h, targetComp) + penA) - (hueDist(b.h, targetComp) + penB);
+    })[0] || palette[1];
+
+    // 3. 沉稳中性色（深烘焦咖 / 暖炭褐）
+    const neutral = palette.filter(function (p) {
+      return p.neutral && p.hex !== tonal.hex && p.hex !== contrast.hex;
+    })[0] || palette.find(function (p) {
+      return p.hex !== tonal.hex && p.hex !== contrast.hex;
+    }) || pickByHex('#49423E');
+
+    return [
+      { role: '同系衬色', hex: tonal.hex, name: tonal.name },
+      { role: '撞色突出', hex: contrast.hex, name: contrast.name },
+      { role: '沉稳中性', hex: neutral.hex, name: neutral.name }
+    ];
+  }
+
   TJ.cutout = {
     colorDist: colorDist,
     hasAlphaCutout: hasAlphaCutout,
     removeEdgeBackground: removeEdgeBackground,
     prepareSource: prepareSource,
     cropSource: cropSource,
-    renderCover: renderCover
+    renderCover: renderCover,
+    suggestEditorialPalette: suggestEditorialPalette
   };
 })(window.TJ);

@@ -930,6 +930,18 @@ window.TJ = window.TJ || {};
       + '<img id="cover-studio-img" src="' + (o.previewUrl || '') + '" alt="封面预览">'
       + '</div>'
       + '</div>'
+      + (Array.isArray(o.paletteOptions) && o.paletteOptions.length
+        ? '<div class="studio-palette-bar" id="cover-palette-bar">'
+          + o.paletteOptions.map(function (opt) {
+            const pct = TJ.colorTheme(opt.hex, '#7C5338');
+            const active = String(opt.hex).toUpperCase() === String(o.color || '').toUpperCase();
+            return '<button type="button" class="studio-pal-chip' + (active ? ' active' : '') + '" data-act="cover-pick-color" data-color="' + esc(opt.hex) + '">'
+              + '<i style="background:' + esc(pct.gradient) + '"></i>'
+              + '<span>' + esc(opt.role) + ' · ' + esc(opt.name) + '</span>'
+              + '</button>';
+          }).join('')
+          + '</div>'
+        : '')
       + '<div class="seg-group studio-mode-seg" role="radiogroup" aria-label="封面模式">'
       + '<button type="button" class="seg-btn' + (mode === 'cutout' ? ' active' : '') + '" data-act="cover-mode" data-value="cutout">自动抠图</button>'
       + '<button type="button" class="seg-btn' + (mode === 'border' ? ' active' : '') + '" data-act="cover-mode" data-value="border">仅加白边</button>'

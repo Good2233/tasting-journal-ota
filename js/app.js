@@ -253,9 +253,19 @@ window.TJ = window.TJ || {};
     d.addedPhotos.forEach(function (photoId) { store.photoDelete(photoId); });
   }
 
+  function recentProductColors() {
+    return store.products().slice().sort(function (a, b) {
+      return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    }).slice(0, 4).map(function (p) { return store.productColor(p); });
+  }
+
   function makeProductDraft(id) {
     const existing = id ? store.product(id) : null;
     const defaultCat = state.library.categoryId !== 'all' ? state.library.categoryId : 'coffee';
+    const defCatObj = store.category(defaultCat);
+    const defaultColor = existing
+      ? (existing.color || store.categoryColor(existing.categoryId))
+      : (TJ.nextEditorialColor ? TJ.nextEditorialColor(defCatObj ? defCatObj.profile : 'generic', recentProductColors()) : store.categoryColor(defaultCat));
     return {
       id: existing ? existing.id : '',
       categoryId: existing ? existing.categoryId : defaultCat,
@@ -282,7 +292,8 @@ window.TJ = window.TJ || {};
       shelfDays: existing && existing.shelfDays ? String(existing.shelfDays) : '',
       openedAt: existing ? (existing.openedAt || '') : '',
       barcode: existing ? (existing.barcode || '') : '',
-      color: existing ? (existing.color || store.categoryColor(existing.categoryId)) : store.categoryColor(defaultCat),
+      color: defaultColor,
+      manualColor: Boolean(existing && existing.color),
       coverPhotoId: existing ? (existing.coverPhotoId || '') : '',
       coverMode: existing ? (existing.coverMode || 'photo') : 'photo',
       addWish: false,
@@ -431,9 +442,18 @@ window.TJ = window.TJ || {};
     const fullSource = await TJ.cutout.prepareSource(rawUrl, 800);
     const source = TJ.cutout.cropSource(fullSource, { x: 0, y: 0, w: 1, h: 1 }, 520);
     TJ.clearLoadingToasts();
+    const tgtProd = targetId && targetId !== '__draft__' ? store.product(targetId) : null;
+    const catIdForPal = tgtProd ? tgtProd.categoryId : (state.productDraft ? state.productDraft.categoryId : 'generic');
+    const catObjForPal = store.category(catIdForPal);
+    const profKeyForPal = catObjForPal ? catObjForPal.profile : 'generic';
+    const paletteOptions = TJ.cutout.suggestEditorialPalette
+      ? TJ.cutout.suggestEditorialPalette(source, profKeyForPal, recentProductColors())
+      : [];
+    const suggestedColor = paletteOptions.length ? paletteOptions[0].hex : color;
     coverStudio = {
       targetId: targetId,
-      color: color,
+      color: suggestedColor,
+      paletteOptions: paletteOptions,
       fullSource: fullSource,
       source: source,
       cropRect: { x: 0, y: 0, w: 1, h: 1 },
@@ -446,7 +466,8 @@ window.TJ = window.TJ || {};
     const initial = TJ.cutout.renderCover(source, coverStudio);
     coverStudio.lastResult = initial;
     ui.openCoverStudioSheet({
-      color: color,
+      color: suggestedColor,
+      paletteOptions: paletteOptions,
       preCut: source.preCut,
       mode: coverStudio.mode,
       tolerance: coverStudio.tolerance,
@@ -595,22 +616,32 @@ window.TJ = window.TJ || {};
     await store.photoPut('thumb_' + coverId, res.thumbUrl);
 
     const targetId = coverStudio.targetId;
+    const chosenColor = TJ.safeColor(coverStudio.color, '');
     if (targetId === '__draft__' || (state.currentHead === 'product-edit' && state.productDraft)) {
       const prevId = state.productDraft ? state.productDraft.coverPhotoId : '';
       if (state.productDraft) {
         state.productDraft.coverPhotoId = coverId;
         state.productDraft.coverMode = res.mode;
+        if (chosenColor) {
+          state.productDraft.color = chosenColor;
+          state.productDraft.manualColor = true;
+          const colorIn = document.getElementById('p-color');
+          if (colorIn) colorIn.value = chosenColor;
+        }
+        store.persistProductDraft(state.productDraft);
       }
       if (prevId && prevId.indexOf('cover_') === 0) store.photoDelete(prevId);
     } else {
       const prod = store.product(targetId);
       if (prod) {
         const prevId = prod.coverPhotoId || '';
-        store.saveProduct(Object.assign({}, prod, {
+        const patch = {
           coverPhotoId: coverId,
           coverMode: res.mode,
           updatedAt: new Date().toISOString()
-        }));
+        };
+        if (chosenColor) patch.color = chosenColor;
+        store.saveProduct(Object.assign({}, prod, patch));
         if (prevId && prevId.indexOf('cover_') === 0) store.photoDelete(prevId);
       }
     }
@@ -1687,6 +1718,19 @@ window.TJ = window.TJ || {};
         updateCoverStudioPreview();
         return;
       }
+      if (act === 'cover-pick-color') {
+        if (!coverStudio) return;
+        const nextHex = TJ.safeColor(el.dataset.color || '', coverStudio.color);
+        coverStudio.color = nextHex;
+        const bar = document.getElementById('cover-palette-bar');
+        if (bar) {
+          bar.querySelectorAll('.studio-pal-chip').forEach(function (btn) {
+            btn.classList.toggle('active', String(btn.dataset.color || '').toUpperCase() === nextHex.toUpperCase());
+          });
+        }
+        updateCoverStudioPreview();
+        return;
+      }
       if (act === 'cover-studio-save') return saveCoverFromStudio();
       if (act === 'cover-crop-toggle') {
         if (!coverStudio) return;
@@ -1702,6 +1746,26 @@ window.TJ = window.TJ || {};
       if (act === 'cover-crop-apply') {
         if (!coverStudio || !coverStudio.fullSource || !TJ.cutout) return;
         coverStudio.source = TJ.cutout.cropSource(coverStudio.fullSource, coverStudio.cropRect, 520);
+        if (TJ.cutout.suggestEditorialPalette) {
+          const tgtP = coverStudio.targetId && coverStudio.targetId !== '__draft__' ? store.product(coverStudio.targetId) : null;
+          const catIdP = tgtP ? tgtP.categoryId : (state.productDraft ? state.productDraft.categoryId : 'generic');
+          const catObjP = store.category(catIdP);
+          const nextOpts = TJ.cutout.suggestEditorialPalette(coverStudio.source, catObjP ? catObjP.profile : 'generic', recentProductColors());
+          if (nextOpts.length) {
+            coverStudio.paletteOptions = nextOpts;
+            coverStudio.color = nextOpts[0].hex;
+            const barEl = document.getElementById('cover-palette-bar');
+            if (barEl) {
+              barEl.innerHTML = nextOpts.map(function (opt) {
+                const pct = TJ.colorTheme(opt.hex, '#7C5338');
+                const active = opt.hex === coverStudio.color;
+                return '<button type="button" class="studio-pal-chip' + (active ? ' active' : '') + '" data-act="cover-pick-color" data-color="' + TJ.esc(opt.hex) + '">'
+                  + '<i style="background:' + TJ.esc(pct.gradient) + '"></i>'
+                  + '<span>' + TJ.esc(opt.role) + ' · ' + TJ.esc(opt.name) + '</span></button>';
+              }).join('');
+            }
+          }
+        }
         if (coverStudio.mode !== 'photo') {
           coverStudio.mode = coverStudio.source.preCut ? 'border' : 'cutout';
         }
@@ -2195,6 +2259,11 @@ window.TJ = window.TJ || {};
         const input = document.getElementById(el.dataset.target);
         const color = (el.dataset.color || '').toUpperCase();
         if (input) input.value = color;
+        if (act === 'pick-product-color' && state.productDraft) {
+          state.productDraft.color = color;
+          state.productDraft.manualColor = true;
+          schedulePersistProductDraft();
+        }
         if (act === 'pick-product-color' && state.productDraft) state.productDraft.color = color;
         el.parentElement.querySelectorAll('.swatch').forEach(function (sw) {
           sw.classList.toggle('active', (sw.dataset.color || '').toUpperCase() === color);
@@ -2594,6 +2663,12 @@ window.TJ = window.TJ || {};
       if (ingEl) ingEl.placeholder = prof.ingredientsPlaceholder || '用顿号或逗号分隔，方便后续 PK 对比配料表';
       const holder = document.getElementById('category-fields');
       if (holder) { holder.innerHTML = views.productCategoryFieldsHtml(target.value, state.productDraft.fields); ui.enhanceSelects(holder); }
+      if (!state.productDraft.id && !state.productDraft.manualColor && !state.productDraft.coverPhotoId && TJ.nextEditorialColor) {
+        const nextCol = TJ.nextEditorialColor(cat ? cat.profile : 'generic', recentProductColors());
+        state.productDraft.color = nextCol;
+        const colorIn = document.getElementById('p-color');
+        if (colorIn) colorIn.value = nextCol;
+      }
       schedulePersistProductDraft();
     } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(target.id)) {
       schedulePersistProductDraft();

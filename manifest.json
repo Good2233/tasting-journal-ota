@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.3.2-local",
+  "version": "2.3.3-local",
   "minNativeVersion": 21,
-  "notes": "v2.3.2 新增防后台回收草稿与页面恢复：新建/编辑产品实时暂存（切后台/退出即时落盘），冷启动 12 小时内自动回到上次停留页面并恢复未保存草稿，首页同步提供继续编辑/丢弃入口",
-  "publishedAt": "2026-12-31T04:54:46.837Z",
+  "notes": "v2.3.3 新增智能编辑级配色：上传封面自动跳过白底/灰影提取主体色相，映射到 10 色低饱和暖调画册色盘并提供「同系衬色 / 撞色突出 / 沉稳中性」三键预览切换；无图新建自动错开邻近卡片色",
+  "publishedAt": "2026-12-31T05:02:18.417Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,18 +27,18 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "b8fc0927297baabe2cc509bcb8ee6e097850928015e93e80be880595bb9d8f86",
-      "size": 126365
+      "sha256": "364cf74c503ef9df0a4a1369e5a2fc9feae4330667350ed5775f1e929e3de5ac",
+      "size": 130515
     },
     {
       "path": "js/constants.js",
-      "sha256": "60e3ee5dc8a696e79a26181bf7ed8197121755e15e12461641ef7b959963d975",
-      "size": 15726
+      "sha256": "4876cd7e916dffdb84e6c95a5881ab8c8abd3c3a328b5bf403e27555523ae2a9",
+      "size": 17056
     },
     {
       "path": "js/cutout.js",
-      "sha256": "e7947477a82c048ca389d6adb62504d4b278260dae97f42177b39a83079d12db",
-      "size": 13527
+      "sha256": "17c0471f5cbe36e8456adfe6823983be31a50b2c37b7719f53eaa74185969630",
+      "size": 18578
     },
     {
       "path": "js/poster.js",
@@ -57,13 +57,13 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "a3ccfd64c03cdac7bc1b2f38f64add2b4e0ffdbc45ce24f507a46523af3b62d0",
-      "size": 53694
+      "sha256": "1606d475203c7ec51f7844ec406dffc8cd8fa9bd5a18beba4bc43e778c0bbbe7",
+      "size": 54435
     },
     {
       "path": "js/utils.js",
-      "sha256": "f6383608c917b546336b2ada6808d413680456a9b9623b6ca82dbb5ec1f5dab0",
-      "size": 12189
+      "sha256": "f057b1479d982f317d2f84848eff4b0a8b70506bcd16cee4dea5fbf6198dacfe",
+      "size": 12956
     },
     {
       "path": "js/views.js",
@@ -72,8 +72,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "cbd941e4daa36297059160467b5d99ea1c6a0267729a754b49dc0111eb73a95e",
-      "size": 106193
+      "sha256": "30a804dc466d2856ca35a8a14bdc4a4a45e189b6f5402cc774e730bf71da53f7",
+      "size": 107379
     }
   ]
 }
