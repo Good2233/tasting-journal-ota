@@ -977,7 +977,9 @@ window.TJ = window.TJ || {};
           + (isIllusHero ? '<div class="hero-sticker-img hero-sticker-illus">' + ui.coverIcon(profile, color, form, 96) + '</div>' : '');
       })()
       + '<div class="t-hero-top"><span class="eyebrow">' + esc(store.categoryPath(item.categoryId)) + '</span>'
-      + (avg ? '<span class="hero-score' + (Number(avg) >= 9 ? ' is-high' : '') + '">' + esc(avg) + '<small>分</small></span>' : '')
+      + (avg ? '<span class="hero-score' + (Number(avg) >= 9 ? ' is-high' : '') + '">' + esc(avg) + '<small>分</small>'
+        + (Number(avg) >= 9 ? '<i class="score-seal" aria-hidden="true">典藏</i>' : '')
+        + '</span>' : '')
       + '</div>'
       + '<h1>' + esc(item.name) + '</h1>'
       + '<p>' + esc([item.brand, item.designer, item.origin].filter(Boolean).join(' · ')) + '</p>'
@@ -996,6 +998,15 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="btn btn-ghost' + (wished ? ' is-wished' : '') + '" data-act="toggle-wish" data-id="' + esc(id) + '">' + (wished ? '已在想尝' : '＋ 想尝') + '</button>'
       + '<button type="button" class="btn btn-ghost" data-act="edit-product" data-id="' + esc(id) + '">编辑</button>'
       + '</div>'
+      + (function () {
+        const sct = TJ.colorTheme(store.productColor(item), '#8A5A3C');
+        return '<div class="swatch-ribbon" aria-hidden="true">'
+          + '<i style="background:' + esc(sct.stopA) + '"></i>'
+          + '<i style="background:' + esc(sct.base) + '"></i>'
+          + '<i style="background:' + esc(sct.stopB) + '"></i>'
+          + '<span class="swatch-ribbon-code">' + esc(sct.base.toUpperCase()) + '</span>'
+          + '</div>';
+      })()
       + '<section class="card detail-card">'
       + '<div class="card-head-inline"><h3>特征与参数</h3>'
       + '<button type="button" class="link-btn" data-act="edit-product" data-id="' + esc(id) + '">编辑档案</button>'
@@ -1484,7 +1495,9 @@ window.TJ = window.TJ || {};
       + '<h2>' + esc(store.productTitle(target)) + '</h2>'
       + (repurBadge ? '<div class="record-repur-row">' + repurBadge + '</div>' : '')
       + '</div>'
-      + '<div class="t-score' + (Number(item.score) >= 9 ? ' is-high' : '') + '">' + esc(item.score) + '<small>/10</small></div>'
+      + '<div class="t-score' + (Number(item.score) >= 9 ? ' is-high' : '') + '"><span class="score-row-val">' + esc(item.score) + '<small>/10</small></span>'
+      + (Number(item.score) >= 9 ? '<i class="score-seal is-inline" aria-hidden="true">极佳</i>' : '')
+      + '</div>'
       + '</div>'
       + (item.feel ? '<p class="pre-text record-feel">' + esc(item.feel) + '</p>' : '')
       + radarHtml
@@ -1635,17 +1648,29 @@ window.TJ = window.TJ || {};
     const cfType = editingField ? editingField.type : 'text';
 
     const themeMode = store.getTheme();
+    const paperMode = store.getPaper ? store.getPaper() : 'amber';
     return ui.backButton()
       + ui.header('设置与分类', 'SETTINGS', '管理外观主题、数据备份、本机照片、品类树和专属字段。')
       + '<div id="form-error"></div>'
-      + '<div class="section-head"><span class="section-title">外观主题</span></div>'
+      + '<div class="section-head"><span class="section-title">外观与纸张色系</span></div>'
       + '<section class="card form-card">'
-      + '<div class="seg-group" role="radiogroup" aria-label="外观主题">'
-      + [['auto', '跟随系统'], ['light', '浅色暖纸'], ['dark', '深色暗调']].map(function (pair) {
+      + '<div class="seg-group" role="radiogroup" aria-label="明暗模式">'
+      + [['auto', '跟随系统'], ['light', '浅色纸感'], ['dark', '深色暗调']].map(function (pair) {
         return '<button type="button" class="seg-btn' + (themeMode === pair[0] ? ' active' : '') + '" data-act="set-theme" data-value="' + pair[0] + '">' + pair[1] + '</button>';
       }).join('')
       + '</div>'
-      + '<p class="hint">深色模式采用暖碳黑底与熏黑液态玻璃，夜间记录更柔和。</p>'
+      + '<div class="paper-palette-row" role="radiogroup" aria-label="纸张色系">'
+      + [
+        ['amber', '暖纸琥珀', '#f6efe4', '#c64a2e'],
+        ['matcha', '宣纸抹茶', '#eff3ea', '#3b6b4f'],
+        ['seasalt', '海盐青雾', '#edf3f7', '#3b6480']
+      ].map(function (p) {
+        return '<button type="button" class="paper-chip' + (paperMode === p[0] ? ' active' : '') + '" data-act="set-paper" data-value="' + p[0] + '">'
+          + '<i class="paper-chip-swatch" style="background:linear-gradient(135deg,' + p[2] + ' 48%,' + p[3] + ' 52%)"></i>'
+          + '<span>' + p[1] + '</span></button>';
+      }).join('')
+      + '</div>'
+      + '<p class="hint">浅色下可自由切换三种编辑部纸张色系；深色模式采用暖碳黑底与熏黑液态玻璃。</p>'
       + '</section>'
       + '<div class="section-head"><span class="section-title">数据备份与恢复</span></div>'
       + '<section class="card form-card">'

@@ -234,84 +234,124 @@ window.TJ = window.TJ || {};
   function coverIcon(profile, color, form, size) {
     const ct = TJ.colorTheme(color || (profile === 'coffee' ? '#8A5A3C' : profile === 'tea' ? '#2E6F40' : profile === 'dairy' ? '#B88B42' : profile === 'soda' ? '#C64A2E' : profile === 'noodle' ? '#C64A2E' : '#5C4C46'), '#8A5A3C');
     const body = esc(ct.base);
-    const ink = ct.isLight ? '#6B4A2E' : body;
+    const ink = ct.isLight ? '#5C3F28' : body;
     const isRedTone = /^#(c6|c9|d9|e8|b9|9f|b4|a8|d0|e0|f0)/i.test(ct.base) && !ct.isLight;
     const dot = isRedTone ? '#D4A553' : '#C64A2E';
     const px = Number(size) || 54;
     const cls = px <= 40 ? 'illus-svg illus-svg-sm' : 'bag-illus-svg';
     const attrs = 'class="' + cls + '" width="' + px + '" height="' + px + '" viewBox="0 0 64 64" fill="none" aria-hidden="true"';
     const f = String(form || '');
+    // 使用半透明受光/背光叠层绘制立体包装，无 <defs> id 冲突，任意卡片数量均可复用
     if (profile === 'coffee') {
       if (f.indexOf('即饮') !== -1 || f.indexOf('胶囊') !== -1) {
         return '<svg ' + attrs + '>'
-          + '<path d="M18 22h28l-3.6 26.5a3 3 0 0 1-3 2.5H24.6a3 3 0 0 1-3-2.5L18 22Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
-          + '<rect x="15" y="16" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.6"/>'
-          + '<rect x="25" y="12.5" width="14" height="4" rx="2" fill="#7D5711" stroke="#FBF7F0" stroke-width="2"/>'
-          + '<rect x="23" y="30" width="18" height="12" rx="3" fill="#FBF7F0"/>'
-          + '<circle cx="32" cy="36" r="3.4" fill="' + ink + '"/>'
+          + '<ellipse cx="32" cy="53" rx="11" ry="2.2" fill="rgba(40,26,14,0.16)"/>'
+          + '<path d="M18 22h28l-3.6 26.5a3 3 0 0 1-3 2.5H24.6a3 3 0 0 1-3-2.5L18 22Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
+          + '<path d="M21 24h8l-1.5 25.4h-3.8L21 24Z" fill="rgba(255,255,255,0.20)"/>'
+          + '<path d="M36 24h8l-2.6 25.4H35L36 24Z" fill="rgba(0,0,0,0.14)"/>'
+          + '<rect x="15" y="16" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.5"/>'
+          + '<rect x="17.5" y="17.6" width="14" height="2.2" rx="1.1" fill="rgba(255,255,255,0.34)"/>'
+          + '<rect x="25" y="12" width="14" height="4.5" rx="2" fill="#825A14" stroke="#FBF7F0" stroke-width="2"/>'
+          + '<rect x="22.5" y="29.5" width="19" height="13" rx="2.6" fill="#FBF7F0"/>'
+          + '<line x1="25.5" y1="32.5" x2="38.5" y2="32.5" stroke="rgba(90,70,50,0.18)" stroke-width="1"/>'
+          + '<circle cx="32" cy="36.8" r="3.4" fill="' + ink + '"/>'
           + '</svg>';
       }
       return '<svg ' + attrs + '>'
-        + '<path d="M19 16l3.4-7h19.2L45 16" fill="#6B4A35" stroke="#FBF7F0" stroke-width="3" stroke-linejoin="round"/>'
-        + '<rect x="16" y="15" width="32" height="38" rx="6" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
-        + '<line x1="18" y1="21" x2="46" y2="21" stroke="#FBF7F0" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>'
-        + '<path d="M21 24v22" stroke="#FBF7F0" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/>'
-        + '<circle cx="32" cy="24.2" r="1.8" fill="#FBF7F0" fill-opacity="0.65"/>'
-        + '<rect x="22" y="28" width="20" height="15" rx="3" fill="#FBF7F0"/>'
-        + '<path d="M29 35.5c0-2 1.3-3.4 3-3.4s3 1.4 3 3.4-1.3 3.4-3 3.4-3-1.4-3-3.4Z" fill="' + dot + '"/>'
-        + '<path d="M32 32.3c-.6 2 .6 4.2 0 6.4" stroke="#FBF7F0" stroke-width="1.2" stroke-linecap="round"/>'
+        + '<ellipse cx="32" cy="54.5" rx="14.5" ry="2.4" fill="rgba(40,26,14,0.16)"/>'
+        + '<path d="M19 16l3.4-7h19.2L45 16" fill="#5E402D" stroke="#FBF7F0" stroke-width="2.8" stroke-linejoin="round"/>'
+        + '<path d="M22.8 11.2h18.4" stroke="rgba(255,255,255,0.30)" stroke-width="1.4" stroke-dasharray="2.4 2" stroke-linecap="round"/>'
+        + '<rect x="16" y="15" width="32" height="38" rx="5.5" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2"/>'
+        + '<path d="M17.6 18.5v31a3.2 3.2 0 0 0 3.2 3.2h8V15.3h-8a3.2 3.2 0 0 0-3.2 3.2Z" fill="rgba(255,255,255,0.16)"/>'
+        + '<path d="M36.5 15.3v37.4h6.8a3.2 3.2 0 0 0 3.2-3.2v-31a3.2 3.2 0 0 0-3.2-3.2h-6.8Z" fill="rgba(0,0,0,0.14)"/>'
+        + '<line x1="18.5" y1="20.5" x2="45.5" y2="20.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" stroke-linecap="round"/>'
+        + '<circle cx="32" cy="24.2" r="2.2" fill="rgba(255,255,255,0.30)" stroke="#FBF7F0" stroke-opacity="0.7" stroke-width="1"/>'
+        + '<rect x="21.5" y="28" width="21" height="17" rx="2.6" fill="#FBF7F0"/>'
+        + '<line x1="24.5" y1="31.2" x2="39.5" y2="31.2" stroke="rgba(100,76,56,0.22)" stroke-width="1"/>'
+        + '<line x1="25.5" y1="41.8" x2="38.5" y2="41.8" stroke="rgba(100,76,56,0.18)" stroke-width="1"/>'
+        + '<path d="M29 36.4c0-2 1.3-3.4 3-3.4s3 1.4 3 3.4-1.3 3.4-3 3.4-3-1.4-3-3.4Z" fill="' + dot + '"/>'
+        + '<path d="M32 33.2c-.6 2 .6 4.2 0 6.2" stroke="#FBF7F0" stroke-width="1.2" stroke-linecap="round"/>'
         + '</svg>';
     }
     if (profile === 'noodle') {
       if (f.indexOf('杯') !== -1) {
         return '<svg ' + attrs + '>'
-          + '<path d="M23 14c0-2.5 2-2.8 2-5.2M32 13c0-2.5 2-2.8 2-5.2M41 14c0-2.5 2-2.8 2-5.2" stroke="#D4A553" stroke-width="2.6" stroke-linecap="round"/>'
-          + '<path d="M17 20h30l-3.8 29a3 3 0 0 1-3 2.6H23.8a3 3 0 0 1-3-2.6L17 20Z" fill="#FBF7F0" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
-          + '<path d="M18.6 29h26.8l-1.9 14.5H20.5L18.6 29Z" fill="' + body + '"/>'
-          + '<ellipse cx="32" cy="20" rx="15" ry="3.5" fill="#DFD3C3" stroke="#FBF7F0" stroke-width="2.4"/>'
-          + '<circle cx="32" cy="36.2" r="3.6" fill="#FBF7F0"/>'
+          + '<ellipse cx="32" cy="53.5" rx="11.5" ry="2.2" fill="rgba(40,26,14,0.16)"/>'
+          + '<path d="M23 14.5c0-2.6 2-3 2-5.6M32 13.5c0-2.6 2-3 2-5.6M41 14.5c0-2.6 2-3 2-5.6" stroke="#D4A553" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.9"/>'
+          + '<path d="M17 20h30l-3.8 29a3 3 0 0 1-3 2.6H23.8a3 3 0 0 1-3-2.6L17 20Z" fill="#FBF7F0" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
+          + '<path d="M18.6 28.5h26.8l-1.9 14.8H20.5l-1.9-14.8Z" fill="' + body + '"/>'
+          + '<path d="M19.8 28.5h7.8l-1 14.8h-5.6l-1.2-14.8Z" fill="rgba(255,255,255,0.22)"/>'
+          + '<path d="M37 28.5h8.2l-1.7 14.8h-5.8L37 28.5Z" fill="rgba(0,0,0,0.14)"/>'
+          + '<ellipse cx="32" cy="20" rx="15" ry="3.5" fill="#DFD3C3" stroke="#FBF7F0" stroke-width="2.2"/>'
+          + '<ellipse cx="32" cy="20.4" rx="11" ry="1.6" fill="rgba(160,126,90,0.28)"/>'
+          + '<rect x="26" y="32.5" width="12" height="7" rx="3.5" fill="#FBF7F0"/>'
+          + '<path d="M28.5 36c1.2-1.2 2.4 1.2 3.5 0s2.4 1.2 3.5 0" stroke="' + ink + '" stroke-width="1.4" stroke-linecap="round"/>'
           + '</svg>';
       }
       return '<svg ' + attrs + '>'
-        + '<path d="M19 25c4-3.8 8.5 0 12.5-3.8s8.5 0 12.5-3.8" stroke="#D4A553" stroke-width="2.8" stroke-linecap="round"/>'
+        + '<ellipse cx="32" cy="53.5" rx="13" ry="2.3" fill="rgba(40,26,14,0.16)"/>'
+        + '<path d="M19 25c3.5-3.6 7.5-.4 11-3.8 3.2-3 7.5-.2 11.5-3.6" stroke="#D4A553" stroke-width="2.6" stroke-linecap="round"/>'
+        + '<path d="M22 28c3.6-2.8 7.5.2 11.2-2.6 3.5-2.6 6.8-.2 9.5-2.4" stroke="#E8C27A" stroke-width="2" stroke-linecap="round"/>'
         + '<line x1="38" y1="12" x2="54" y2="21" stroke="#6B4F3E" stroke-width="3.2" stroke-linecap="round"/>'
-        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#FBF7F0" stroke-width="5.2" stroke-linecap="round"/>'
-        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#8C6A54" stroke-width="2.6" stroke-linecap="round"/>'
-        + '<rect x="21" y="47.5" width="22" height="5" rx="2" fill="#7D5711" stroke="#FBF7F0" stroke-width="2"/>'
-        + '<path d="M11 29h42c0 12.2-9 20-21 20S11 41.2 11 29Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
-        + '<path d="M16 33.5c2.2 6.5 8 10.5 16 10.5" stroke="#FBF7F0" stroke-opacity="0.32" stroke-width="2.4" stroke-linecap="round"/>'
+        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#FBF7F0" stroke-width="5" stroke-linecap="round"/>'
+        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#8C6A54" stroke-width="2.5" stroke-linecap="round"/>'
+        + '<rect x="21" y="47.2" width="22" height="5" rx="2" fill="#6F4C16" stroke="#FBF7F0" stroke-width="1.8"/>'
+        + '<path d="M11 29h42c0 12.2-9 19.6-21 19.6S11 41.2 11 29Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
+        + '<path d="M12.5 30.2h16c-1 8.5-4.5 14-10.5 16.2-3.4-3.6-5.5-9.2-5.5-16.2Z" fill="rgba(255,255,255,0.16)"/>'
+        + '<path d="M36 30.2h15.5c0 7-2.4 12.6-6.2 16-4.2-2.8-7.6-8.4-9.3-16Z" fill="rgba(0,0,0,0.15)"/>'
+        + '<path d="M15 33.5h34" stroke="rgba(255,255,255,0.34)" stroke-width="1.4" stroke-dasharray="3 2.5" stroke-linecap="round"/>'
+        + '<path d="M16.5 35.5c2 6 7.4 9.5 14.5 9.6" stroke="rgba(255,255,255,0.32)" stroke-width="2.2" stroke-linecap="round"/>'
         + '</svg>';
     }
     if (profile === 'tea') {
       return '<svg ' + attrs + '>'
-        + '<rect x="25.5" y="9" width="13" height="7" rx="2.5" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.6"/>'
-        + '<rect x="21" y="15.5" width="22" height="36" rx="7" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
-        + '<rect x="23.5" y="25" width="17" height="16.5" rx="2.5" fill="#FBF7F0"/>'
-        + '<circle cx="32" cy="33.2" r="4.2" fill="' + ink + '"/>'
+        + '<ellipse cx="32" cy="53.5" rx="10.5" ry="2.2" fill="rgba(40,26,14,0.15)"/>'
+        + '<rect x="25.5" y="8.8" width="13" height="7" rx="2.5" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.4"/>'
+        + '<line x1="28.5" y1="10" x2="28.5" y2="14.5" stroke="rgba(255,255,255,0.36)" stroke-width="1.2"/>'
+        + '<line x1="35.5" y1="10" x2="35.5" y2="14.5" stroke="rgba(0,0,0,0.18)" stroke-width="1.2"/>'
+        + '<rect x="21" y="15.5" width="22" height="36" rx="7" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2"/>'
+        + '<path d="M23.2 21c0-2.5 1.8-4.2 4.2-4.2h2.2v33.4h-2.4a4 4 0 0 1-4-4V21Z" fill="rgba(255,255,255,0.20)"/>'
+        + '<path d="M35.5 16.8h1.5a4.2 4.2 0 0 1 4.2 4.2v25.2a4 4 0 0 1-4 4h-1.7V16.8Z" fill="rgba(0,0,0,0.16)"/>'
+        + '<rect x="23.5" y="24.5" width="17" height="17.5" rx="2.2" fill="#FBF7F0"/>'
+        + '<line x1="25.8" y1="27.2" x2="38.2" y2="27.2" stroke="rgba(80,96,76,0.26)" stroke-width="1"/>'
+        + '<line x1="26.5" y1="39.2" x2="37.5" y2="39.2" stroke="rgba(80,96,76,0.22)" stroke-width="1"/>'
+        + '<path d="M32 29.6c3.2 2.2 3.8 5.2 0 7.6-3.8-2.4-3.2-5.4 0-7.6Z" fill="' + ink + '"/>'
         + '</svg>';
     }
     if (profile === 'dairy') {
       return '<svg ' + attrs + '>'
-        + '<path d="M20 21l6.5-10h11L44 21" fill="#DFD3C3" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
-        + '<rect x="20" y="20.5" width="24" height="31" rx="3" fill="#EFE6D8" stroke="#FBF7F0" stroke-width="3.4"/>'
-        + '<rect x="23.5" y="29" width="17" height="13" rx="2.5" fill="' + body + '"/>'
-        + '<circle cx="32" cy="35.5" r="3" fill="#FBF7F0"/>'
+        + '<ellipse cx="32" cy="53.5" rx="12" ry="2.2" fill="rgba(40,26,14,0.15)"/>'
+        + '<path d="M20 21l6.5-10h11L44 21" fill="#E8DED0" stroke="#FBF7F0" stroke-width="3" stroke-linejoin="round"/>'
+        + '<path d="M32 11h5.5L44 21H32V11Z" fill="rgba(110,90,70,0.14)"/>'
+        + '<path d="M20 21l6.5-10h5.5v10H20Z" fill="rgba(255,255,255,0.45)"/>'
+        + '<rect x="20" y="20.5" width="24" height="31" rx="3" fill="#F2EAE0" stroke="#FBF7F0" stroke-width="3.2"/>'
+        + '<rect x="33.5" y="21.5" width="9.5" height="29" rx="1.5" fill="rgba(110,90,70,0.11)"/>'
+        + '<rect x="22.8" y="28.5" width="18.4" height="14" rx="2.4" fill="' + body + '"/>'
+        + '<path d="M23.5 34.5c4-2.2 9 1.6 17-1.4v8.6a1.6 1.6 0 0 1-1.6 1.6H25.1a1.6 1.6 0 0 1-1.6-1.6v-7.2Z" fill="rgba(0,0,0,0.10)"/>'
+        + '<path d="M32 32c2.2 2.4 2.8 3.9 2.8 5.2a2.8 2.8 0 0 1-5.6 0c0-1.3.6-2.8 2.8-5.2Z" fill="#FBF7F0"/>'
         + '</svg>';
     }
     if (profile === 'soda') {
       return '<svg ' + attrs + '>'
-        + '<rect x="23" y="10.5" width="18" height="5" rx="2.2" fill="#B8B0A6" stroke="#FBF7F0" stroke-width="2.4"/>'
-        + '<ellipse cx="32" cy="10.2" rx="4" ry="1.4" fill="none" stroke="#6E665E" stroke-width="1.4"/>'
-        + '<rect x="21" y="15" width="22" height="36" rx="5.5" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
-        + '<path d="M25.5 19.5v27" stroke="#FBF7F0" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round"/>'
-        + '<circle cx="32" cy="33" r="5.5" fill="#FBF7F0"/>'
-        + '<circle cx="38.5" cy="23.2" r="2.2" fill="#FBF7F0" fill-opacity="0.92"/>'
-        + '<circle cx="35.6" cy="26.8" r="1.2" fill="#FBF7F0" fill-opacity="0.72"/>'
-        + '<circle cx="26.8" cy="42.5" r="1.8" fill="#FBF7F0" fill-opacity="0.82"/>'
+        + '<ellipse cx="32" cy="53.5" rx="10.8" ry="2.2" fill="rgba(40,26,14,0.16)"/>'
+        + '<rect x="23" y="10.5" width="18" height="5" rx="2.2" fill="#C4BCB2" stroke="#FBF7F0" stroke-width="2.2"/>'
+        + '<ellipse cx="32" cy="10.2" rx="4" ry="1.4" fill="none" stroke="#6E665E" stroke-width="1.3"/>'
+        + '<rect x="21" y="15" width="22" height="36" rx="5.5" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2"/>'
+        + '<path d="M23.2 19a3.2 3.2 0 0 1 3.2-2.6h2.8v33.2h-2.8a3.2 3.2 0 0 1-3.2-2.6V19Z" fill="rgba(255,255,255,0.22)"/>'
+        + '<path d="M35.6 16.4h2.6a3.2 3.2 0 0 1 3.2 2.6v28a3.2 3.2 0 0 1-3.2 2.6h-2.6V16.4Z" fill="rgba(0,0,0,0.16)"/>'
+        + '<circle cx="32" cy="33" r="5.8" fill="#FBF7F0"/>'
+        + '<circle cx="32" cy="33" r="2.6" fill="' + ink + '" fill-opacity="0.24"/>'
+        + '<circle cx="38.2" cy="22.8" r="2.2" fill="#FBF7F0" fill-opacity="0.92"/>'
+        + '<circle cx="35.4" cy="26.5" r="1.2" fill="#FBF7F0" fill-opacity="0.72"/>'
+        + '<circle cx="26.6" cy="42.5" r="1.8" fill="#FBF7F0" fill-opacity="0.82"/>'
+        + '<circle cx="29.5" cy="45.2" r="1" fill="#FBF7F0" fill-opacity="0.62"/>'
         + '</svg>';
     }
     return '<svg ' + attrs + '>'
-      + '<path d="M18 21h28l-3.4 27a3 3 0 0 1-3 2.6H24.4a3 3 0 0 1-3-2.6L18 21Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4" stroke-linejoin="round"/>'
+      + '<ellipse cx="32" cy="53" rx="11" ry="2.2" fill="rgba(40,26,14,0.15)"/>'
+      + '<path d="M18 21h28l-3.4 27a3 3 0 0 1-3 2.6H24.4a3 3 0 0 1-3-2.6L18 21Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
+      + '<path d="M21 23h8l-1.5 25.4h-3.8L21 23Z" fill="rgba(255,255,255,0.20)"/>'
+      + '<path d="M36 23h8l-2.6 25.4H35L36 23Z" fill="rgba(0,0,0,0.14)"/>'
       + '<rect x="15" y="15" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.4"/>'
       + '<circle cx="32" cy="35" r="5" fill="#FBF7F0"/>'
       + '<circle cx="32" cy="35" r="2.2" fill="' + dot + '"/>'

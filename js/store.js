@@ -128,12 +128,29 @@ window.TJ = window.TJ || {};
     return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   }
 
+  const PAPER_KEY = 'tasting_paper_v1';
+  const PAPER_BG = { amber: '#f6efe4', matcha: '#eff3ea', seasalt: '#edf3f7' };
+
+  function getPaper() {
+    const p = read(PAPER_KEY, 'amber');
+    return (p === 'amber' || p === 'matcha' || p === 'seasalt') ? p : 'amber';
+  }
+
+  function setPaper(paper) {
+    const next = (paper === 'amber' || paper === 'matcha' || paper === 'seasalt') ? paper : 'amber';
+    write(PAPER_KEY, next);
+    applyTheme(getTheme());
+    return next;
+  }
+
   function applyTheme(mode) {
     const m = mode || getTheme();
+    const paper = getPaper();
     const dark = isDarkResolved(m);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-paper', paper);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#14110e' : '#f6efe4');
+    if (meta) meta.setAttribute('content', dark ? '#14110e' : (PAPER_BG[paper] || '#f6efe4'));
     if (window.TastingNative && window.TastingNative.setSystemBars) {
       window.TastingNative.setSystemBars(dark);
     }
@@ -1957,6 +1974,8 @@ window.TJ = window.TJ || {};
     deletePurchase: deletePurchase,
     getTheme: getTheme,
     setTheme: setTheme,
+    getPaper: getPaper,
+    setPaper: setPaper,
     isDarkResolved: isDarkResolved,
     applyTheme: applyTheme,
     photoPut: photoPut,

@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.7.0-local",
+  "version": "2.8.0-local",
   "minNativeVersion": 24,
-  "notes": "v2.7.0 原生级交互动效收官：浅/深色主题圆形水波扩散切换、子页左边缘右滑跟手返回、评分 1-10 连滑连选、表单丝滑手风琴展开、列表滚动入屏渐显、删除卡片折叠退场与抽签减速连切礼花",
-  "publishedAt": "2026-12-31T08:48:13.389Z",
+  "notes": "v2.8.0 杂志级美术全面升级：精绘 8 款立体光影包装 SVG 插画、衬线标题/评分/金句混排、同心圆角秩序、高分朱砂印章（典藏/极佳）、详情页风味色卡条与虚线分割、新增「宣纸抹茶」「海盐青雾」两套纸张色系",
+  "publishedAt": "2026-12-31T08:55:25.905Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "1b69b48bb1fb37aec4602162ab62a8284e03bd963036cd9f821fd8883978d45a",
-      "size": 155939
+      "sha256": "fa70ab104d945d9a873aeee3c244cd7e9d531060c27c656a901e24998e368a99",
+      "size": 156223
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "ab1dc537a4c66483d3a7890bcc2f5c04cea5e61279a8206a5237d7ac74e8b36b",
+      "sha256": "af815ad6d8fc15841d0b80f4451571e7f25948db0c79b73c7cd4408127a9ec2e",
       "size": 17668
     },
     {
@@ -57,18 +57,18 @@
     },
     {
       "path": "js/store.js",
-      "sha256": "f69178ff6fa7275ad02042ba8aaa8c77315778d41d838e10c6aa6af3327e23eb",
-      "size": 72688
+      "sha256": "0910856c548442d527275514a6122da5af7ad8df909e0126402c5b287b43a4d2",
+      "size": 73328
     },
     {
       "path": "js/theme-init.js",
-      "sha256": "b5ca5927688eff2dcecf4673ef93c688bdc13584259244d25e88669dcc982c5c",
-      "size": 587
+      "sha256": "f3252b796ba106e9aef3c046705e5e60ce5762d52529eba317874f439ebceba9",
+      "size": 895
     },
     {
       "path": "js/ui.js",
-      "sha256": "4c7f6dd677602ace3f88f350d8fd05a4bb59b12dc3618932df5e3a33cd48e13c",
-      "size": 63582
+      "sha256": "2476ae5f616b7a450d128c1c40b069fb8d9ff21dcc22f3f1ccb1302e2d50f2da",
+      "size": 67846
     },
     {
       "path": "js/utils.js",
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "f5b5a821d8428064b8768ca2f38ebf83a6eb12bfb941817d52dfb9089334574e",
-      "size": 116978
+      "sha256": "7004abc555f7d4af2849e191fba1c58f0c6ab670e7c8a11155463ee8a240843a",
+      "size": 118468
     },
     {
       "path": "styles.css",
-      "sha256": "883fb1028dceaf96760e0898e234f53a5141402a9fb280b1b6dcf58735b70a9c",
-      "size": 140101
+      "sha256": "bcf45473589f4387fab3af143373fae67783ea239f93b456288851541e67744d",
+      "size": 148735
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",

@@ -2223,12 +2223,18 @@ window.TJ = window.TJ || {};
         return navigate('#library');
       }
 
-      // 主题 / 封面 / 海报 / 计时器
-      if (act === 'set-theme') {
-        const nextTheme = el.dataset.value;
+      // 主题 / 纸张色系 / 封面 / 海报 / 计时器
+      if (act === 'set-theme' || act === 'set-paper') {
+        const nextVal = el.dataset.value;
+        const isPaper = act === 'set-paper';
         if (TJ.haptic) TJ.haptic(8);
-        const applyTheme = function () {
-          store.setTheme(nextTheme);
+        const applyChange = function () {
+          if (isPaper) {
+            store.setPaper(nextVal);
+            if (store.getTheme() === 'dark') store.setTheme('light');
+          } else {
+            store.setTheme(nextVal);
+          }
           renderCurrentOnly();
         };
         if (!prefersReducedMotion && typeof document.startViewTransition === 'function' && el.getBoundingClientRect) {
@@ -2238,7 +2244,7 @@ window.TJ = window.TJ || {};
           const maxR = Math.hypot(Math.max(cx, (window.innerWidth || 390) - cx), Math.max(cy, (window.innerHeight || 844) - cy));
           document.documentElement.classList.add('is-theme-vt');
           try {
-            const vt = document.startViewTransition(applyTheme);
+            const vt = document.startViewTransition(applyChange);
             const clearVtCls = function () {
               document.documentElement.classList.remove('is-theme-vt');
             };
@@ -2259,12 +2265,12 @@ window.TJ = window.TJ || {};
             }
           } catch (err) {
             document.documentElement.classList.remove('is-theme-vt');
-            applyTheme();
+            applyChange();
           }
         } else {
-          applyTheme();
+          applyChange();
         }
-        TJ.toast('主题已切换');
+        TJ.toast(isPaper ? '纸张色系已切换' : '主题已切换');
         return;
       }
       if (act === 'set-product-cover') {
