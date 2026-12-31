@@ -2774,10 +2774,10 @@ a {
 }
 
 /* ---------- v2.2：首页建档双排按钮、表单品类置顶与 PK 对比增强 ---------- */
-.hero-actions-quad {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
+.hero-actions-duo {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
 }
 
 .category-fields-top {
