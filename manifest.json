@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.0-local",
+  "version": "2.9.1-local",
   "minNativeVersion": 24,
-  "notes": "v2.9.0 杂志级收官版：海报同步衬线排版/高分朱砂印章（极佳/典藏）/三套纸张色系与票据虚线、长列表离屏 content-visibility: auto 性能优化、OTA 产物无损 CSS 瘦身（省 27 KB）",
-  "publishedAt": "2026-12-31T09:04:27.483Z",
+  "notes": "v2.9.1 稳定性热修：移除重复全屏 feTurbulence SVG 噪点滤镜、取消底栏/水滴/遮罩多层嵌套模糊与高分徽章无限阴影重绘、移除贴纸滚动滤镜动画、收紧图片缓存峰值并避开冷启动首秒 ViewTransition",
+  "publishedAt": "2026-12-31T09:19:34.689Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "fa70ab104d945d9a873aeee3c244cd7e9d531060c27c656a901e24998e368a99",
-      "size": 156223
+      "sha256": "417623649c51b099a2d90038dc358c17563c85d4e4bb7e6f40fda294986c6510",
+      "size": 156290
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "94d868c4f64bdd4563443eea4dae1a771437bc1101e8c19fd4efd5141cdb712b",
+      "sha256": "7d35f7b0f27afa6600a6d295f95142c8977beaedc0c71701e80de523e40760cb",
       "size": 17668
     },
     {
@@ -57,8 +57,8 @@
     },
     {
       "path": "js/store.js",
-      "sha256": "0910856c548442d527275514a6122da5af7ad8df909e0126402c5b287b43a4d2",
-      "size": 73328
+      "sha256": "ba688b833cd0f9ba709f821651f59b018f2464ca9c4ee3b7b7b3f06676d17578",
+      "size": 73327
     },
     {
       "path": "js/theme-init.js",
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "0fe06eedb634f6d719ed86b75fdab548a39a1bf67838dba4811bdaf0ef706be4",
-      "size": 121225
+      "sha256": "cd3857e6993231c212e9bfe32256285b3324a91d0f3001fbb39e986b176f98c3",
+      "size": 119075
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",

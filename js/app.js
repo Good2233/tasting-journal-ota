@@ -38,6 +38,7 @@ window.TJ = window.TJ || {};
   let skipDiscardOnce = false;
   let restoreScrollNext = false;
   let isComposing = false;
+  const bootAt = Date.now();
   let lastTabIdx = 0;
   let dropletTimer = null;
   let pendingVtProductId = '';
@@ -1467,6 +1468,7 @@ window.TJ = window.TJ || {};
           : ((prevHead === 'record' && prevParam && isTab(head)) ? 'record-out' : '')));
     const useVt = !preserveScroll
       && !prefersReducedMotion
+      && (Date.now() - bootAt) > 1500
       && typeof document.startViewTransition === 'function'
       && Boolean(vtKind);
     const vtTargetId = (vtKind === 'product-in' || vtKind === 'record-in') ? param : ((vtKind === 'product-out' || vtKind === 'record-out') ? prevParam : '');
