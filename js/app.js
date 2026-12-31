@@ -1387,6 +1387,8 @@ window.TJ = window.TJ || {};
       link.classList.toggle('active', link.getAttribute('data-nav-tab') === activeId);
     });
     nav.style.display = activeId ? 'flex' : 'none';
+    const scrim = document.getElementById('nav-scrim');
+    if (scrim) scrim.style.display = activeId ? 'block' : 'none';
   }
 
   function renderCurrentOnly() {
@@ -1713,6 +1715,8 @@ window.TJ = window.TJ || {};
       if (clampedY !== lastScrollY && app) {
         lastScrollY = clampedY;
         app.style.setProperty('--scroll-y', String(clampedY));
+        const rimDeg = Math.round(126 + (clampedY * 0.45));
+        document.documentElement.style.setProperty('--rim-angle', rimDeg + 'deg');
       }
       if (state.currentHead === 'product' && !hasNativeScrollTimeline) {
         const sticker = document.querySelector('.hero-sticker-img');
@@ -1725,11 +1729,11 @@ window.TJ = window.TJ || {};
     }
   }
 
-  // 主卡片实时镜面高光（仅写 CSS 变量，零布局重排）
+  // 液态玻璃表面实时镜面高光（仅写 CSS 变量，零布局重排）
   function bindSpecularSheen() {
     if (prefersReducedMotion) return;
     document.addEventListener('pointermove', function (e) {
-      const card = e.target && e.target.closest ? e.target.closest('.t-quick, .t-hero') : null;
+      const card = e.target && e.target.closest ? e.target.closest('.t-quick, .t-hero, .bottom-nav, .modal-sheet') : null;
       if (!card) return;
       specPending = { card: card, x: e.clientX, y: e.clientY };
       if (specRaf) return;
@@ -1745,11 +1749,11 @@ window.TJ = window.TJ || {};
       });
     }, { passive: true });
     document.addEventListener('pointerleave', function (e) {
-      const card = e.target && e.target.closest ? e.target.closest('.t-quick, .t-hero') : null;
+      const card = e.target && e.target.closest ? e.target.closest('.t-quick, .t-hero, .bottom-nav, .modal-sheet') : null;
       if (card) card.style.setProperty('--spec-o', '0');
     }, true);
     document.addEventListener('pointerup', function () {
-      document.querySelectorAll('.t-quick, .t-hero').forEach(function (card) {
+      document.querySelectorAll('.t-quick, .t-hero, .bottom-nav, .modal-sheet').forEach(function (card) {
         card.style.setProperty('--spec-o', '0');
       });
     }, { passive: true });

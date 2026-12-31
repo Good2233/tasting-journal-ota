@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.6.1-local",
+  "version": "2.6.2-local",
   "minNativeVersion": 23,
-  "notes": "v2.6.1 根治 OTA 缓存撕裂（不可变 commit SHA 原子拉取），并包含 v2.5.0/v2.6.0 全部动效升级",
-  "publishedAt": "2026-12-31T08:20:51.066Z",
+  "notes": "v2.6.2 液态玻璃全面重调：统一 4 级光学材质规范、mask-composite 中空棱镜渐变厚边与滚动光角联动、通透水滴透镜 .nav-droplet、底部渐进模糊遮罩、释放弹窗 blur 通透感与深色黑曜石冷暖色散玻璃",
+  "publishedAt": "2026-12-31T08:28:13.236Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -22,13 +22,13 @@
     },
     {
       "path": "index.html",
-      "sha256": "7f410e598a17eeef8c4b9ad87c9eead8e45af3757e1885359a989e982ad128e8",
-      "size": 2619
+      "sha256": "50bdc13668497e8bc9c70c1d201da7175e8e77bc6519fd4eb9d4c05fb77fbffc",
+      "size": 2685
     },
     {
       "path": "js/app.js",
-      "sha256": "4fcbef184b31e4efef228b89843d4e497689ab20b4bd1ffdc17a6a43e2fc5740",
-      "size": 144790
+      "sha256": "e21de8fa7b7431f6816f2363206647c07750f4ca81af2c4843b4a9ca0c9717c1",
+      "size": 145145
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "d0f933ee1003d066768e3702d6a5146c054baeff249e27d644682533cd7c4d61",
+      "sha256": "284cf80f839b8bc0203935c095ffd76ca5fde1e5ff71f7cd83f5c5518879fd9b",
       "size": 17668
     },
     {
@@ -82,11 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "f349f6741e1877c41190bfc2e38bc70b30063e33db38a1b9fa18fa221e9110ef",
-      "size": 124309
+      "sha256": "85a25580f376c1d58a1aac65e0e1623cbb4ee8791045b54c4089c2075944ee2d",
+      "size": 134594
     }
-  ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.1-local/tasting-journal-2.6.1-local-debug.apk",
-  "apkSha256": "579f6f9b7389832aa604b299166b79cc36a7f5499069dbc406dab6834d2fdcc4",
-  "apkSize": 331882
+  ]
 }
