@@ -791,23 +791,36 @@ window.TJ = window.TJ || {};
     }).join('');
   }
 
+  let photoObserver = null;
+
+  async function hydrateThumbNode(node, thumbJobs) {
+    const id = node.getAttribute('data-photo-thumb');
+    if (!id || !node.isConnected) return;
+    if (node.classList.contains('is-loaded') && node.getAttribute('src')) return;
+    node.decoding = 'async';
+    if (!thumbJobs[id]) thumbJobs[id] = store.photoGetThumb(id);
+    const url = await thumbJobs[id];
+    if (url && node.isConnected) {
+      node.src = url;
+      node.classList.add('is-loaded');
+    }
+  }
+
   async function hydratePhotos() {
-    const thumbs = Array.prototype.slice.call(document.querySelectorAll('img[data-photo-thumb]'));
-    const fulls = Array.prototype.slice.call(document.querySelectorAll('img[data-photo-id]'));
+    if (photoObserver) {
+      photoObserver.disconnect();
+      photoObserver = null;
+    }
+    const thumbs = Array.prototype.slice.call(document.querySelectorAll('img[data-photo-thumb]')).filter(function (n) {
+      return !(n.classList.contains('is-loaded') && n.getAttribute('src'));
+    });
+    const fulls = Array.prototype.slice.call(document.querySelectorAll('img[data-photo-id]')).filter(function (n) {
+      return !(n.classList.contains('is-loaded') && n.getAttribute('src'));
+    });
     if (!thumbs.length && !fulls.length) return;
     const thumbJobs = Object.create(null);
     const fullJobs = Object.create(null);
-    const tasks = thumbs.map(async function (node) {
-      const id = node.getAttribute('data-photo-thumb');
-      if (!id) return;
-      node.decoding = 'async';
-      if (!thumbJobs[id]) thumbJobs[id] = store.photoGetThumb(id);
-      const url = await thumbJobs[id];
-      if (url && node.isConnected) {
-        node.src = url;
-        node.classList.add('is-loaded');
-      }
-    }).concat(fulls.map(async function (node) {
+    const eagerTasks = fulls.map(async function (node) {
       const id = node.getAttribute('data-photo-id');
       if (!id) return;
       node.decoding = 'async';
@@ -817,8 +830,32 @@ window.TJ = window.TJ || {};
         node.src = url;
         node.classList.add('is-loaded');
       }
-    }));
-    await Promise.all(tasks);
+    });
+    if (thumbs.length && typeof IntersectionObserver === 'function') {
+      const vpH = window.innerHeight || 844;
+      const deferred = [];
+      thumbs.forEach(function (node) {
+        const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : { top: 0, bottom: 0 };
+        if (rect.top < vpH + 240 && rect.bottom > -240) {
+          eagerTasks.push(hydrateThumbNode(node, thumbJobs));
+        } else {
+          deferred.push(node);
+        }
+      });
+      if (deferred.length) {
+        photoObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            obs.unobserve(entry.target);
+            hydrateThumbNode(entry.target, thumbJobs);
+          });
+        }, { rootMargin: '240px 0px' });
+        deferred.forEach(function (node) { photoObserver.observe(node); });
+      }
+    } else {
+      thumbs.forEach(function (node) { eagerTasks.push(hydrateThumbNode(node, thumbJobs)); });
+    }
+    await Promise.all(eagerTasks);
   }
 
   // ---------- 业务保存 ----------

@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.12.0-local",
+  "version": "2.12.1-local",
   "minNativeVersion": 29,
-  "notes": "Round 3：坚果云密码隔离系统云备份、深色冷启动防白闪、抠图显存优化、大图双指缩放、多币种消费独立统计、死 CSS 清理",
-  "publishedAt": "2026-12-31T13:42:03.774Z",
+  "notes": "Round 4：缩略图按视口懒加载、时间线月度分隔标题、洞察评分分布直方图、图鉴折合单价与最近品鉴排序、选择器渐隐遮罩",
+  "publishedAt": "2026-12-31T13:46:38.120Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "f8967ba8270465b4b9014f507c48fac181ebfd19edd641c98eaf8f7e71c82dad",
-      "size": 170500
+      "sha256": "4988c6bef47dc1ae6e8501527d106431e31fe9288e4c17c700aa92c3844ad493",
+      "size": 171954
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "436ceb9100aefae3ebceb46e35ea53b6add0a218f9e2e5aa1231ece1e560131a",
+      "sha256": "615fb6eab8565c27367f18b117214e51a7d8a5ccfdfa00e01dc20bafc5a62b3f",
       "size": 27978
     },
     {
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "d7f5d2fa2fdd8606726ea45286d42265c5984f629ac49a38e9f7b27f22e2e486",
-      "size": 68887
+      "sha256": "544a0aae8febf93ef738064e11f2fa5f15e7b4acaf0c62468416d9b0cad292e7",
+      "size": 69063
     },
     {
       "path": "js/utils.js",
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "bd10c7d84492442b724d54e81d3fab2467992beb56c8e4058a6eb5303c67d812",
-      "size": 130514
+      "sha256": "ce10a15c1b2eb26a963d03013463e6ade15cb890e6c50fbe7468d844c10416b3",
+      "size": 135177
     },
     {
       "path": "styles.css",
-      "sha256": "3deccc55ec204fe45e01b9a905c98d0ea8fd3149b71b6ef0f71b332532f5cddb",
-      "size": 121760
+      "sha256": "e01dfc36d850f7cab2f218c4c23047abfed00a44e8b8a995532a88501d4ec2d0",
+      "size": 123884
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",

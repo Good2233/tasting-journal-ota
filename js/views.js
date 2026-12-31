@@ -247,17 +247,45 @@ window.TJ = window.TJ || {};
     }
     const limit = state.records.limit || 30;
     const shown = list.slice(0, limit);
+    const groupByMonth = state.records.sort !== 'score';
+    let bodyHtml = '';
+    if (list.length) {
+      if (groupByMonth) {
+        const monthMeta = Object.create(null);
+        list.forEach(function (item) {
+          const mk = String(item.at || '').slice(0, 7) || 'unknown';
+          if (!monthMeta[mk]) monthMeta[mk] = { count: 0, sum: 0, scored: 0 };
+          monthMeta[mk].count += 1;
+          const sc = Number(item.score || 0);
+          if (sc > 0) { monthMeta[mk].sum += sc; monthMeta[mk].scored += 1; }
+        });
+        let lastMonth = '';
+        shown.forEach(function (item) {
+          const mk = String(item.at || '').slice(0, 7) || 'unknown';
+          if (mk !== lastMonth) {
+            lastMonth = mk;
+            const mm = monthMeta[mk];
+            const label = /^\d{4}-\d{2}$/.test(mk) ? (mk.slice(0, 4) + '年' + Number(mk.slice(5, 7)) + '月') : '未注明日期';
+            const metaText = mm.count + ' 次' + (mm.scored ? ' · 均 ' + (mm.sum / mm.scored).toFixed(1) + ' 分' : '');
+            bodyHtml += '<div class="month-group-head"><span>' + esc(label) + '</span><i></i><small>' + esc(metaText) + '</small></div>';
+          }
+          bodyHtml += ui.recordRow(item);
+        });
+      } else {
+        bodyHtml = shown.map(function (item) { return ui.recordRow(item); }).join('');
+      }
+      if (list.length > limit) {
+        bodyHtml += '<button type="button" class="btn btn-ghost full btn-small load-more-btn" data-act="more-records">加载更多（剩余 ' + (list.length - limit) + ' 条）</button>';
+      }
+    } else {
+      bodyHtml = ui.emptyCard('没有符合条件的记录', '换个筛选词，或者直接记一条新的。', 'new-record', '', '＋ 记一笔', 'cup');
+    }
     return '<div class="result-meta"><span>' + list.length + ' 条记录</span>'
       + '<select id="record-sort">'
       + '<option value="time"' + (state.records.sort === 'time' ? ' selected' : '') + '>按时间</option>'
       + '<option value="score"' + (state.records.sort === 'score' ? ' selected' : '') + '>按评分</option>'
       + '</select></div>'
-      + (list.length
-        ? shown.map(function (item) { return ui.recordRow(item); }).join('')
-          + (list.length > limit
-            ? '<button type="button" class="btn btn-ghost full btn-small load-more-btn" data-act="more-records">加载更多（剩余 ' + (list.length - limit) + ' 条）</button>'
-            : '')
-        : ui.emptyCard('没有符合条件的记录', '换个筛选词，或者直接记一条新的。', 'new-record', '', '＋ 记一笔', 'cup'));
+      + bodyHtml;
   }
 
   function monthFootprintHtml(all, curMonth) {
@@ -554,6 +582,32 @@ window.TJ = window.TJ || {};
         return html;
       })()
       + monthFootprintHtml(all, curMonth)
+      + (function () {
+        if (!scored.length) return '';
+        const bins = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        scored.forEach(function (r) {
+          const b = Math.max(1, Math.min(10, Math.round(Number(r.score || 0))));
+          bins[b - 1] += 1;
+        });
+        const maxBin = Math.max.apply(null, bins);
+        let peakScore = 0;
+        bins.forEach(function (cnt, idx) {
+          if (cnt === maxBin && cnt > 0) peakScore = idx + 1;
+        });
+        return '<div class="section-head"><span class="section-title">评分分布</span><span class="muted">众数 ' + peakScore + ' 分 · 共 ' + scored.length + ' 条</span></div>'
+          + '<section class="card progress-card">'
+          + '<div class="score-dist" role="img" aria-label="1 到 10 分评分分布直方图">'
+          + bins.map(function (cnt, idx) {
+            const pct = maxBin > 0 ? Math.round((cnt / maxBin) * 100) : 0;
+            const isPeak = cnt > 0 && cnt === maxBin;
+            return '<div class="sd-col' + (isPeak ? ' is-peak' : '') + (cnt === 0 ? ' is-zero' : '') + '">'
+              + '<span class="sd-cnt">' + (cnt || '') + '</span>'
+              + '<div class="sd-track"><i style="height:' + (cnt ? Math.max(10, pct) : 0) + '%"></i></div>'
+              + '<span class="sd-lbl">' + (idx + 1) + '</span>'
+              + '</div>';
+          }).join('')
+          + '</div></section>';
+      })()
       + (allPurchases.length
         ? '<div class="section-head"><span class="section-title">消费月报</span><span class="muted">' + allPurchases.length + ' 笔购买</span></div>'
           + '<section class="card progress-card">'
@@ -679,13 +733,44 @@ window.TJ = window.TJ || {};
         return TJ.matchKeywords(hay, keyword);
       });
     }
-    if (state.library.sort === 'score') {
+    const sortMode = state.library.sort || 'recent';
+    const unitMetaMap = Object.create(null);
+    if (sortMode === 'unitPrice') {
+      list.forEach(function (item) {
+        const price = Number(item.price);
+        if (!Number.isFinite(price) || price <= 0 || (item.currency && String(item.currency).toUpperCase() !== 'CNY')) {
+          unitMetaMap[item.id] = { tier: 3, val: Infinity, text: '' };
+          return;
+        }
+        const info = TJ.unitPriceInfo ? TJ.unitPriceInfo(price, item.currency, item.spec, item.priceUnit) : null;
+        if (info && info.hasMeasure !== false && Number.isFinite(info.per100) && info.per100 > 0) {
+          unitMetaMap[item.id] = { tier: 1, val: info.per100, text: info.redundantUnit ? '' : info.label };
+        } else if (info && Number.isFinite(info.perPack) && info.perPack > 0) {
+          unitMetaMap[item.id] = { tier: 2, val: info.perPack, text: info.packLabel || '' };
+        } else {
+          unitMetaMap[item.id] = { tier: 3, val: price, text: '' };
+        }
+      });
+      list = list.slice().sort(function (a, b) {
+        const ma = unitMetaMap[a.id];
+        const mb = unitMetaMap[b.id];
+        if (ma.tier !== mb.tier) return ma.tier - mb.tier;
+        return ma.val - mb.val;
+      });
+    } else if (sortMode === 'lastTasted') {
+      list = list.slice().sort(function (a, b) {
+        const ta = statsMap[a.id] ? String(statsMap[a.id].lastAt || '') : '';
+        const tb = statsMap[b.id] ? String(statsMap[b.id].lastAt || '') : '';
+        if (ta !== tb) return tb.localeCompare(ta);
+        return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+      });
+    } else if (sortMode === 'score') {
       list = list.slice().sort(function (a, b) {
         const sa = statsMap[a.id] ? statsMap[a.id].avgNum : 0;
         const sb = statsMap[b.id] ? statsMap[b.id].avgNum : 0;
         return sb - sa;
       });
-    } else if (state.library.sort === 'name') {
+    } else if (sortMode === 'name') {
       list = list.slice().sort(function (a, b) {
         return store.productTitle(a).localeCompare(store.productTitle(b), 'zh-CN');
       });
@@ -698,9 +783,11 @@ window.TJ = window.TJ || {};
     const shown = list.slice(0, limit);
     return '<div class="result-meta"><span>' + list.length + ' 款产品</span>'
       + '<select id="library-sort">'
-      + '<option value="recent"' + (state.library.sort === 'recent' ? ' selected' : '') + '>最近更新</option>'
-      + '<option value="score"' + (state.library.sort === 'score' ? ' selected' : '') + '>按平均分</option>'
-      + '<option value="name"' + (state.library.sort === 'name' ? ' selected' : '') + '>按名称</option>'
+      + '<option value="recent"' + (sortMode === 'recent' ? ' selected' : '') + '>最近更新</option>'
+      + '<option value="lastTasted"' + (sortMode === 'lastTasted' ? ' selected' : '') + '>最近品鉴</option>'
+      + '<option value="unitPrice"' + (sortMode === 'unitPrice' ? ' selected' : '') + '>折合单价</option>'
+      + '<option value="score"' + (sortMode === 'score' ? ' selected' : '') + '>按平均分</option>'
+      + '<option value="name"' + (sortMode === 'name' ? ' selected' : '') + '>按名称</option>'
       + '</select></div>'
       + (list.length
         ? shown.map(function (item) {
@@ -709,7 +796,9 @@ window.TJ = window.TJ || {};
             stat: statsMap[item.id] || { count: 0, avg: null },
             wished: Boolean(wishSet[item.id]),
             pkMode: pkMode,
-            pkIndex: pkPos >= 0 ? pkPos + 1 : 0
+            pkIndex: pkPos >= 0 ? pkPos + 1 : 0,
+            showUnitPrice: sortMode === 'unitPrice',
+            unitPriceText: unitMetaMap[item.id] ? unitMetaMap[item.id].text : ''
           });
         }).join('')
           + (list.length > limit

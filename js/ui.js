@@ -851,7 +851,9 @@ window.TJ = window.TJ || {};
         ? '<div class="tags">' + item.tags.slice(0, 4).map(function (tag) { return '<span class="tag">' + esc(tag) + '</span>'; }).join('') + '</div>'
         : '')
       + '<div class="hub-bottom">'
-      + '<span class="price">' + esc(TJ.formatPrice(item.price, item.currency, item.priceUnit)) + '</span>'
+      + '<span class="price-wrap"><span class="price">' + esc(TJ.formatPrice(item.price, item.currency, item.priceUnit)) + '</span>'
+      + (opts && opts.showUnitPrice && opts.unitPriceText ? '<em class="unit-price-chip">' + esc(opts.unitPriceText) + '</em>' : '')
+      + '</span>'
       + '<div class="card-actions">'
       + '<span class="muted small-meta">' + (count ? count + ' 次' + (average ? ' · ' + average + '分' : '') : '未品鉴') + '</span>'
       + (!pkMode ? '<button type="button" class="mini-pill primary" data-act="record-product" data-id="' + esc(item.id) + '">记一次</button>' : '')
