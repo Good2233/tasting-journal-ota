@@ -1223,6 +1223,36 @@ window.TJ = window.TJ || {};
     openImportPreview(raw, '');
   }
 
+  function quickSigHash(str) {
+    let h = 2166136261;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i += 1) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  function maybeRunWebdavAutoBackup() {
+    const native = window.TastingNative;
+    if (!native || !native.webdavGetState || !native.webdavBeginUpload || !native.webdavFinishUploadEx) return;
+    let wd = null;
+    try { wd = JSON.parse(native.webdavGetState() || '{}'); } catch (err) { return; }
+    if (!wd || !wd.configured || !wd.autoEnabled || wd.busy) return;
+    const today = TJ.today();
+    if (wd.lastAutoDate === today) return;
+    const sig = quickSigHash(store.dataSignature ? store.dataSignature() : '');
+    if (wd.lastAutoSig && wd.lastAutoSig === sig) return;
+    const filename = 'tasting-journal-auto-' + today + '.json';
+    const jsonText = JSON.stringify(store.exportBackup());
+    if (!native.webdavBeginUpload(filename)) return;
+    const step = 262144;
+    for (let i = 0; i < jsonText.length; i += step) {
+      if (!native.webdavAppendUpload(jsonText.slice(i, i + step))) return;
+    }
+    native.webdavFinishUploadEx(true, today, sig);
+  }
+
   function uploadWebdavJson(filename, jsonText) {
     const native = window.TastingNative;
     if (!native || !native.webdavBeginUpload) return TJ.toast('当前环境不支持坚果云上传');
@@ -3351,6 +3381,17 @@ window.TJ = window.TJ || {};
         }
         return;
       }
+      if (act === 'webdav-toggle-auto') {
+        const native = window.TastingNative;
+        if (!native || !native.webdavSetAutoBackup || !native.webdavGetState) return;
+        let wd = { autoEnabled: true };
+        try { wd = JSON.parse(native.webdavGetState() || '{}'); } catch (err) { /* ignore */ }
+        const next = !wd.autoEnabled;
+        native.webdavSetAutoBackup(next);
+        TJ.toast(next ? '已开启每日首启自动备份（仅文字 · 留 7 份）' : '已关闭每日自动备份');
+        renderCurrentOnly();
+        return;
+      }
       if (act === 'webdav-restore-file') {
         const fname = el.getAttribute('data-name') || '';
         if (!fname || !window.TastingNative || !window.TastingNative.webdavDownload) return;
@@ -3665,6 +3706,11 @@ window.TJ = window.TJ || {};
       if (nextBox) nextBox.textContent = message || '已备份到坚果云';
       return;
     }
+    if (type === 'auto-uploaded' || type === 'auto-error') {
+      // 自动备份全程静默，仅在设置页停留时刷新状态展示
+      if (state.currentHead === 'settings' || state.currentHead === 'categories') renderCurrentOnly();
+      return;
+    }
     if (type === 'listed') {
       const files = Array.isArray(info) ? info : [];
       if (box) box.textContent = files.length ? ('共找到 ' + files.length + ' 份云端备份，点「恢复」将先弹出差异预览') : '云端目录暂无 .json 备份文件';
@@ -3673,11 +3719,13 @@ window.TJ = window.TJ || {};
           listBox.innerHTML = '';
         } else {
           listBox.innerHTML = files.map(function (f) {
-            const name = TJ.esc(f.name || '');
+            const rawName = String(f.name || '');
+            const isAuto = /^tasting-journal-auto-\d{4}-\d{2}-\d{2}\.json$/.test(rawName);
+            const name = TJ.esc(rawName);
             const size = f.size ? TJ.formatBytes(f.size) : '';
             const mod = f.modified ? String(f.modified).replace(/GMT/i, '').trim() : '';
             return '<div class="webdav-row">'
-              + '<div class="webdav-row-main"><b>' + name + '</b>'
+              + '<div class="webdav-row-main"><b>' + name + (isAuto ? '<em class="wd-auto-tag">自动</em>' : '') + '</b>'
               + '<span>' + TJ.esc([size, mod].filter(Boolean).join(' · ')) + '</span></div>'
               + '<button type="button" class="mini-pill primary" data-act="webdav-restore-file" data-name="' + name + '">恢复</button>'
               + '</div>';
@@ -3805,6 +3853,7 @@ window.TJ = window.TJ || {};
   store.enrichLegacySeeds();
   store.enrichSeedIntents();
   setTimeout(function () { store.autoBackup(); }, 600);
+  setTimeout(maybeRunWebdavAutoBackup, 4500);
   window.addEventListener('hashchange', function () { route(false); });
   window.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {

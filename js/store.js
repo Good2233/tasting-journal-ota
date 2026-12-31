@@ -2017,6 +2017,7 @@ window.TJ = window.TJ || {};
     undoLastRestore: undoLastRestore,
     autoBackup: autoBackup,
     autoBackupInfo: autoBackupInfo,
+    dataSignature: dataSignature,
     restoreAutoBackup: restoreAutoBackup,
     getIntentEnrichment: getIntentEnrichment,
     setIntentEnrichment: setIntentEnrichment,

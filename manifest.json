@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.10.0-local",
-  "minNativeVersion": 26,
-  "notes": "v2.10.0 新增坚果云 WebDAV 云备份与恢复：锁死官方 dav.jianguoyun.com，应用密码仅存本机私有目录，支持文字备份与含照片完整备份分片上传/下载，恢复复用差异预览、合并/覆盖与快照保护",
-  "publishedAt": "2026-12-31T11:15:13.338Z",
+  "version": "2.10.1-local",
+  "minNativeVersion": 27,
+  "notes": "v2.10.1 坚果云每日自动轮转备份：每日首启且文字数据有变动时静默备份（不含照片），自动保留最近 7 份自动快照，绝不触碰手动或完整备份",
+  "publishedAt": "2026-12-31T13:17:29.823Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "2f7706d4f23cb19eccbaf3ad72815eef63065c06223de97fc70d59f264a3ae1f",
-      "size": 164830
+      "sha256": "703c14dcfab6d8791908eec780ae951e59e83686a6d94a045a436f502f939bde",
+      "size": 167104
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "349f2695674a2d40805285a9269ef203a559fe37db4fdb9fda47a6f13d213f8d",
+      "sha256": "285cedd1b5d9a05012e80e40b599174dc558d36812f34c0f98ffeb14727df3ee",
       "size": 27978
     },
     {
@@ -57,8 +57,8 @@
     },
     {
       "path": "js/store.js",
-      "sha256": "ba688b833cd0f9ba709f821651f59b018f2464ca9c4ee3b7b7b3f06676d17578",
-      "size": 73327
+      "sha256": "af6263269efe498b7ba71528f18b045527b3d51690343111addd40adacb9cb29",
+      "size": 73361
     },
     {
       "path": "js/theme-init.js",
@@ -77,16 +77,16 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "d5809d66bd589e606578515c78554a4fb516c25fddfac95410bf8794b2b33614",
-      "size": 125899
+      "sha256": "cc0d5370381d6fc8f8f3c55f57c5c94568b5e5722090dd5b9430c43a1b8f87ff",
+      "size": 126497
     },
     {
       "path": "styles.css",
-      "sha256": "dc487f1a6a3352222fbe311f5345970d21df5573a67bb799c70dc92fc045be71",
-      "size": 120210
+      "sha256": "5632f3a108633c1710977e73c4f8b42641462d4a24dbe9846beee415526d0050",
+      "size": 120419
     }
   ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.10.0-local/tasting-journal-2.10.0-local-debug.apk",
-  "apkSha256": "625b6b823df46bdc46b530a167db86993c73669205edad210ad3a42898b3e783",
-  "apkSize": 369170
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.10.1-local/tasting-journal-2.10.1-local-debug.apk",
+  "apkSha256": "6ef886d44e22360b486a3b4405a911600a685fdbc2d5775f2d3d01d6141ac68d",
+  "apkSize": 372082
 }
