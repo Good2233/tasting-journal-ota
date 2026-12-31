@@ -428,22 +428,33 @@ window.TJ = window.TJ || {};
     const packagingList = Object.keys(packaging).sort(function (a, b) { return packaging[b] - packaging[a]; }).slice(0, 6);
     const months = Object.keys(byMonth).sort().slice(-6);
 
-    // 消费月报汇总（单次遍历）
+    // 消费月报汇总（单次遍历；仅将 CNY 计入 ¥ 合计，外币分币种单独展示避免误相加）
     const curMonth = TJ.today().slice(0, 7);
     let monthSpend = 0;
     let totalSpend = 0;
+    let cnyCount = 0;
     const spendByCat = Object.create(null);
+    const otherSpend = Object.create(null);
     allPurchases.forEach(function (entry) {
       const amount = Number(entry.totalPrice || 0);
       if (!Number.isFinite(amount) || amount <= 0) return;
+      const prod = prodMap[entry.productId];
+      const cur = String(entry.currency || (prod && prod.currency) || 'CNY').toUpperCase();
+      if (cur !== 'CNY') {
+        otherSpend[cur] = (otherSpend[cur] || 0) + amount;
+        return;
+      }
+      cnyCount += 1;
       totalSpend += amount;
       if (String(entry.at || '').slice(0, 7) === curMonth) monthSpend += amount;
-      const prod = prodMap[entry.productId];
       const cname = prod ? store.categoryName(prod.categoryId) : '其他';
       spendByCat[cname] = (spendByCat[cname] || 0) + amount;
     });
     const spendCats = Object.keys(spendByCat).sort(function (a, b) { return spendByCat[b] - spendByCat[a]; }).slice(0, 5);
-    const avgPurchase = allPurchases.length ? totalSpend / allPurchases.length : 0;
+    const avgPurchase = cnyCount ? totalSpend / cnyCount : 0;
+    const otherSpendNote = Object.keys(otherSpend).sort().map(function (cur) {
+      return TJ.formatPrice(otherSpend[cur], cur);
+    }).join(' · ');
 
     return '<div class="hub-metrics">'
       + '<div><strong>' + all.length + '</strong><span>记录</span></div>'
@@ -547,13 +558,14 @@ window.TJ = window.TJ || {};
         ? '<div class="section-head"><span class="section-title">消费月报</span><span class="muted">' + allPurchases.length + ' 笔购买</span></div>'
           + '<section class="card progress-card">'
           + '<div class="spend-summary">'
-          + '<div><strong>¥' + esc(TJ.money(monthSpend)) + '</strong><span>本月支出</span></div>'
-          + '<div><strong>¥' + esc(TJ.money(totalSpend)) + '</strong><span>累计支出</span></div>'
-          + '<div><strong>¥' + esc(TJ.money(avgPurchase)) + '</strong><span>笔均消费</span></div>'
+          + '<div><strong>' + (cnyCount ? '¥' + esc(TJ.money(monthSpend)) : '—') + '</strong><span>本月支出</span></div>'
+          + '<div><strong>' + (cnyCount ? '¥' + esc(TJ.money(totalSpend)) : '—') + '</strong><span>累计支出</span></div>'
+          + '<div><strong>' + (cnyCount ? '¥' + esc(TJ.money(avgPurchase)) : '—') + '</strong><span>笔均消费</span></div>'
           + '</div>'
           + spendCats.map(function (name) {
             return ui.progress(name, spendByCat[name], totalSpend, 'green', '¥' + TJ.money(spendByCat[name]));
           }).join('')
+          + (otherSpendNote ? '<p class="hint">另计外币购买（未折算汇率）：' + esc(otherSpendNote) + '</p>' : '')
           + '</section>'
         : '')
       + (topRecords.length

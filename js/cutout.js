@@ -146,14 +146,12 @@ window.TJ = window.TJ || {};
       const cp = cur * 4;
       const cr = out[cp], cg = out[cp + 1], cb = out[cp + 2];
 
-      const neighbors = [
-        cx > 0 ? cur - 1 : -1,
-        cx < w - 1 ? cur + 1 : -1,
-        cy > 0 ? cur - w : -1,
-        cy < h - 1 ? cur + w : -1
-      ];
-      for (let i = 0; i < 4; i += 1) {
-        const n = neighbors[i];
+      for (let dir = 0; dir < 4; dir += 1) {
+        let n = -1;
+        if (dir === 0) { if (cx > 0) n = cur - 1; }
+        else if (dir === 1) { if (cx < w - 1) n = cur + 1; }
+        else if (dir === 2) { if (cy > 0) n = cur - w; }
+        else if (cy < h - 1) n = cur + w;
         if (n < 0 || visited[n]) continue;
         const np = n * 4;
         const na = out[np + 3];
@@ -233,15 +231,13 @@ window.TJ = window.TJ || {};
     c.height = ch;
     const ctx = c.getContext('2d');
     if (!ctx) return null;
-    const tmp = document.createElement('canvas');
-    tmp.width = w;
-    tmp.height = h;
-    const tctx = tmp.getContext('2d');
-    if (!tctx) return null;
-    const id = tctx.createImageData(w, h);
+    if (typeof ImageData === 'function') {
+      ctx.putImageData(new ImageData(rgba, w, h), -minX, -minY, minX, minY, cw, ch);
+      return c;
+    }
+    const id = ctx.createImageData(w, h);
     id.data.set(rgba);
-    tctx.putImageData(id, 0, 0);
-    ctx.drawImage(tmp, minX, minY, cw, ch, 0, 0, cw, ch);
+    ctx.putImageData(id, -minX, -minY, minX, minY, cw, ch);
     return c;
   }
 
@@ -276,6 +272,9 @@ window.TJ = window.TJ || {};
           }
         });
       }
+      // 主动释放剪影离屏纹理，避免滑块连续拖动时 WebView 显存飙升
+      sil.width = 0;
+      sil.height = 0;
     }
     ctx.drawImage(trimmed, pad, pad);
     return out;
@@ -297,6 +296,7 @@ window.TJ = window.TJ || {};
   // 加载源图并缩放到适合实时预览的工作尺寸（≤480px）
   async function prepareSource(dataUrl, maxDim) {
     const img = await loadImage(dataUrl);
+    if (!img.width || !img.height) throw new Error('图片尺寸异常');
     const max = maxDim || 480;
     const scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
     const w = Math.max(1, Math.round(img.width * scale));
@@ -352,6 +352,10 @@ window.TJ = window.TJ || {};
         workW = tmpCanvas.width;
         workH = tmpCanvas.height;
         scaledBorder = Math.max(0, Math.round(borderPx * sRatio));
+      }
+      if (tmpCanvas !== source.canvas) {
+        tmpCanvas.width = 0;
+        tmpCanvas.height = 0;
       }
     }
 

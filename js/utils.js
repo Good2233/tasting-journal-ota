@@ -185,6 +185,11 @@ window.TJ = window.TJ || {};
       dx = 0;
       dy = 0;
       dragging = true;
+      const item = activeToasts.find(function (t) { return t.id === id; });
+      if (item && item.timer) {
+        clearTimeout(item.timer);
+        item.timer = null;
+      }
       el.classList.add('is-dragging');
     }, { passive: true });
 
@@ -230,6 +235,10 @@ window.TJ = window.TJ || {};
       } else {
         el.style.transform = '';
         el.style.opacity = '';
+        const item = activeToasts.find(function (t) { return t.id === id; });
+        if (item && !item.timer) {
+          item.timer = setTimeout(function () { dismissToast(id); }, toastActions[id] ? 3000 : 1800);
+        }
       }
     }
 
@@ -294,7 +303,10 @@ window.TJ = window.TJ || {};
       const t = document.createElement('textarea');
       t.value = text;
       t.style.position = 'fixed';
+      t.style.top = '0';
+      t.style.left = '0';
       t.style.opacity = '0';
+      t.style.pointerEvents = 'none';
       document.body.appendChild(t);
       t.select();
       try {

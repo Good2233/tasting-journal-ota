@@ -13,7 +13,8 @@ window.TJ = window.TJ || {};
     panX: 0,
     panY: 0,
     lastTapAt: 0,
-    closing: false
+    closing: false,
+    loadSeq: 0
   };
 
   function reducedMotion() {
@@ -123,7 +124,9 @@ window.TJ = window.TJ || {};
     const img = document.getElementById('photo-viewer-img');
     if (!viewer) return;
     const thumbRect = clickedEl.getBoundingClientRect ? clickedEl.getBoundingClientRect() : null;
+    const seq = (lightbox.loadSeq += 1);
     store.photoGet(ids[startIdx]).then(function (url) {
+      if (seq !== lightbox.loadSeq) return;
       if (!url) return TJ.toast('照片不存在或已被清理');
       lightbox.closing = false;
       lightbox.ids = ids;
@@ -164,6 +167,8 @@ window.TJ = window.TJ || {};
         else go();
       }
       preloadNeighbors(startIdx);
+    }).catch(function () {
+      if (seq === lightbox.loadSeq) TJ.toast('照片加载失败');
     });
   }
 
@@ -185,8 +190,9 @@ window.TJ = window.TJ || {};
       preloadNeighbors(nextIdx);
       return;
     }
+    const seq = (lightbox.loadSeq += 1);
     store.photoGet(pid).then(function (url) {
-      if (!viewer.classList.contains('show')) return;
+      if (seq !== lightbox.loadSeq || !viewer.classList.contains('show')) return;
       if (!url) {
         // 缺图时不推进页码并复原画面位置，避免图文错位
         lightbox.index = prevIdx;
@@ -200,6 +206,12 @@ window.TJ = window.TJ || {};
       syncControls();
       applyImage(url, delta);
       preloadNeighbors(nextIdx);
+    }).catch(function () {
+      if (seq !== lightbox.loadSeq || !viewer.classList.contains('show')) return;
+      lightbox.index = prevIdx;
+      syncControls();
+      resetImagePosition();
+      TJ.toast('照片加载失败');
     });
   }
 
@@ -237,10 +249,18 @@ window.TJ = window.TJ || {};
     const img = document.getElementById('photo-viewer-img');
     if (!viewer || !viewer.classList.contains('show') || lightbox.closing) return;
     lightbox.closing = true;
+    lightbox.loadSeq += 1;
     const curPid = lightbox.ids[lightbox.index] || '';
-    const matchOrigin = curPid
-      ? (document.querySelector('[data-act="view-photo"][data-photo-id="' + curPid + '"]') || lightbox.originEl)
-      : lightbox.originEl;
+    let matchOrigin = lightbox.originEl;
+    if (curPid) {
+      const candidates = document.querySelectorAll('[data-act="view-photo"][data-photo-id]');
+      for (let i = 0; i < candidates.length; i += 1) {
+        if (candidates[i].getAttribute('data-photo-id') === curPid) {
+          matchOrigin = candidates[i];
+          break;
+        }
+      }
+    }
     if (img && matchOrigin && matchOrigin.isConnected && !reducedMotion()) {
       const toRect = matchOrigin.getBoundingClientRect();
       const curRect = img.getBoundingClientRect();
@@ -299,8 +319,17 @@ window.TJ = window.TJ || {};
     let dy = 0;
     let axis = '';
     let dragging = false;
+    let pinching = false;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
     let basePanX = 0;
     let basePanY = 0;
+
+    function touchDist(t1, t2) {
+      const dxp = t2.clientX - t1.clientX;
+      const dyp = t2.clientY - t1.clientY;
+      return Math.sqrt(dxp * dxp + dyp * dyp);
+    }
 
     stage.addEventListener('dblclick', function (e) {
       if (!isOpen()) return;
@@ -309,7 +338,18 @@ window.TJ = window.TJ || {};
     });
 
     stage.addEventListener('touchstart', function (e) {
-      if (!e.touches || e.touches.length !== 1) return;
+      if (!e.touches) return;
+      if (e.touches.length === 2) {
+        dragging = false;
+        pinching = true;
+        pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+        pinchStartScale = lightbox.scale;
+        img.style.transition = 'none';
+        viewer.style.transition = 'none';
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      pinching = false;
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       startX = lastX = e.touches[0].clientX;
       startY = lastY = e.touches[0].clientY;
@@ -327,6 +367,14 @@ window.TJ = window.TJ || {};
     }, { passive: true });
 
     stage.addEventListener('touchmove', function (e) {
+      if (pinching && e.touches && e.touches.length === 2) {
+        e.preventDefault();
+        const dist = touchDist(e.touches[0], e.touches[1]);
+        const nextScale = Math.max(0.85, Math.min(3.5, pinchStartScale * (dist / pinchStartDist)));
+        lightbox.scale = nextScale;
+        img.style.transform = 'translate3d(' + lightbox.panX.toFixed(1) + 'px, ' + lightbox.panY.toFixed(1) + 'px, 0) scale(' + nextScale.toFixed(3) + ')';
+        return;
+      }
       if (!dragging || !e.touches || e.touches.length !== 1) return;
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       const cx = e.touches[0].clientX;
@@ -371,6 +419,24 @@ window.TJ = window.TJ || {};
     }, { passive: false });
 
     function finish(e) {
+      if (pinching) {
+        if (!e.touches || e.touches.length < 2) {
+          pinching = false;
+          img.style.transition = 'transform 0.24s var(--spring-smooth)';
+          if (lightbox.scale <= 1.08) {
+            lightbox.scale = 1;
+            lightbox.panX = 0;
+            lightbox.panY = 0;
+          } else if (lightbox.scale > 3.2) {
+            lightbox.scale = 3.2;
+          }
+          const maxPan = 220 * (lightbox.scale - 1);
+          lightbox.panX = Math.max(-maxPan, Math.min(maxPan, lightbox.panX));
+          lightbox.panY = Math.max(-maxPan, Math.min(maxPan, lightbox.panY));
+          img.style.transform = 'translate3d(' + lightbox.panX.toFixed(1) + 'px, ' + lightbox.panY.toFixed(1) + 'px, 0) scale(' + lightbox.scale.toFixed(3) + ')';
+        }
+        return;
+      }
       if (!dragging) return;
       dragging = false;
       img.style.transition = '';

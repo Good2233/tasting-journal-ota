@@ -596,9 +596,17 @@ window.TJ = window.TJ || {};
     const scored = list.filter(function (r) { return Number(r.score) > 0; });
     const avg = scored.length ? (scored.reduce(function (s, r) { return s + Number(r.score); }, 0) / scored.length).toFixed(1) : '--';
     const repYes = list.filter(function (r) { return r.repurchase === 'yes'; }).length;
-    const spend = store.purchases()
-      .filter(function (p) { return String(p.at || '').slice(0, 7) === month; })
-      .reduce(function (s, p) { return s + Number(p.totalPrice || 0); }, 0);
+    const monthPurchases = store.purchases().filter(function (p) { return String(p.at || '').slice(0, 7) === month; });
+    let spend = 0;
+    let foreignSpendCount = 0;
+    monthPurchases.forEach(function (p) {
+      const amt = Number(p.totalPrice || 0);
+      if (!Number.isFinite(amt) || amt <= 0) return;
+      const prod = store.product(p.productId);
+      const cur = String(p.currency || (prod && prod.currency) || 'CNY').toUpperCase();
+      if (cur === 'CNY') spend += amt;
+      else foreignSpendCount += 1;
+    });
 
     const catCount = Object.create(null);
     const catIdCount = Object.create(null);
@@ -663,7 +671,7 @@ window.TJ = window.TJ || {};
       ['品鉴次数', String(list.length)],
       ['平均评分', String(avg)],
       ['再购倾向', TJ.percent(repYes, list.length) + '%'],
-      ['本月支出', spend > 0 ? '¥' + TJ.money(spend) : '—']
+      ['本月支出', spend > 0 ? '¥' + TJ.money(spend) + (foreignSpendCount ? '+' : '') : (foreignSpendCount ? foreignSpendCount + '笔外币' : '—')]
     ];
     const bw = (w - 216) / 2;
     boxes.forEach(function (pair, idx) {
