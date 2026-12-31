@@ -274,7 +274,11 @@ window.TJ = window.TJ || {};
     }).join('');
     return '<div class="section-head"><span class="section-title">本月足迹</span>'
       + '<span class="muted">' + activeDays + ' 天有记录 · 点日期看详情</span></div>'
-      + '<section class="card fp-card"><div class="fp-grid">' + headers + cells.join('') + '</div></section>';
+      + '<section class="card fp-card"><div class="fp-grid">' + headers + cells.join('') + '</div>'
+      + '<div class="fp-legend" aria-hidden="true"><span>少</span>'
+      + '<i class="fp-dot is-1"></i><i class="fp-dot is-2"></i><i class="fp-dot is-3"></i><i class="fp-dot is-4"></i>'
+      + '<span>多 / 高分</span></div>'
+      + '</section>';
   }
 
   function monthlyTrendSvg(months, byMonth) {

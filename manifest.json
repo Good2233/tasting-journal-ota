@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.4.1-local",
+  "version": "2.4.2-local",
   "minNativeVersion": 22,
-  "notes": "v2.4.1 性能优化（真LRU/去重异步解码/白边预览9ms降采样/blur减负/单价性价比榜）、海报纸纹+主色联动+参数铭牌、SVG月度趋势图、4级可点击足迹日历、条件抽签与按此次参数复刻",
-  "publishedAt": "2026-12-31T05:31:11.818Z",
+  "notes": "v2.4.2 拆分大图预览与条码扫码独立模块、补充 13 项回归测试；修复切图缺图索引错位与弹窗滚动穿透；seg 滑块读写分离；评分 1-10 分段情绪色晕、SVG 插画精修、足迹色阶图例与月度/年度/PK 海报动态主色",
+  "publishedAt": "2026-12-31T07:58:22.409Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -22,17 +22,22 @@
     },
     {
       "path": "index.html",
-      "sha256": "f725a1579e143ab4aaac2d4630812b39a989d6ecf05bf2aa4fc56b1fac2a805f",
-      "size": 2534
+      "sha256": "7f410e598a17eeef8c4b9ad87c9eead8e45af3757e1885359a989e982ad128e8",
+      "size": 2619
     },
     {
       "path": "js/app.js",
-      "sha256": "3a57bc382af034dabd464f9daf972d37a686493a5ee011f2c30422cdfe335aed",
-      "size": 142620
+      "sha256": "3706387bb6b3263c56914e696d30c39c2bc99b89ab1d512ea87711d70871f9cd",
+      "size": 130643
+    },
+    {
+      "path": "js/barcode.js",
+      "sha256": "98570dee8ad453740958282ba046c46a3978ecea8598dd6f77361357029d55c9",
+      "size": 5747
     },
     {
       "path": "js/constants.js",
-      "sha256": "71ab6796fadf82b4edcd99096fc39a3021a7ac82630591737e2ea1b827b507b4",
+      "sha256": "6fc5298cc1443e7d602a5b77149d023afaddf1e476b1af10f387e4769db54fab",
       "size": 17668
     },
     {
@@ -41,9 +46,14 @@
       "size": 20494
     },
     {
+      "path": "js/photo-viewer.js",
+      "sha256": "b48c797992e81436a4331429628c58921a09cd7a9dae5248ef3cacf2a9d26609",
+      "size": 7477
+    },
+    {
       "path": "js/poster.js",
-      "sha256": "7de9ee0dad15b315fe81625f5f3617564c24f808e3cab06859c0aee20b602345",
-      "size": 38460
+      "sha256": "a8a01cd18111c0f529cc500d302083989c2d195831864f0fd44536a1e92a6b4d",
+      "size": 39174
     },
     {
       "path": "js/store.js",
@@ -57,8 +67,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "436b95f9d614618cd2966e6df528bccf291eff313120da30d0ab884848b00860",
-      "size": 59468
+      "sha256": "ccd6d2c695871bc5d9cf1a30364c4b1e7bf85ddfb486d2def776818135b60ce1",
+      "size": 61051
     },
     {
       "path": "js/utils.js",
@@ -67,16 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "0265ad03c476212f3e1cfa8a47a5c1a2802870202df49a84dc6e77e33be8f766",
-      "size": 116146
+      "sha256": "ac9bb4ce3a91e533f2d4e5aa29cb04ad8c31fe228bdea6c341b91ddfa6aa2235",
+      "size": 116387
     },
     {
       "path": "styles.css",
-      "sha256": "6159eca7dba25650b055dea9436b45a16518ba61ffcc44513436642f494b749c",
-      "size": 111295
+      "sha256": "6c59c28b4fa1d5d6f1bc9d37d46bb4e218af6586edb476e35eb5615b89ef3829",
+      "size": 112840
     }
-  ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.4.1-local/tasting-journal-2.4.1-local-debug.apk",
-  "apkSha256": "03721e7b5b8cd896adf3472b168a8e928a68fada298119fbc115857d0b28c60b",
-  "apkSize": 316033
+  ]
 }

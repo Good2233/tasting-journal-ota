@@ -11,6 +11,7 @@ window.TJ = window.TJ || {};
   let activeColorTargetId = '';
   let activeColorCallback = null;
 
+  // 批量先读几何属性再统一写样式，消除读写交错的强制同步重排
   function syncSegThumbs(scope) {
     const root = scope || document;
     if (!root) return;
@@ -20,32 +21,39 @@ window.TJ = window.TJ || {};
       const inner = root.querySelectorAll('.seg-group, .tabs');
       for (let i = 0; i < inner.length; i += 1) groups.push(inner[i]);
     }
+    const plans = [];
     for (let g = 0; g < groups.length; g += 1) {
       const group = groups[g];
       const active = group.querySelector('.seg-btn.active, button.active');
       if (!active) {
-        const old = group.querySelector('.seg-thumb');
+        plans.push({ group: group, active: null, left: 0, width: 0 });
+        continue;
+      }
+      plans.push({ group: group, active: active, left: active.offsetLeft, width: active.offsetWidth });
+    }
+    for (let p = 0; p < plans.length; p += 1) {
+      const plan = plans[p];
+      if (!plan.active) {
+        const old = plan.group.querySelector('.seg-thumb');
         if (old) old.style.opacity = '0';
         continue;
       }
-      let thumb = group.querySelector('.seg-thumb');
+      if (plan.width <= 0) continue;
+      let thumb = plan.group.querySelector('.seg-thumb');
       if (!thumb) {
         thumb = document.createElement('span');
         thumb.className = 'seg-thumb';
         thumb.setAttribute('aria-hidden', 'true');
-        group.insertBefore(thumb, group.firstChild);
-        group.classList.add('has-seg-thumb');
+        plan.group.insertBefore(thumb, plan.group.firstChild);
+        plan.group.classList.add('has-seg-thumb');
       }
-      const left = active.offsetLeft;
-      const width = active.offsetWidth;
-      if (width <= 0) continue;
       thumb.classList.remove('is-yes', 'is-maybe', 'is-no');
-      if (active.classList.contains('is-yes')) thumb.classList.add('is-yes');
-      else if (active.classList.contains('is-maybe')) thumb.classList.add('is-maybe');
-      else if (active.classList.contains('is-no')) thumb.classList.add('is-no');
+      if (plan.active.classList.contains('is-yes')) thumb.classList.add('is-yes');
+      else if (plan.active.classList.contains('is-maybe')) thumb.classList.add('is-maybe');
+      else if (plan.active.classList.contains('is-no')) thumb.classList.add('is-no');
       thumb.style.opacity = '1';
-      thumb.style.width = width + 'px';
-      thumb.style.transform = 'translate3d(' + left + 'px, 0, 0)';
+      thumb.style.width = plan.width + 'px';
+      thumb.style.transform = 'translate3d(' + plan.left + 'px, 0, 0)';
     }
   }
 
@@ -76,11 +84,12 @@ window.TJ = window.TJ || {};
         sheet.style.transform = 'translate3d(0, 0, 0)';
         return;
       }
+      e.preventDefault();
       dy = delta;
       sheet.style.transform = 'translate3d(0, ' + Math.round(dy) + 'px, 0)';
       const alpha = Math.max(0.25, 1 - dy / 340);
       root.style.backgroundColor = 'rgba(20, 16, 12, ' + (0.44 * alpha).toFixed(2) + ')';
-    }, { passive: true });
+    }, { passive: false });
 
     function finish() {
       if (!dragging) return;
@@ -101,6 +110,16 @@ window.TJ = window.TJ || {};
     sheet.addEventListener('touchcancel', finish, { passive: true });
   }
 
+  function setBackgroundInert(on) {
+    if (document.body) document.body.classList.toggle('has-modal', Boolean(on));
+    ['app', 'bottom-nav'].forEach(function (elId) {
+      const node = document.getElementById(elId);
+      if (!node) return;
+      if (on) node.setAttribute('inert', '');
+      else node.removeAttribute('inert');
+    });
+  }
+
   function showModal(html) {
     const root = document.getElementById('modal-root');
     if (!root) return;
@@ -110,6 +129,7 @@ window.TJ = window.TJ || {};
     root.innerHTML = html;
     root.classList.add('show');
     root.setAttribute('aria-hidden', 'false');
+    setBackgroundInert(true);
     bindModalSheetDrag(root);
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(function () { syncSegThumbs(root); });
@@ -189,9 +209,12 @@ window.TJ = window.TJ || {};
       return '<svg ' + attrs + '>'
         + '<path d="M19 16l3.4-7h19.2L45 16" fill="#6B4A35" stroke="#FBF7F0" stroke-width="3" stroke-linejoin="round"/>'
         + '<rect x="16" y="15" width="32" height="38" rx="6" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
-        + '<line x1="18" y1="21" x2="46" y2="21" stroke="#FBF7F0" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>'
-        + '<rect x="22" y="27" width="20" height="15" rx="3" fill="#FBF7F0"/>'
-        + '<circle cx="32" cy="34.5" r="3.8" fill="' + dot + '"/>'
+        + '<line x1="18" y1="21" x2="46" y2="21" stroke="#FBF7F0" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>'
+        + '<path d="M21 24v22" stroke="#FBF7F0" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/>'
+        + '<circle cx="32" cy="24.2" r="1.8" fill="#FBF7F0" fill-opacity="0.65"/>'
+        + '<rect x="22" y="28" width="20" height="15" rx="3" fill="#FBF7F0"/>'
+        + '<path d="M29 35.5c0-2 1.3-3.4 3-3.4s3 1.4 3 3.4-1.3 3.4-3 3.4-3-1.4-3-3.4Z" fill="' + dot + '"/>'
+        + '<path d="M32 32.3c-.6 2 .6 4.2 0 6.4" stroke="#FBF7F0" stroke-width="1.2" stroke-linecap="round"/>'
         + '</svg>';
     }
     if (profile === 'noodle') {
@@ -232,11 +255,14 @@ window.TJ = window.TJ || {};
     }
     if (profile === 'soda') {
       return '<svg ' + attrs + '>'
-        + '<rect x="24.5" y="11" width="15" height="4.5" rx="1.8" fill="#A9A197" stroke="#FBF7F0" stroke-width="2.2"/>'
+        + '<rect x="23" y="10.5" width="18" height="5" rx="2.2" fill="#B8B0A6" stroke="#FBF7F0" stroke-width="2.4"/>'
+        + '<ellipse cx="32" cy="10.2" rx="4" ry="1.4" fill="none" stroke="#6E665E" stroke-width="1.4"/>'
         + '<rect x="21" y="15" width="22" height="36" rx="5.5" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.4"/>'
+        + '<path d="M25.5 19.5v27" stroke="#FBF7F0" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round"/>'
         + '<circle cx="32" cy="33" r="5.5" fill="#FBF7F0"/>'
-        + '<circle cx="38.5" cy="23.5" r="2.1" fill="#FBF7F0" fill-opacity="0.9"/>'
-        + '<circle cx="26.2" cy="42.5" r="1.6" fill="#FBF7F0" fill-opacity="0.8"/>'
+        + '<circle cx="38.5" cy="23.2" r="2.2" fill="#FBF7F0" fill-opacity="0.92"/>'
+        + '<circle cx="35.6" cy="26.8" r="1.2" fill="#FBF7F0" fill-opacity="0.72"/>'
+        + '<circle cx="26.8" cy="42.5" r="1.8" fill="#FBF7F0" fill-opacity="0.82"/>'
         + '</svg>';
     }
     return '<svg ' + attrs + '>'
@@ -407,8 +433,9 @@ window.TJ = window.TJ || {};
     const selected = Number(current || 0);
     const items = [];
     for (let i = 1; i <= 10; i += 1) {
+      const band = i <= 4 ? 'low' : (i <= 7 ? 'mid' : 'high');
       items.push(
-        '<button type="button" class="score-pill' + (selected === i ? ' active' : '') + '" data-act="pick-score" data-value="' + i + '">'
+        '<button type="button" class="score-pill' + (selected === i ? ' active' : '') + '" data-band="' + band + '" data-act="pick-score" data-value="' + i + '">'
         + i + '</button>'
       );
     }
@@ -807,6 +834,7 @@ window.TJ = window.TJ || {};
       root.classList.remove('show', 'is-closing');
       root.setAttribute('aria-hidden', 'true');
       root.innerHTML = '';
+      setBackgroundInert(false);
     }, 260);
   }
 

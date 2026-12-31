@@ -467,7 +467,6 @@ window.TJ = window.TJ || {};
     }
     return clean;
   }
-  const lightbox = { ids: [], index: 0, urls: Object.create(null) };
   let coverStudio = null;
   let coverRenderTimer = null;
 
@@ -735,128 +734,6 @@ window.TJ = window.TJ || {};
     ui.closeModal();
     TJ.toast(res.mode === 'sticker' ? '贴纸封面已更新' : '产品封面已更新');
     renderCurrentOnly();
-  }
-
-  function syncPhotoViewerControls() {
-    const counter = document.getElementById('photo-viewer-counter');
-    const prev = document.getElementById('photo-viewer-prev');
-    const next = document.getElementById('photo-viewer-next');
-    const total = lightbox.ids.length;
-    const multi = total > 1;
-    if (counter) {
-      counter.textContent = multi ? ((lightbox.index + 1) + ' / ' + total) : '';
-      counter.classList.toggle('is-hidden', !multi);
-    }
-    if (prev) {
-      prev.classList.toggle('is-hidden', !multi);
-      prev.disabled = lightbox.index <= 0;
-    }
-    if (next) {
-      next.classList.toggle('is-hidden', !multi);
-      next.disabled = lightbox.index >= total - 1;
-    }
-  }
-
-  function preloadLightboxNeighbors(idx) {
-    [idx - 1, idx + 1].forEach(function (n) {
-      if (n < 0 || n >= lightbox.ids.length) return;
-      const pid = lightbox.ids[n];
-      if (!pid || lightbox.urls[pid]) return;
-      store.photoGet(pid).then(function (url) {
-        if (url && lightbox.ids.indexOf(pid) >= 0) lightbox.urls[pid] = url;
-      });
-    });
-  }
-
-  function applyLightboxImage(url, direction) {
-    const img = document.getElementById('photo-viewer-img');
-    if (!img) return;
-    if (direction) {
-      img.style.transition = 'none';
-      img.style.opacity = '0.35';
-      img.style.transform = 'translate3d(' + (direction > 0 ? 32 : -32) + 'px, 0, 0)';
-      img.src = url;
-      void img.offsetWidth;
-      img.style.transition = '';
-      img.style.opacity = '1';
-      img.style.transform = 'translate3d(0, 0, 0)';
-    } else {
-      img.style.opacity = '1';
-      img.style.transform = 'translate3d(0, 0, 0)';
-      img.src = url;
-    }
-  }
-
-  function openPhotoViewer(clickedEl) {
-    const targetId = clickedEl.dataset.photoId || '';
-    if (!targetId) return;
-    const list = clickedEl.closest('.photo-list');
-    const nodes = list
-      ? Array.prototype.slice.call(list.querySelectorAll('[data-act="view-photo"][data-photo-id]'))
-      : [clickedEl];
-    const ids = nodes.map(function (n) { return n.getAttribute('data-photo-id'); }).filter(Boolean);
-    const startIdx = Math.max(0, ids.indexOf(targetId));
-    const viewer = document.getElementById('photo-viewer');
-    if (!viewer) return;
-    store.photoGet(ids[startIdx]).then(function (url) {
-      if (!url) return TJ.toast('照片不存在或已被清理');
-      lightbox.ids = ids;
-      lightbox.index = startIdx;
-      lightbox.urls = Object.create(null);
-      lightbox.urls[ids[startIdx]] = url;
-      applyLightboxImage(url, 0);
-      syncPhotoViewerControls();
-      viewer.classList.add('show');
-      preloadLightboxNeighbors(startIdx);
-    });
-  }
-
-  function stepPhotoViewer(delta) {
-    const viewer = document.getElementById('photo-viewer');
-    const img = document.getElementById('photo-viewer-img');
-    if (!viewer || !viewer.classList.contains('show')) return;
-    const nextIdx = lightbox.index + delta;
-    if (nextIdx < 0 || nextIdx >= lightbox.ids.length) {
-      if (img) {
-        img.style.transition = '';
-        img.style.opacity = '1';
-        img.style.transform = 'translate3d(0, 0, 0)';
-      }
-      return;
-    }
-    lightbox.index = nextIdx;
-    syncPhotoViewerControls();
-    const pid = lightbox.ids[nextIdx];
-    const cached = lightbox.urls[pid];
-    if (cached) {
-      applyLightboxImage(cached, delta);
-      preloadLightboxNeighbors(nextIdx);
-      return;
-    }
-    store.photoGet(pid).then(function (url) {
-      if (!viewer.classList.contains('show') || lightbox.index !== nextIdx) return;
-      if (!url) {
-        TJ.toast('照片不存在或已被清理');
-        return;
-      }
-      lightbox.urls[pid] = url;
-      applyLightboxImage(url, delta);
-      preloadLightboxNeighbors(nextIdx);
-    });
-  }
-
-  function closePhotoViewer() {
-    const viewer = document.getElementById('photo-viewer');
-    const img = document.getElementById('photo-viewer-img');
-    if (viewer) viewer.classList.remove('show');
-    if (img) {
-      img.style.transition = '';
-      img.style.opacity = '';
-      img.style.transform = '';
-    }
-    lightbox.ids = [];
-    lightbox.index = 0;
-    lightbox.urls = Object.create(null);
   }
 
   function refreshDraftPhotoCount() {
@@ -1600,7 +1477,7 @@ window.TJ = window.TJ || {};
 
     // 大图遮罩关闭
     if (event.target.id === 'photo-viewer' || event.target.id === 'photo-viewer-stage') {
-      closePhotoViewer();
+      if (TJ.photoViewer) TJ.photoViewer.close();
       return;
     }
 
@@ -2211,30 +2088,30 @@ window.TJ = window.TJ || {};
       // 条码扫码查重 / Open Food Facts 公开食品库建档
       if (act === 'open-barcode') {
         ui.openBarcodeSheet();
-        startBarcodeScanner();
+        if (TJ.barcode) TJ.barcode.start(fillDraftBarcode);
         return;
       }
       if (act === 'close-barcode') {
-        stopBarcodeScanner();
+        if (TJ.barcode) TJ.barcode.stop();
         ui.closeModal();
         return;
       }
       if (act === 'barcode-record-hit') {
-        stopBarcodeScanner();
+        if (TJ.barcode) TJ.barcode.stop();
         ui.closeModal();
         state.recordDraft = makeRecordDraft({ productId: id });
         recordInitialSnap = draftSnap(state.recordDraft, 'record');
         return navigate('#record-edit');
       }
       if (act === 'barcode-open-hit') {
-        stopBarcodeScanner();
+        if (TJ.barcode) TJ.barcode.stop();
         ui.closeModal();
         return navigate('#product/' + id);
       }
       if (act === 'lookup-barcode') {
         const code = String(TJ.val('barcode-manual-input') || '').replace(/[^0-9]/g, '');
         if (!code || code.length < 6) return TJ.toast('请输入至少 6 位条码数字');
-        runBarcodeLookup(code);
+        if (TJ.barcode) TJ.barcode.lookup(code, fillDraftBarcode);
         return;
       }
       if (act === 'barcode-create-product') {
@@ -2242,7 +2119,7 @@ window.TJ = window.TJ || {};
         const bName = el.dataset.name || '';
         const bBrand = el.dataset.brand || '';
         const bSpec = el.dataset.spec || '';
-        stopBarcodeScanner();
+        if (TJ.barcode) TJ.barcode.stop();
         ui.closeModal();
         if (state.currentHead === 'product-edit' && state.productDraft) {
           const inp = document.getElementById('p-barcode');
@@ -2469,10 +2346,10 @@ window.TJ = window.TJ || {};
         schedulePersistDraft();
         return refreshDraftPhotos();
       }
-      if (act === 'view-photo') return openPhotoViewer(el);
-      if (act === 'photo-prev') return stepPhotoViewer(-1);
-      if (act === 'photo-next') return stepPhotoViewer(1);
-      if (act === 'close-photo') return closePhotoViewer();
+      if (act === 'view-photo') return TJ.photoViewer && TJ.photoViewer.open(el);
+      if (act === 'photo-prev') return TJ.photoViewer && TJ.photoViewer.step(-1);
+      if (act === 'photo-next') return TJ.photoViewer && TJ.photoViewer.step(1);
+      if (act === 'close-photo') return TJ.photoViewer && TJ.photoViewer.close();
 
       // 产品流程
       if (act === 'new-product') {
@@ -2971,93 +2848,22 @@ window.TJ = window.TJ || {};
     }
   });
 
-  // 大图预览左右滑切换与下滑关闭
-  (function bindPhotoViewerSwipe() {
-    const stage = document.getElementById('photo-viewer-stage');
-    const img = document.getElementById('photo-viewer-img');
-    if (!stage || !img) return;
-    let startX = 0;
-    let startY = 0;
-    let dx = 0;
-    let dy = 0;
-    let axis = '';
-    let dragging = false;
-
-    stage.addEventListener('touchstart', function (e) {
-      if (!e.touches || e.touches.length !== 1) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      dx = 0;
-      dy = 0;
-      axis = '';
-      dragging = true;
-      img.style.transition = 'none';
-    }, { passive: true });
-
-    stage.addEventListener('touchmove', function (e) {
-      if (!dragging || !e.touches || e.touches.length !== 1) return;
-      dx = e.touches[0].clientX - startX;
-      dy = e.touches[0].clientY - startY;
-      if (!axis && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
-        axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-      }
-      if (axis === 'x') {
-        e.preventDefault();
-        const atEdge = lightbox.ids.length <= 1
-          || (lightbox.index <= 0 && dx > 0)
-          || (lightbox.index >= lightbox.ids.length - 1 && dx < 0);
-        const effX = atEdge ? dx * 0.3 : dx;
-        img.style.transform = 'translate3d(' + effX + 'px, 0, 0)';
-        img.style.opacity = String(Math.max(0.55, 1 - Math.abs(effX) / 360));
-      } else if (axis === 'y' && dy > 0) {
-        e.preventDefault();
-        img.style.transform = 'translate3d(0, ' + dy + 'px, 0)';
-        img.style.opacity = String(Math.max(0.45, 1 - dy / 280));
-      }
-    }, { passive: false });
-
-    function finish() {
-      if (!dragging) return;
-      dragging = false;
-      img.style.transition = '';
-      if (axis === 'x' && Math.abs(dx) > 48 && lightbox.ids.length > 1) {
-        const delta = dx < 0 ? 1 : -1;
-        const target = lightbox.index + delta;
-        if (target >= 0 && target < lightbox.ids.length) {
-          stepPhotoViewer(delta);
-          return;
-        }
-      }
-      if (axis === 'y' && dy > 90) {
-        closePhotoViewer();
-        return;
-      }
-      img.style.transform = 'translate3d(0, 0, 0)';
-      img.style.opacity = '1';
-    }
-
-    stage.addEventListener('touchend', finish, { passive: true });
-    stage.addEventListener('touchcancel', finish, { passive: true });
-  })();
-
   document.addEventListener('keydown', function (event) {
-    const viewer = document.getElementById('photo-viewer');
-    const viewerOpen = Boolean(viewer && viewer.classList.contains('show'));
+    const viewerOpen = Boolean(TJ.photoViewer && TJ.photoViewer.isOpen());
     if (event.key === 'Escape') {
       ui.closeModal();
-      closePhotoViewer();
+      if (TJ.photoViewer) TJ.photoViewer.close();
     } else if (viewerOpen && event.key === 'ArrowLeft') {
-      stepPhotoViewer(-1);
+      TJ.photoViewer.step(-1);
     } else if (viewerOpen && event.key === 'ArrowRight') {
-      stepPhotoViewer(1);
+      TJ.photoViewer.step(1);
     }
   });
 
   // Android 系统返回键与原生分享回调桥接
   window.TJ_HANDLE_BACK = function () {
-    const viewer = document.getElementById('photo-viewer');
-    if (viewer && viewer.classList.contains('show')) {
-      closePhotoViewer();
+    if (TJ.photoViewer && TJ.photoViewer.isOpen()) {
+      TJ.photoViewer.close();
       return true;
     }
     const modal = document.getElementById('modal-root');
@@ -3148,131 +2954,13 @@ window.TJ = window.TJ || {};
     }
   };
 
-  let scanStream = null;
-  let scanTimer = 0;
-
-  function stopBarcodeScanner() {
-    clearTimeout(scanTimer);
-    scanTimer = 0;
-    if (scanStream) {
-      try {
-        scanStream.getTracks().forEach(function (t) { t.stop(); });
-      } catch (err) { /* ignore */ }
-      scanStream = null;
-    }
-  }
-  window.TJ_STOP_SCANNER = stopBarcodeScanner;
-
-  async function startBarcodeScanner() {
-    const video = document.getElementById('barcode-video');
-    if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) return;
-    try {
-      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-      video.srcObject = scanStream;
-      await video.play();
-      const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
-      const tick = async function () {
-        if (!scanStream || !video.isConnected) return;
-        try {
-          const hits = await detector.detect(video);
-          if (hits && hits.length && hits[0].rawValue) {
-            const code = String(hits[0].rawValue).replace(/[^0-9]/g, '');
-            if (code.length >= 6) {
-              stopBarcodeScanner();
-              const inp = document.getElementById('barcode-manual-input');
-              if (inp) inp.value = code;
-              runBarcodeLookup(code);
-              return;
-            }
-          }
-        } catch (err) { /* ignore frame error */ }
-        scanTimer = setTimeout(tick, 280);
-      };
-      scanTimer = setTimeout(tick, 350);
-    } catch (err) {
-      const wrap = document.getElementById('barcode-video-wrap');
-      if (wrap) wrap.innerHTML = '<div style="padding:20px;text-align:center;color:#d6ccbf;font-size:12px">未授权相机或设备不支持，请在下方手动输入条码</div>';
-    }
-  }
-
-  function renderBarcodeBox(html) {
-    const box = document.getElementById('barcode-result-box');
-    if (!box) return;
-    box.classList.remove('is-hidden');
-    box.innerHTML = html;
-  }
-
-  function runBarcodeLookup(code) {
-    const localHit = store.productByBarcode(code);
-    if (localHit) {
-      stopBarcodeScanner();
-      renderBarcodeBox(
-        '<b>已收录：' + TJ.esc(store.productTitle(localHit)) + '</b>'
-        + '<div class="muted" style="margin:4px 0 8px">条码 ' + TJ.esc(code) + ' 已在你的图鉴里。</div>'
-        + '<div class="action-grid">'
-        + '<button type="button" class="btn btn-primary btn-small" data-act="barcode-record-hit" data-id="' + TJ.esc(localHit.id) + '">再记一次</button>'
-        + '<button type="button" class="btn btn-ghost btn-small" data-act="barcode-open-hit" data-id="' + TJ.esc(localHit.id) + '">查看档案</button>'
-        + '</div>'
-      );
-      return;
-    }
+  function fillDraftBarcode(code) {
     if (state.currentHead === 'product-edit' && state.productDraft) {
       const inp = document.getElementById('p-barcode');
       if (inp) inp.value = code;
       state.productDraft.barcode = code;
     }
-    renderBarcodeBox('本地未收录，正在查询公开食品库…');
-    if (window.TastingNative && window.TastingNative.lookupBarcode) {
-      window.TastingNative.lookupBarcode(code);
-    } else if (typeof fetch === 'function') {
-      fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_zh,brands,quantity')
-        .then(function (r) { return r.json(); })
-        .then(function (root) {
-          if (root && root.status === 1 && root.product) {
-            window.TJ_BARCODE_RESULT(code, JSON.stringify({
-              ok: true,
-              found: true,
-              name: root.product.product_name_zh || root.product.product_name || '',
-              brand: root.product.brands || '',
-              spec: root.product.quantity || ''
-            }));
-          } else {
-            window.TJ_BARCODE_RESULT(code, JSON.stringify({ ok: true, found: false }));
-          }
-        })
-        .catch(function () {
-          window.TJ_BARCODE_RESULT(code, JSON.stringify({ ok: false, error: '当前离线或无法连接公开食品库' }));
-        });
-    }
   }
-
-  window.TJ_BARCODE_RESULT = function (code, jsonStr) {
-    let data = null;
-    try { data = JSON.parse(jsonStr || '{}'); } catch (err) { data = { ok: false, error: '解析失败' }; }
-    if (!data || !data.ok) {
-      renderBarcodeBox(
-        '<div>未查到线上信息（' + TJ.esc((data && data.error) || '请手动填写') + '）。</div>'
-        + '<button type="button" class="btn btn-primary btn-small full" style="margin-top:8px" data-act="barcode-create-product" data-code="' + TJ.esc(code) + '">带条码新建档案</button>'
-      );
-      return;
-    }
-    if (!data.found) {
-      renderBarcodeBox(
-        '<div>公开库暂未收录条码 <b>' + TJ.esc(code) + '</b>，建档一次以后扫到就能秒认。</div>'
-        + '<button type="button" class="btn btn-primary btn-small full" style="margin-top:8px" data-act="barcode-create-product" data-code="' + TJ.esc(code) + '">带条码新建档案</button>'
-      );
-      return;
-    }
-    renderBarcodeBox(
-      '<b>' + TJ.esc([data.brand, data.name].filter(Boolean).join(' · ') || '已匹配商品') + '</b>'
-      + (data.spec ? '<div class="muted" style="margin:3px 0 8px">规格：' + TJ.esc(data.spec) + '</div>' : '')
-      + '<button type="button" class="btn btn-primary btn-small full" style="margin-top:6px" data-act="barcode-create-product"'
-      + ' data-code="' + TJ.esc(code) + '"'
-      + ' data-name="' + TJ.esc(data.name || '') + '"'
-      + ' data-brand="' + TJ.esc(data.brand || '') + '"'
-      + ' data-spec="' + TJ.esc(data.spec || '') + '">带信息一键建档</button>'
-    );
-  };
 
   window.TJ_HANDLE_SHORTCUT = function (mode) {
     if (mode === 'drink' || mode === 'food') {

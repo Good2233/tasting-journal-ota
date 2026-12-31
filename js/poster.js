@@ -547,10 +547,14 @@ window.TJ = window.TJ || {};
       .reduce(function (s, p) { return s + Number(p.totalPrice || 0); }, 0);
 
     const catCount = Object.create(null);
+    const catIdCount = Object.create(null);
     list.forEach(function (r) {
-      const cat = store.categoryName(store.categoryOfProduct(r.productId));
+      const cid = store.categoryOfProduct(r.productId);
+      if (cid) catIdCount[cid] = (catIdCount[cid] || 0) + 1;
+      const cat = store.categoryName(cid);
       catCount[cat] = (catCount[cat] || 0) + 1;
     });
+    const topCatId = Object.keys(catIdCount).sort(function (a, b) { return catIdCount[b] - catIdCount[a]; })[0] || '';
     const topCats = Object.keys(catCount).sort(function (a, b) { return catCount[b] - catCount[a]; }).slice(0, 4);
     const seenProd = Object.create(null);
     const topRecs = scored.slice().sort(function (a, b) { return Number(b.score) - Number(a.score); }).filter(function (r) {
@@ -561,9 +565,11 @@ window.TJ = window.TJ || {};
     }).slice(0, 3);
 
     const dark = resolveDark(opts);
+    const baseHueHex = topCatId ? store.categoryColor(topCatId) : '#9E3E2E';
+    const pa = posterAccentFor(baseHueHex, dark);
     const ink = dark ? '#f4ede4' : '#221d18';
     const muted = dark ? '#a89c8e' : '#73685c';
-    const accent = '#c64a2e';
+    const accent = pa.fg;
 
     const w = 750;
     const h = 1080;
@@ -717,14 +723,17 @@ window.TJ = window.TJ || {};
     const prodIds = TJ.unique(all.map(function (r) { return r.productId; }).filter(Boolean));
     const monthCounts = new Array(12).fill(0);
     const tagCount = Object.create(null);
+    const catIdCount = Object.create(null);
     all.forEach(function (r) {
       const m = Number(String(r.at || '').slice(5, 7));
       if (m >= 1 && m <= 12) monthCounts[m - 1] += 1;
       const p = store.product(r.productId);
+      if (p && p.categoryId) catIdCount[p.categoryId] = (catIdCount[p.categoryId] || 0) + 1;
       if (p && Array.isArray(p.tags)) {
         p.tags.forEach(function (t) { tagCount[t] = (tagCount[t] || 0) + 1; });
       }
     });
+    const topCatId = Object.keys(catIdCount).sort(function (a, b) { return catIdCount[b] - catIdCount[a]; })[0] || '';
     const topTags = Object.keys(tagCount).sort(function (a, b) { return tagCount[b] - tagCount[a]; }).slice(0, 6);
     const seenProd = Object.create(null);
     const topRecs = scored.slice().sort(function (a, b) { return Number(b.score) - Number(a.score); }).filter(function (r) {
@@ -734,7 +743,8 @@ window.TJ = window.TJ || {};
       return true;
     }).slice(0, 3);
 
-    const accent = dark ? '#e06a4a' : '#c64a2e';
+    const pa = posterAccentFor(topCatId ? store.categoryColor(topCatId) : '#9E3E2E', dark);
+    const accent = pa.fg;
     const ink = dark ? '#f4ede2' : '#241d17';
     const muted = dark ? '#a69888' : '#7a6f62';
 
@@ -851,10 +861,10 @@ window.TJ = window.TJ || {};
         ctx.font = '700 20px sans-serif';
         const tw = ctx.measureText(label).width + 32;
         if (tx + tw > w - 96) { tx = 96; cy += 52; }
-        ctx.fillStyle = dark ? 'rgba(224,106,74,0.2)' : 'rgba(248,227,218,0.92)';
+        ctx.fillStyle = pa.softBg;
         roundRect(ctx, tx, cy, tw, 40, 20);
         ctx.fill();
-        ctx.fillStyle = dark ? '#ffb89f' : '#a83c24';
+        ctx.fillStyle = pa.softText;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, tx + tw / 2, cy + 20);
@@ -904,7 +914,8 @@ window.TJ = window.TJ || {};
     const sb = stats[b.id] || { count: 0, avg: null, repurchaseYes: 0 };
     const winA = sa.avg !== null && (sb.avg === null || Number(sa.avg) > Number(sb.avg));
     const winB = sb.avg !== null && (sa.avg === null || Number(sb.avg) > Number(sa.avg));
-    const accent = dark ? '#e06a4a' : '#c64a2e';
+    const leadColor = winB ? store.productColor(b) : store.productColor(a);
+    const accent = posterAccentFor(leadColor, dark).fg;
     const ink = dark ? '#f4ede2' : '#241d17';
     const muted = dark ? '#a69888' : '#7a6f62';
 
