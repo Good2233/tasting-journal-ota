@@ -42,6 +42,7 @@ window.TJ = window.TJ || {};
   let timerSeconds = 0;
   let timerInterval = null;
   let draftSaveTimer = null;
+  let productDraftSaveTimer = null;
 
   function schedulePersistDraft() {
     clearTimeout(draftSaveTimer);
@@ -50,7 +51,31 @@ window.TJ = window.TJ || {};
       if (!state.recordDraft || state.recordDraft.id || state.currentHead !== 'record-edit') return;
       captureRecordDraft();
       store.persistDraft(state.recordDraft);
-    }, 300);
+    }, 250);
+  }
+
+  function schedulePersistProductDraft() {
+    clearTimeout(productDraftSaveTimer);
+    if (!state.productDraft || state.currentHead !== 'product-edit') return;
+    productDraftSaveTimer = setTimeout(function () {
+      if (!state.productDraft || state.currentHead !== 'product-edit') return;
+      captureProductDraft();
+      store.persistProductDraft(state.productDraft);
+    }, 250);
+  }
+
+  function flushDraftsAndRoute() {
+    clearTimeout(draftSaveTimer);
+    clearTimeout(productDraftSaveTimer);
+    if (state.currentHead === 'record-edit' && state.recordDraft && !state.recordDraft.id) {
+      captureRecordDraft();
+      store.persistDraft(state.recordDraft);
+    } else if (state.currentHead === 'product-edit' && state.productDraft) {
+      captureProductDraft();
+      store.persistProductDraft(state.productDraft);
+    }
+    const curHash = location.hash || (state.currentHead ? ('#' + state.currentHead + (state.currentParam ? '/' + state.currentParam : '')) : '#home');
+    store.saveLastRoute(curHash);
   }
 
   function updateBrewRatioHint() {
@@ -928,6 +953,8 @@ window.TJ = window.TJ || {};
       });
     }
     state.productDraft = null;
+    clearTimeout(productDraftSaveTimer);
+    store.clearSavedProductDraft();
     TJ.toast(existing ? '档案已更新' : (alsoWish ? '已建档并加入想尝' : '档案已创建'));
     navigate('#product/' + item.id, true);
   }
@@ -1195,8 +1222,12 @@ window.TJ = window.TJ || {};
         danger: true,
         onConfirm: function () {
           clearTimeout(draftSaveTimer);
+          clearTimeout(productDraftSaveTimer);
           if (state.currentHead === 'record-edit' && state.recordDraft && !state.recordDraft.id) {
             store.clearSavedDraft();
+          }
+          if (state.currentHead === 'product-edit' && state.productDraft) {
+            store.clearSavedProductDraft();
           }
           recordInitialSnap = '';
           productInitialSnap = '';
@@ -1288,6 +1319,7 @@ window.TJ = window.TJ || {};
 
     state.currentHead = head;
     state.currentParam = param;
+    store.saveLastRoute(nextHash);
 
     let html;
     if (isTab(head)) {
@@ -1466,6 +1498,9 @@ window.TJ = window.TJ || {};
             holder.innerHTML = views.productCategoryFieldsHtml(state.productDraft.categoryId, state.productDraft.fields);
             ui.enhanceSelects(holder);
           }
+        }
+        if (state.currentHead === 'product-edit' && state.productDraft) {
+          schedulePersistProductDraft();
         }
         return;
       }
@@ -1763,6 +1798,19 @@ window.TJ = window.TJ || {};
         }
         store.clearSavedDraft();
         TJ.toast('已丢弃草稿');
+        return renderCurrentOnly();
+      }
+      if (act === 'resume-product-draft') {
+        const savedProd = store.loadSavedProductDraft();
+        if (!savedProd) return renderCurrentOnly();
+        state.productDraft = Object.assign(makeProductDraft(savedProd.id || ''), savedProd);
+        productInitialSnap = draftSnap(state.productDraft, 'product');
+        TJ.toast('已恢复上次编辑内容');
+        return navigate(savedProd.id ? ('#product-edit/' + savedProd.id) : '#product-edit');
+      }
+      if (act === 'discard-product-draft') {
+        store.clearSavedProductDraft();
+        TJ.toast('已丢弃产品草稿');
         return renderCurrentOnly();
       }
       if (act === 'set-import-mode') {
@@ -2140,6 +2188,7 @@ window.TJ = window.TJ || {};
       if (act === 'toggle-product-more') {
         captureProductDraft();
         state.productDraft.more = !state.productDraft.more;
+        schedulePersistProductDraft();
         return renderCurrentOnly();
       }
       if (act === 'pick-product-color' || act === 'pick-category-color') {
@@ -2514,6 +2563,8 @@ window.TJ = window.TJ || {};
       schedulePersistDraft();
     } else if (state.currentHead === 'record-edit' && state.recordDraft && !state.recordDraft.id && /^(r-|rf_|qc-)/.test(id)) {
       schedulePersistDraft();
+    } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(id)) {
+      schedulePersistProductDraft();
     }
   });
 
@@ -2543,6 +2594,9 @@ window.TJ = window.TJ || {};
       if (ingEl) ingEl.placeholder = prof.ingredientsPlaceholder || '用顿号或逗号分隔，方便后续 PK 对比配料表';
       const holder = document.getElementById('category-fields');
       if (holder) { holder.innerHTML = views.productCategoryFieldsHtml(target.value, state.productDraft.fields); ui.enhanceSelects(holder); }
+      schedulePersistProductDraft();
+    } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(target.id)) {
+      schedulePersistProductDraft();
     } else if (target.id === 'qc-category' && state.recordDraft) {
       captureRecordDraft();
       state.recordDraft.quickCategoryId = target.value;
@@ -2913,6 +2967,11 @@ window.TJ = window.TJ || {};
   store.enrichSeedIntents();
   setTimeout(function () { store.autoBackup(); }, 600);
   window.addEventListener('hashchange', function () { route(false); });
+  window.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushDraftsAndRoute();
+  });
+  window.addEventListener('pagehide', flushDraftsAndRoute);
+  window.addEventListener('beforeunload', flushDraftsAndRoute);
   window.addEventListener('scroll', function () {
     if (scrollRaf) return;
     if (typeof requestAnimationFrame === 'function') {
@@ -2924,7 +2983,41 @@ window.TJ = window.TJ || {};
       updateScrollChrome();
     }
   }, { passive: true });
+  // 冷启动/后台被系统回收重建后，自动恢复 12 小时内上次停留页面与未保存草稿
+  let restoredTip = '';
+  if (!location.hash || location.hash === '#' || location.hash === '#home') {
+    const last = store.loadLastRoute();
+    const isFresh = last && last.hash && last.hash !== '#home' && (Date.now() - Number(last.at || 0) < 12 * 3600 * 1000);
+    if (isFresh) {
+      let targetHash = String(last.hash);
+      if (targetHash.indexOf('#product-edit') === 0) {
+        const editId = targetHash.split('/')[1] || '';
+        const sp = store.loadSavedProductDraft();
+        if (sp && String(sp.id || '') === editId) {
+          state.productDraft = Object.assign(makeProductDraft(editId), sp);
+          productInitialSnap = draftSnap(state.productDraft, 'product');
+          restoredTip = '已恢复刚才编辑中的产品档案';
+        } else if (editId) {
+          targetHash = '#product/' + editId;
+        }
+      } else if (targetHash === '#record-edit') {
+        const sr = store.loadSavedDraft();
+        if (sr) {
+          const sphotos = Array.isArray(sr.photos) ? sr.photos.slice(0, 3) : [];
+          state.recordDraft = Object.assign(makeRecordDraft({}), sr, {
+            photos: sphotos,
+            addedPhotos: Array.isArray(sr.addedPhotos) && sr.addedPhotos.length ? sr.addedPhotos.slice(0, 3) : sphotos.slice(),
+            removedPhotos: []
+          });
+          recordInitialSnap = draftSnap(state.recordDraft, 'record');
+          restoredTip = '已恢复刚才未保存的品鉴草稿';
+        }
+      }
+      try { history.replaceState(null, '', targetHash); } catch (err) { location.hash = targetHash; }
+    }
+  }
   route(false);
+  if (restoredTip) setTimeout(function () { TJ.toast(restoredTip); }, 180);
   if (window.TastingNative && window.TastingNative.markBundleHealthy) {
     setTimeout(function () { window.TastingNative.markBundleHealthy(); }, 800);
   }

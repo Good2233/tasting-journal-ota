@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.3.1-local';
+  TJ.APP_VERSION = '2.3.2-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -24,6 +24,8 @@ window.TJ = window.TJ || {};
     enriched: 'tasting_enriched_v2',
     enrichedIntents: 'tasting_enriched_v3',
     recordDraft: 'tasting_record_draft_v1',
+    productDraft: 'tasting_product_draft_v1',
+    lastRoute: 'tasting_last_route_v1',
     theme: 'tasting_theme_v1',
     backupMeta: 'tasting_backup_meta_v1',
     snapshot: 'tasting_snapshot_v1',

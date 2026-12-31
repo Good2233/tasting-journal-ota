@@ -21,6 +21,10 @@ window.TJ = window.TJ || {};
       return String(item.at || '').slice(0, 7) === curMonth;
     }).length;
     const savedDraft = store.loadSavedDraft();
+    const savedProdDraft = store.loadSavedProductDraft();
+    const prodDraftLabel = savedProdDraft
+      ? ([savedProdDraft.brand, savedProdDraft.name].filter(Boolean).join(' · ') || store.categoryName(savedProdDraft.categoryId))
+      : '';
     const draftProd = savedDraft && savedDraft.productId ? store.product(savedDraft.productId) : null;
     const draftLabel = draftProd
       ? store.productTitle(draftProd)
@@ -89,6 +93,14 @@ window.TJ = window.TJ || {};
           + '<div class="draft-banner-actions">'
           + '<button type="button" class="mini-pill primary" data-act="resume-draft">继续写</button>'
           + '<button type="button" class="link-btn" data-act="discard-draft">丢弃</button>'
+          + '</div></section>'
+        : '')
+      + (savedProdDraft
+        ? '<section class="card draft-banner">'
+          + '<div class="draft-banner-main"><b>' + (savedProdDraft.id ? '有未保存的档案修改' : '有未保存的新产品草稿') + '</b><span>' + esc(prodDraftLabel) + '</span></div>'
+          + '<div class="draft-banner-actions">'
+          + '<button type="button" class="mini-pill primary" data-act="resume-product-draft">继续编辑</button>'
+          + '<button type="button" class="link-btn" data-act="discard-product-draft">丢弃</button>'
           + '</div></section>'
         : '')
       + (function () {

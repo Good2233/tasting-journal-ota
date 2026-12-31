@@ -952,6 +952,8 @@ window.TJ = window.TJ || {};
     products().forEach(function (prod) {
       if (prod.coverPhotoId) set[prod.coverPhotoId] = true;
     });
+    const savedProdDraft = loadSavedProductDraft();
+    if (savedProdDraft && savedProdDraft.coverPhotoId) set[savedProdDraft.coverPhotoId] = true;
     (extraIds || []).forEach(function (id) {
       if (id) set[id] = true;
     });
@@ -1699,6 +1701,62 @@ window.TJ = window.TJ || {};
     delete cache[KEYS.recordDraft];
   }
 
+  // ---------- 产品档案草稿与上次页面自动暂存（防切后台被系统回收丢数据） ----------
+  function loadSavedProductDraft() {
+    const raw = read(KEYS.productDraft, null);
+    if (!raw || typeof raw !== 'object') return null;
+    return Object.assign({}, raw, {
+      fields: raw.fields && typeof raw.fields === 'object' ? Object.assign({}, raw.fields) : {}
+    });
+  }
+
+  function persistProductDraft(draft) {
+    if (!draft) return;
+    const fields = draft.fields && typeof draft.fields === 'object' ? Object.assign({}, draft.fields) : {};
+    const hasFieldVal = Object.keys(fields).some(function (k) {
+      return fields[k] !== undefined && fields[k] !== null && String(fields[k]).trim() !== '';
+    });
+    const hasContent = Boolean(
+      draft.id || draft.brand || draft.name || draft.ingredients || draft.intent
+      || draft.tags || draft.spec || draft.price || draft.origin || draft.channel
+      || draft.description || draft.coverPhotoId || draft.barcode || hasFieldVal
+    );
+    if (!hasContent) {
+      clearSavedProductDraft();
+      return;
+    }
+    const slim = Object.assign({}, draft, {
+      fields: fields,
+      savedAt: new Date().toISOString()
+    });
+    writeSilent(KEYS.productDraft, slim);
+  }
+
+  function clearSavedProductDraft() {
+    try { localStorage.removeItem(KEYS.productDraft); } catch (err) { /* ignore */ }
+    delete cache[KEYS.productDraft];
+  }
+
+  function saveLastRoute(hash) {
+    const h = String(hash || '').trim();
+    if (!h || h === '#' || h === '#home') {
+      clearLastRoute();
+      return;
+    }
+    writeSilent(KEYS.lastRoute, { hash: h, at: Date.now() });
+  }
+
+  function loadLastRoute() {
+    const raw = read(KEYS.lastRoute, null);
+    if (!raw || typeof raw !== 'object' || !raw.hash) return null;
+    return raw;
+  }
+
+  function clearLastRoute() {
+    try { localStorage.removeItem(KEYS.lastRoute); } catch (err) { /* ignore */ }
+    delete cache[KEYS.lastRoute];
+  }
+
   function mergeById(localList, incomingList, preferNewerUpdated) {
     const map = Object.create(null);
     const out = localList.slice();
@@ -1850,6 +1908,12 @@ window.TJ = window.TJ || {};
     loadSavedDraft: loadSavedDraft,
     persistDraft: persistDraft,
     clearSavedDraft: clearSavedDraft,
+    loadSavedProductDraft: loadSavedProductDraft,
+    persistProductDraft: persistProductDraft,
+    clearSavedProductDraft: clearSavedProductDraft,
+    saveLastRoute: saveLastRoute,
+    loadLastRoute: loadLastRoute,
+    clearLastRoute: clearLastRoute,
     exportBackup: exportBackup,
     exportFullBackup: exportFullBackup,
     exportMarkdown: exportMarkdown,

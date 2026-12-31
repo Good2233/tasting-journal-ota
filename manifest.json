@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.3.1-local",
+  "version": "2.3.2-local",
   "minNativeVersion": 21,
-  "notes": "v2.3.1 精简首页主卡片为清爽双按钮（＋ 记一笔 / 收进图鉴），合并冗余的记一杯与记一碗并统一液态玻璃质感",
-  "publishedAt": "2026-12-31T03:41:30.419Z",
+  "notes": "v2.3.2 新增防后台回收草稿与页面恢复：新建/编辑产品实时暂存（切后台/退出即时落盘），冷启动 12 小时内自动回到上次停留页面并恢复未保存草稿，首页同步提供继续编辑/丢弃入口",
+  "publishedAt": "2026-12-31T04:54:46.837Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,13 +27,13 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "25b29e3f1bf64d96f59d32ab626da0b0c32b8bf740568192b427306780c6ab3e",
-      "size": 121877
+      "sha256": "b8fc0927297baabe2cc509bcb8ee6e097850928015e93e80be880595bb9d8f86",
+      "size": 126365
     },
     {
       "path": "js/constants.js",
-      "sha256": "e05e6c445ad37b29030340435a7cbfd6d0d4b6521f7a211872f21c22884c2df0",
-      "size": 15640
+      "sha256": "60e3ee5dc8a696e79a26181bf7ed8197121755e15e12461641ef7b959963d975",
+      "size": 15726
     },
     {
       "path": "js/cutout.js",
@@ -47,8 +47,8 @@
     },
     {
       "path": "js/store.js",
-      "sha256": "6543bb727535a4b35587f2e84fc0728519895f837e472d05dade47fae7357597",
-      "size": 67166
+      "sha256": "9b441aea4b4d2b010bb4bd26e86193f22a5da1de91f46853589574176c85da13",
+      "size": 69528
     },
     {
       "path": "js/theme-init.js",
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "240f78b894d25403b4e970b64f65be9a2299283778ec2f0b6ec7675c25d46feb",
-      "size": 110873
+      "sha256": "86228f324328a4c207e311c1006546ce43a8757bf4e1a4b7981a144a9a7a962d",
+      "size": 111694
     },
     {
       "path": "styles.css",
