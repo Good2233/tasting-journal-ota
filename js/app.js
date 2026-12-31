@@ -1164,11 +1164,13 @@ window.TJ = window.TJ || {};
     else TJ.toast('当前环境不支持文件下载，请改用复制备份 JSON');
   }
 
-  function handleImportBackup() {
-    const raw = TJ.val('backup-text');
-    if (!raw) return TJ.setFormError('请先选择备份文件，或粘贴 JSON 内容');
+  function openImportPreview(raw, sourceLabel) {
+    const fail = function (msg) {
+      if (sourceLabel || !document.getElementById('form-error')) TJ.toast(msg);
+      else TJ.setFormError(msg);
+    };
     const parsed = store.parseBackup(raw);
-    if (parsed.error) return TJ.setFormError(parsed.error);
+    if (parsed.error) return fail(parsed.error);
     const data = parsed.data;
     const isMerge = state.importMode !== 'replace';
     const photoText = parsed.photoCount > 0 ? '、' + parsed.photoCount + ' 张照片' : '';
@@ -1184,9 +1186,10 @@ window.TJ = window.TJ || {};
       ? '预计新增 ' + preview.addedProducts + ' 款产品、' + preview.addedRecords + ' 条记录、'
         + preview.addedWishes + ' 条想尝' + (preview.updated ? '，更新 ' + preview.updated + ' 项较新内容' : '') + '。' + conflictText
       : '将替换为 ' + preview.products + ' 款产品、' + preview.records + ' 条记录、' + preview.wishlist + ' 条想尝。';
+    const prefix = sourceLabel ? ('来源：' + sourceLabel + '\n') : '';
     ui.confirmSheet({
       title: isMerge ? '确认合并导入备份？' : '确认覆盖恢复备份？',
-      message: previewText + droppedText + (photoText ? '含' + photoText.slice(1) + '。' : '')
+      message: prefix + previewText + droppedText + (photoText ? '含' + photoText.slice(1) + '。' : '')
         + '恢复前会自动保存一份本机快照，失败会自动回滚，成功后可在设置里撤销。',
       confirmLabel: isMerge ? '确认合并' : '确认覆盖',
       danger: !isMerge,
@@ -1212,6 +1215,50 @@ window.TJ = window.TJ || {};
         navigate('#home', true);
       }
     });
+  }
+
+  function handleImportBackup() {
+    const raw = TJ.val('backup-text');
+    if (!raw) return TJ.setFormError('请先选择备份文件，或粘贴 JSON 内容');
+    openImportPreview(raw, '');
+  }
+
+  function uploadWebdavJson(filename, jsonText) {
+    const native = window.TastingNative;
+    if (!native || !native.webdavBeginUpload) return TJ.toast('当前环境不支持坚果云上传');
+    const box = document.getElementById('webdav-status-box');
+    if (box) box.textContent = '正在准备上传 ' + filename + '…';
+    if (!native.webdavBeginUpload(filename)) return;
+    const text = String(jsonText);
+    const step = 262144;
+    for (let i = 0; i < text.length; i += step) {
+      if (!native.webdavAppendUpload(text.slice(i, i + step))) return;
+    }
+    native.webdavFinishUpload();
+  }
+
+  function readWebdavDownloadText(totalSize) {
+    const native = window.TastingNative;
+    const chunks = [];
+    let offset = 0;
+    let totalBytes = 0;
+    const limit = Math.max(0, Number(totalSize) || 0);
+    while (offset < limit || (limit === 0 && chunks.length < 200)) {
+      const b64 = native.webdavReadDownloadChunk(offset, 393216);
+      if (!b64) break;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      chunks.push(bytes);
+      offset += bytes.length;
+      totalBytes += bytes.length;
+      if (bytes.length === 0) break;
+    }
+    if (native.webdavClearDownload) native.webdavClearDownload();
+    const merged = new Uint8Array(totalBytes);
+    let pos = 0;
+    chunks.forEach(function (arr) { merged.set(arr, pos); pos += arr.length; });
+    return new TextDecoder('utf-8').decode(merged);
   }
 
   // ---------- 路由与返回栈 ----------
@@ -3247,6 +3294,71 @@ window.TJ = window.TJ || {};
         }
         return;
       }
+      if (act === 'webdav-save-test') {
+        const native = window.TastingNative;
+        if (!native || !native.webdavSaveConfig) return TJ.toast('当前环境不支持坚果云 WebDAV');
+        const resRaw = native.webdavSaveConfig(TJ.val('wd-account'), TJ.val('wd-password'), TJ.val('wd-dir'));
+        let res = {};
+        try { res = JSON.parse(resRaw || '{}'); } catch (err) { res = {}; }
+        if (!res.ok) {
+          TJ.toast(res.error || '保存配置失败');
+          return;
+        }
+        const pwInput = document.getElementById('wd-password');
+        if (pwInput) pwInput.value = '';
+        const box = document.getElementById('webdav-status-box');
+        if (box) box.textContent = '配置已保存，正在测试连接坚果云…';
+        native.webdavTest();
+        return;
+      }
+      if (act === 'webdav-clear') {
+        return ui.confirmSheet({
+          title: '清除坚果云凭据？',
+          message: '仅删除本机保存的邮箱与应用密码，不会删除坚果云上的备份文件。',
+          confirmLabel: '确认清除',
+          danger: true,
+          onConfirm: function () {
+            if (window.TastingNative && window.TastingNative.webdavClearConfig) {
+              window.TastingNative.webdavClearConfig();
+            }
+            TJ.toast('已清除坚果云凭据');
+            renderCurrentOnly();
+          }
+        });
+      }
+      if (act === 'webdav-backup-text') {
+        const fname = 'tasting-journal-' + TJ.today() + '.json';
+        return uploadWebdavJson(fname, JSON.stringify(store.exportBackup()));
+      }
+      if (act === 'webdav-backup-full') {
+        const box = document.getElementById('webdav-status-box');
+        if (box) box.textContent = '正在打包照片，请稍候…';
+        TJ.toast('正在打包照片并上传坚果云…');
+        store.exportFullBackup().then(function (result) {
+          const fname = 'tasting-journal-full-' + TJ.today() + '.json';
+          uploadWebdavJson(fname, JSON.stringify(result.backup));
+        }).catch(function () {
+          if (box) box.textContent = '打包完整备份失败，请尝试备份文字数据';
+          TJ.toast('打包完整备份失败');
+        });
+        return;
+      }
+      if (act === 'webdav-list') {
+        const box = document.getElementById('webdav-status-box');
+        if (box) box.textContent = '正在读取云端备份列表…';
+        if (window.TastingNative && window.TastingNative.webdavList) {
+          window.TastingNative.webdavList();
+        }
+        return;
+      }
+      if (act === 'webdav-restore-file') {
+        const fname = el.getAttribute('data-name') || '';
+        if (!fname || !window.TastingNative || !window.TastingNative.webdavDownload) return;
+        const box = document.getElementById('webdav-status-box');
+        if (box) box.textContent = '正在从坚果云下载 ' + fname + '…';
+        window.TastingNative.webdavDownload(fname);
+        return;
+      }
       if (act === 'toggle-import') { state.showImport = !state.showImport; return renderCurrentOnly(); }
       if (act === 'import-backup') return handleImportBackup();
       if (act === 'edit-category') {
@@ -3521,6 +3633,75 @@ window.TJ = window.TJ || {};
 
   window.TJ_NATIVE_SHARE_DONE = function (ok, msg) {
     if (!ok && msg) TJ.toast(msg);
+  };
+
+  window.TJ_WEBDAV_EVENT = function (type, message, payloadJson) {
+    const box = document.getElementById('webdav-status-box');
+    const listBox = document.getElementById('webdav-list-box');
+    let info = null;
+    if (payloadJson) {
+      try { info = JSON.parse(payloadJson); } catch (err) { info = null; }
+    }
+    if (type === 'progress') {
+      if (box) box.textContent = message || '处理中…';
+      return;
+    }
+    if (type === 'error') {
+      if (box) box.textContent = message || '坚果云操作失败';
+      TJ.toast(message || '坚果云操作失败');
+      return;
+    }
+    if (type === 'tested') {
+      TJ.toast(message || '连接成功');
+      renderCurrentOnly();
+      const nextBox = document.getElementById('webdav-status-box');
+      if (nextBox) nextBox.textContent = message || '连接成功';
+      return;
+    }
+    if (type === 'uploaded') {
+      TJ.toast(message || '已备份到坚果云');
+      renderCurrentOnly();
+      const nextBox = document.getElementById('webdav-status-box');
+      if (nextBox) nextBox.textContent = message || '已备份到坚果云';
+      return;
+    }
+    if (type === 'listed') {
+      const files = Array.isArray(info) ? info : [];
+      if (box) box.textContent = files.length ? ('共找到 ' + files.length + ' 份云端备份，点「恢复」将先弹出差异预览') : '云端目录暂无 .json 备份文件';
+      if (listBox) {
+        if (!files.length) {
+          listBox.innerHTML = '';
+        } else {
+          listBox.innerHTML = files.map(function (f) {
+            const name = TJ.esc(f.name || '');
+            const size = f.size ? TJ.formatBytes(f.size) : '';
+            const mod = f.modified ? String(f.modified).replace(/GMT/i, '').trim() : '';
+            return '<div class="webdav-row">'
+              + '<div class="webdav-row-main"><b>' + name + '</b>'
+              + '<span>' + TJ.esc([size, mod].filter(Boolean).join(' · ')) + '</span></div>'
+              + '<button type="button" class="mini-pill primary" data-act="webdav-restore-file" data-name="' + name + '">恢复</button>'
+              + '</div>';
+          }).join('');
+        }
+      }
+      return;
+    }
+    if (type === 'downloaded' && info) {
+      if (box) box.textContent = message || '正在读取备份文件…';
+      try {
+        const raw = readWebdavDownloadText(info.size || 0);
+        if (!raw) {
+          if (box) box.textContent = '备份文件为空，无法恢复';
+          TJ.toast('备份文件为空');
+          return;
+        }
+        if (box) box.textContent = '已下载 ' + (info.name || '') + '，请在弹窗确认合并或覆盖';
+        openImportPreview(raw, '坚果云 · ' + (info.name || ''));
+      } catch (err) {
+        if (box) box.textContent = '读取下载缓存失败，请重试';
+        TJ.toast('读取云端备份失败');
+      }
+    }
   };
 
   window.TJ_OTA_EVENT = function (type, message, payloadJson) {

@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.6-local",
-  "minNativeVersion": 25,
-  "notes": "v2.9.6 修复底栏切换瞬间下沉：为 html 补充 overflow-x:clip 阻止横移入场撑宽移动端视口，底栏改 margin:0 auto + top:auto，移除水滴垂直压扁 dropletSquash 与弹簧过冲，tab 横移切换收敛为 12px/0.26s",
-  "publishedAt": "2026-12-31T10:11:50.680Z",
+  "version": "2.10.0-local",
+  "minNativeVersion": 26,
+  "notes": "v2.10.0 新增坚果云 WebDAV 云备份与恢复：锁死官方 dav.jianguoyun.com，应用密码仅存本机私有目录，支持文字备份与含照片完整备份分片上传/下载，恢复复用差异预览、合并/覆盖与快照保护",
+  "publishedAt": "2026-12-31T11:15:13.338Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "101a31b06727aad9bafc1a8cf0a4e380587c0909d3cb025d90d30cf0946abd68",
-      "size": 157124
+      "sha256": "2f7706d4f23cb19eccbaf3ad72815eef63065c06223de97fc70d59f264a3ae1f",
+      "size": 164830
     },
     {
       "path": "js/barcode.js",
@@ -37,8 +37,8 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "3e8ba49f0c8d81cb041f6b32c0a21edc07b20bc91c4326fb10be49bb43413a40",
-      "size": 27977
+      "sha256": "349f2695674a2d40805285a9269ef203a559fe37db4fdb9fda47a6f13d213f8d",
+      "size": 27978
     },
     {
       "path": "js/cutout.js",
@@ -77,16 +77,16 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "3fce6dad567d5082740dc5048769d9f963d6e865169c4194981d5cde3617bc99",
-      "size": 122411
+      "sha256": "d5809d66bd589e606578515c78554a4fb516c25fddfac95410bf8794b2b33614",
+      "size": 125899
     },
     {
       "path": "styles.css",
-      "sha256": "4ec912e21ef7c2d1c2e5d9acec621a2f404213f5bcb3e40fab3346bb6f86eb50",
-      "size": 119657
+      "sha256": "dc487f1a6a3352222fbe311f5345970d21df5573a67bb799c70dc92fc045be71",
+      "size": 120210
     }
   ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.9.2-local/tasting-journal-2.9.2-local-debug.apk",
-  "apkSha256": "17b8d59aa592ef6290793f454ed1e6737e34fef5d3c0a25ae9b8d00ae5c004ca",
-  "apkSize": 351177
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.10.0-local/tasting-journal-2.10.0-local-debug.apk",
+  "apkSha256": "625b6b823df46bdc46b530a167db86993c73669205edad210ad3a42898b3e783",
+  "apkSize": 369170
 }

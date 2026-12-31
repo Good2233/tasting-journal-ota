@@ -1717,6 +1717,49 @@ window.TJ = window.TJ || {};
           + '</div>'
         : '')
       + '</section>'
+      + '<div class="section-head"><span class="section-title">坚果云 WebDAV 云备份</span></div>'
+      + (function () {
+        const native = window.TastingNative;
+        const hasWd = Boolean(native && native.webdavGetState);
+        if (!hasWd) {
+          return '<section class="card form-card">'
+            + '<p class="section-note">坚果云 WebDAV 云备份仅在 Android 安装包内运行（原生 HTTPS 直连 <code>dav.jianguoyun.com</code>，无浏览器跨域限制，应用密码仅存本机私有存储，不入备份）。</p>'
+            + '</section>';
+        }
+        let wd = { configured: false, account: '', hasPassword: false, dir: '品鉴手记备份', lastBackupAt: '', lastBackupName: '', lastBackupSize: 0 };
+        try { wd = Object.assign(wd, JSON.parse(native.webdavGetState() || '{}')); } catch (err) { /* ignore */ }
+        const lastInfo = wd.lastBackupAt
+          ? (wd.lastBackupAt + ' · ' + (wd.lastBackupName || '') + (wd.lastBackupSize ? '（' + TJ.formatBytes(wd.lastBackupSize) + '）' : ''))
+          : '尚未上传';
+        return '<section class="card form-card">'
+          + '<p class="section-note">仅锁死官方域名 <code>dav.jianguoyun.com</code>；应用密码仅保存在本机应用私有目录，不会写入备份或 <code>localStorage</code>。获取路径：坚果云网页版 → 账户信息 → 安全选项 → 第三方应用管理 → 生成应用密码。</p>'
+          + '<div class="specs">'
+          + ui.spec('连接状态', wd.configured ? ('已配置 · ' + wd.account) : '未配置')
+          + ui.spec('上次云备份', lastInfo)
+          + '</div>'
+          + '<div class="field"><label for="wd-account">坚果云邮箱</label>'
+          + '<input id="wd-account" type="email" autocomplete="username" value="' + esc(wd.account || '') + '" placeholder="your@email.com"></div>'
+          + '<div class="two-col">'
+          + '<div class="field"><label for="wd-password">应用密码</label>'
+          + '<input id="wd-password" type="password" autocomplete="new-password" value="" placeholder="' + (wd.hasPassword ? '已保存，留空不变' : '第三方应用密码') + '"></div>'
+          + '<div class="field"><label for="wd-dir">云端目录名</label>'
+          + '<input id="wd-dir" value="' + esc(wd.dir || '品鉴手记备份') + '" placeholder="品鉴手记备份"></div>'
+          + '</div>'
+          + '<div id="webdav-status-box" class="hint ota-status-box"></div>'
+          + '<div class="action-grid">'
+          + '<button type="button" class="btn btn-primary btn-small" data-act="webdav-save-test">保存并测试连接</button>'
+          + '<button type="button" class="btn btn-ghost btn-small"' + (wd.configured ? '' : ' disabled') + ' data-act="webdav-clear">清除凭据</button>'
+          + '</div>'
+          + (wd.configured
+            ? '<div class="action-grid export-extra">'
+              + '<button type="button" class="btn btn-ghost btn-small" data-act="webdav-backup-text">备份文字数据</button>'
+              + '<button type="button" class="btn btn-dark btn-small" data-act="webdav-backup-full">完整备份（含照片）</button>'
+              + '</div>'
+              + '<button type="button" class="btn btn-ghost full btn-small import-toggle" data-act="webdav-list">查看云端备份并恢复</button>'
+              + '<div id="webdav-list-box" class="webdav-list-box"></div>'
+            : '')
+          + '</section>';
+      })()
       + (function () {
         const snap = store.snapshotInfo();
         const auto = store.autoBackupInfo();
