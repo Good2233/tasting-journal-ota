@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.9.3-local';
+  TJ.APP_VERSION = '2.9.4-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -228,83 +228,245 @@ window.TJ = window.TJ || {};
   TJ.unitPriceInfo = function (price, currency, specText, priceUnit) {
     const p = Number(price);
     if (!Number.isFinite(p) || p <= 0) return null;
-    const norm = function (v) { return String(v || '').replace(/[×xX✕]/g, '*').replace(/\s+/g, ''); };
-    const parseMeasure = function (raw) {
-      const s = norm(raw);
-      if (!s) return null;
-      const mulBefore = s.match(/(\d+)(?:盒|瓶|罐|听|袋|包|杯|桶|支|根|片|枚|块|个|件|条|套|份|组)?\*(\d+(?:\.\d+)?)(kg|l|g|ml)(?![a-z])/i);
-      const mulAfter = !mulBefore ? s.match(/(\d+(?:\.\d+)?)(kg|l|g|ml)\*(\d+)/i) : null;
-      const single = !mulBefore && !mulAfter ? s.match(/(\d+(?:\.\d+)?)(kg|l|g|ml)(?![a-z])/i) : null;
-      let qty = 0;
-      let unit = '';
-      let hasMul = false;
-      if (mulBefore) {
-        qty = Number(mulBefore[1]) * Number(mulBefore[2]);
-        unit = mulBefore[3].toLowerCase();
-        hasMul = true;
-      } else if (mulAfter) {
-        qty = Number(mulAfter[1]) * Number(mulAfter[3]);
-        unit = mulAfter[2].toLowerCase();
-        hasMul = true;
-      } else if (single) {
-        qty = Number(single[1]);
-        unit = single[2].toLowerCase();
-      } else {
-        return null;
-      }
-      if (unit === 'kg' || unit === 'l') qty *= 1000;
-      if (!Number.isFinite(qty) || qty <= 0) return null;
-      return {
-        qty: qty,
-        baseUnit: (unit === 'ml' || unit === 'l') ? '100ml' : '100g',
-        hasMul: hasMul,
-        rawNorm: s
-      };
-    };
-    const packPat = /(\d+)(盒|瓶|罐|听|袋|包|杯|桶|支|根|片|枚|块|个|件|条|套|份|组)/;
-    const specNorm = norm(specText);
-    const unitNorm = norm(priceUnit);
-    const mSpec = parseMeasure(specText);
-    const mUnit = parseMeasure(priceUnit);
-    let chosen = null;
-    let packCount = 1;
-    let packUnit = '';
 
-    // 单位本身自带容量/重量（如咖啡 100g / 227g）时，标价即为该单位价格
-    if (mUnit) {
-      chosen = mUnit;
-    } else if (mSpec) {
-      chosen = mSpec;
-      const pack = unitNorm.match(packPat);
-      const specAlreadyPacked = mSpec.hasMul || packPat.test(specNorm) || specNorm.indexOf('共') !== -1;
-      if (pack && !specAlreadyPacked) {
-        const n = Number(pack[1]);
-        if (Number.isFinite(n) && n > 1) {
-          packCount = n;
-          packUnit = pack[2];
+    const CN_DIGIT = { '零': 0, '一': 1, '二': 2, '两': 2, '俩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+    const parseCnNum = function (token) {
+      if (!token) return NaN;
+      if (token === '半') return 0.5;
+      if (/^\d+(?:\.\d+)?$/.test(token)) return Number(token);
+      if (token.indexOf('点') !== -1) {
+        const parts = token.split('点');
+        const intPart = parts[0] ? parseCnNum(parts[0]) : 0;
+        let fracStr = '';
+        for (let i = 0; i < parts[1].length; i += 1) {
+          const d = CN_DIGIT[parts[1][i]];
+          if (d === undefined) return NaN;
+          fracStr += String(d);
+        }
+        return intPart + Number('0.' + (fracStr || '0'));
+      }
+      let total = 0;
+      let cur = 0;
+      for (let i = 0; i < token.length; i += 1) {
+        const ch = token[i];
+        if (ch === '百') { total += (cur || 1) * 100; cur = 0; }
+        else if (ch === '十') { total += (cur || 1) * 10; cur = 0; }
+        else if (Object.prototype.hasOwnProperty.call(CN_DIGIT, ch)) { cur = CN_DIGIT[ch]; }
+        else return NaN;
+      }
+      return total + cur;
+    };
+
+    const BASE_Q = '盒|瓶|罐|听|袋|包|杯|桶|支|根|片|枚|块|个|件|条|套|份|组|卷|板|颗|粒|砖';
+    const GROUP_Q = '排|列|提|联|连|箱|扎|捆|束|串|托|摞|叠|层|格|兜|手|打';
+    const ALL_Q = BASE_Q + '|' + GROUP_Q;
+    const MASS_U = 'kg|公斤|千克|市斤|斤|公升|升|毫升|ml|两|克|g|l';
+    const UNIT_RE = new RegExp('([零一二两俩三四五六七八九十百半]+(?:点[零一二三四五六七八九]+)?)(?=(?:' + MASS_U + '|' + ALL_Q + '))', 'gi');
+    const normalize = function (raw) {
+      return String(raw || '')
+        .replace(/[（(]/g, '*').replace(/[）)]/g, '')
+        .replace(/×|x|X|✕/g, '*')
+        .replace(/每(?:排|列|提|盒|瓶|罐|听|袋|包|杯|桶|箱|打|扎|捆|组|层|板)/g, '*')
+        .replace(/内含|包含|合计|共含|共|装/g, '*')
+        .replace(UNIT_RE, function (m) {
+          const n = parseCnNum(m);
+          return Number.isFinite(n) && n > 0 ? String(n) : m;
+        })
+        // 如 12盒/箱 -> 12盒；保留 1L/盒 里的容量
+        .replace(new RegExp('(\\d+(?:\\.\\d+)?(?:' + ALL_Q + '))\\s*/\\s*(?:' + GROUP_Q + ')', 'g'), '$1')
+        .replace(/\/(?:盒|瓶|罐|听|袋|包|杯|桶|支|根|片|枚|块|个|件|条|套|份|组)/g, '')
+        .replace(/\s+/g, '')
+        .replace(/\*+/g, '*')
+        .replace(/^\*|\*$/g, '');
+    };
+
+    const parsePackInfo = function (raw) {
+      const s = normalize(raw);
+      if (!s) return null;
+      const baseRe = new RegExp('^(?:' + BASE_Q + ')$');
+      const groupRe = new RegExp('^(?:' + GROUP_Q + ')$');
+      const tokRe = new RegExp('(\\d+(?:\\.\\d+)?)(?:(' + MASS_U + ')|(' + ALL_Q + '))?', 'gi');
+      let measure = null;
+      const factors = [];
+      let m;
+      while ((m = tokRe.exec(s)) !== null) {
+        const val = Number(m[1]);
+        if (!Number.isFinite(val) || val <= 0) continue;
+        if (m[2]) {
+          const u = m[2].toLowerCase();
+          let mult = 1;
+          let baseUnit = '100g';
+          if (u === 'kg' || u === '公斤' || u === '千克') { mult = 1000; baseUnit = '100g'; }
+          else if (u === '斤' || u === '市斤') { mult = 500; baseUnit = '100g'; }
+          else if (u === '两') { mult = 50; baseUnit = '100g'; }
+          else if (u === 'g' || u === '克') { mult = 1; baseUnit = '100g'; }
+          else if (u === 'l' || u === '升' || u === '公升') { mult = 1000; baseUnit = '100ml'; }
+          else if (u === 'ml' || u === '毫升') { mult = 1; baseUnit = '100ml'; }
+          measure = { qty: val * mult, baseUnit: baseUnit };
+        } else {
+          const q = m[3] || '';
+          // 如「6连包 / 4联杯」中连/联只是修饰词，跳过重复计数并保留后面真正的容器字
+          if (q === '打') {
+            factors.push({ count: val * 12, q: '打', isGroup: true, isDozen: true });
+          } else if (q === '连' || q === '联') {
+            factors.push({ count: val, q: '', isGroup: true, isChain: true });
+          } else {
+            factors.push({ count: val, q: q, isGroup: groupRe.test(q), isBase: baseRe.test(q) });
+          }
         }
       }
-    }
-    if (!chosen) return null;
-    const totalQty = chosen.qty * packCount;
-    const per100 = (p / totalQty) * 100;
+      // 补抓「4联包 / 6连杯」紧随的容器字作为 leafUnit
+      const chainLeaf = s.match(new RegExp('[连联](' + BASE_Q + ')'));
+      let count = 1;
+      let leafUnit = chainLeaf ? chainLeaf[1] : '';
+      let groupUnit = '';
+      let groupCount = 1;
+      let hasExplicitMul = s.indexOf('*') !== -1 || factors.length > 1;
+      for (let i = 0; i < factors.length; i += 1) {
+        count *= factors[i].count;
+        if (factors[i].isBase) leafUnit = factors[i].q;
+        else if (factors[i].isGroup && !factors[i].isChain && !factors[i].isDozen) {
+          groupUnit = factors[i].q;
+          groupCount = factors[i].count;
+        }
+      }
+      // 单独「排 / 提 / 列 / 箱」无数字时也标记为分组词，方便提示用户补全每排数量
+      const bareGroupMatch = !factors.length && !measure ? s.match(new RegExp('(' + GROUP_Q + ')')) : null;
+      if (bareGroupMatch && bareGroupMatch[1] === '打') {
+        count = 12;
+        hasExplicitMul = true;
+      }
+      const unexpandedGroup = (bareGroupMatch && bareGroupMatch[1] !== '打' ? bareGroupMatch[1] : '')
+        || (!leafUnit && groupUnit && factors.length === 1 && !factors[0].isDozen ? groupUnit : '');
+      return {
+        rawNorm: s,
+        measure: measure,
+        count: count,
+        leafUnit: leafUnit,
+        groupUnit: groupUnit,
+        groupCount: groupCount,
+        hasExplicitMul: hasExplicitMul,
+        hasFactors: factors.length > 0,
+        unexpandedGroup: unexpandedGroup
+      };
+    };
+
+    const specP = parsePackInfo(specText);
+    const unitP = parsePackInfo(priceUnit);
     const sym = TJ.CURRENCY_SYMBOLS[String(currency || 'CNY').toUpperCase()] || '¥';
     const fmt = function (v) { return v >= 10 ? v.toFixed(1) : v.toFixed(2); };
-    const perPack = packCount > 1 ? (p / packCount) : 0;
+    const fmtTotalMeasure = function (qty, baseUnit) {
+      if (baseUnit === '100ml') {
+        if (qty >= 1000) return (qty % 1000 === 0 ? (qty / 1000) : Number((qty / 1000).toFixed(2))) + ' L';
+        return Math.round(qty) + ' ml';
+      }
+      if (qty >= 1000) return (qty % 1000 === 0 ? (qty / 1000) : Number((qty / 1000).toFixed(2))) + ' kg';
+      return Math.round(qty) + ' g';
+    };
+
+    let measure = null;
+    let packCount = 1;
+    let packUnit = '';
+    let ambiguousGroup = '';
+    let redundantUnit = false;
+
+    if (unitP && unitP.measure) {
+      // 单位本身自带容量/重量（如咖啡 100g / 227g）时，标价即为该单位价格
+      measure = unitP.measure;
+      packCount = unitP.count || 1;
+      packUnit = unitP.leafUnit || '';
+      redundantUnit = Boolean(!unitP.hasExplicitMul && Math.abs(measure.qty - 100) < 0.001 && packCount === 1);
+    } else if (specP && specP.measure) {
+      measure = specP.measure;
+      packCount = specP.count || 1;
+      packUnit = specP.leafUnit || '';
+      if (unitP && unitP.hasFactors) {
+        if (unitP.groupUnit && specP.groupUnit && unitP.groupUnit === specP.groupUnit && specP.groupCount > 0) {
+          // 如 单位=2排 + 规格=1排6罐×330ml -> 放大 2/1 倍 = 12罐
+          const ratio = unitP.groupCount / specP.groupCount;
+          if (ratio > 1) packCount = Math.round(packCount * ratio);
+        } else if (unitP.groupUnit && !specP.groupUnit && specP.count > 1 && unitP.leafUnit === '') {
+          // 如 单位=2排 + 规格=4杯×100g -> 2 × 4 = 8杯
+          packCount = unitP.count * specP.count;
+        } else if (!specP.hasExplicitMul && unitP.count > 1) {
+          // 如 单位=12盒（或一打 / 1排6瓶） + 规格=1L -> 12 × 1L
+          packCount = unitP.count;
+          if (unitP.leafUnit) packUnit = unitP.leafUnit;
+        } else if (specP.count === 1 && unitP.count > 1) {
+          packCount = unitP.count;
+          if (unitP.leafUnit) packUnit = unitP.leafUnit;
+        }
+      }
+      if (unitP && unitP.unexpandedGroup && !unitP.leafUnit && packCount === 1) {
+        ambiguousGroup = unitP.unexpandedGroup;
+      }
+      // 只有单个容器单位但单位为「1排6瓶」等已展开结构时补齐容器名
+      if (!packUnit && packCount > 1 && unitP && unitP.leafUnit) packUnit = unitP.leafUnit;
+      if (!packUnit && packCount > 1) packUnit = '件';
+    } else {
+      // 无容量/重量时，若能解析出多件总数（如 1排6盒 / 12盒 / 一打），也折算单件价
+      const cntSrc = (specP && specP.count > 1) ? specP : ((unitP && unitP.count > 1) ? unitP : null);
+      if (!cntSrc) return null;
+      const totalCnt = (specP && unitP && unitP.groupUnit && !specP.groupUnit && specP.count > 1 && !unitP.leafUnit)
+        ? unitP.count * specP.count
+        : cntSrc.count;
+      const pUnit = cntSrc.leafUnit || (specP && specP.leafUnit) || (unitP && unitP.leafUnit) || '件';
+      const perPack = p / totalCnt;
+      const pLabel = sym + fmt(perPack) + ' / ' + pUnit;
+      return {
+        per100: null,
+        hasMeasure: false,
+        baseUnit: '',
+        packCount: totalCnt,
+        packUnit: pUnit,
+        packLabel: pLabel,
+        label: pLabel,
+        summary: '共 ' + totalCnt + ' ' + pUnit,
+        note: '',
+        redundantUnit: false
+      };
+    }
+
+    const totalQty = measure.qty * packCount;
+    const per100 = (p / totalQty) * 100;
+    const label = sym + fmt(per100) + ' / ' + measure.baseUnit;
+    const packLabel = packCount > 1 ? (sym + fmt(p / packCount) + ' / ' + (packUnit || '件')) : '';
+    const totalStr = fmtTotalMeasure(totalQty, measure.baseUnit);
+    const summary = packCount > 1
+      ? ('共 ' + packCount + ' ' + (packUnit || '件') + '（' + totalStr + '）')
+      : ('按 ' + totalStr + ' 折算');
+    const note = ambiguousGroup
+      ? ('如「' + ambiguousGroup + '」含多件，请写如 1' + ambiguousGroup + '6盒 或规格填 6×' + totalStr.replace(/\s+/g, ''))
+      : '';
     return {
       per100: per100,
-      baseUnit: chosen.baseUnit,
+      hasMeasure: true,
+      baseUnit: measure.baseUnit,
       packCount: packCount,
-      packLabel: packCount > 1 ? (sym + fmt(perPack) + ' / ' + packUnit) : '',
-      label: sym + fmt(per100) + ' / ' + chosen.baseUnit,
-      redundantUnit: Boolean(mUnit && !mUnit.hasMul && Math.abs(mUnit.qty - 100) < 0.001)
+      packUnit: packUnit,
+      packLabel: packLabel,
+      label: label,
+      summary: summary,
+      note: note,
+      redundantUnit: redundantUnit
     };
   };
 
   TJ.unitPriceLabel = function (price, currency, specText, priceUnit) {
     const info = TJ.unitPriceInfo(price, currency, specText, priceUnit);
     if (!info) return '';
-    return info.packLabel ? (info.packLabel + ' · ' + info.label) : info.label;
+    return (info.packLabel && info.hasMeasure !== false) ? (info.packLabel + ' · ' + info.label) : info.label;
+  };
+
+  TJ.unitPricePreviewText = function (price, currency, specText, priceUnit) {
+    const p = Number(price);
+    if (!Number.isFinite(p) || p <= 0 || (!String(specText || '').trim() && !String(priceUnit || '').trim())) return '';
+    const info = TJ.unitPriceInfo(price, currency, specText, priceUnit);
+    if (!info) return '暂无法折算：可填容量/重量（如 1L / 250ml / 2排×4杯）或件数（如 1排6盒 / 一打）';
+    const parts = [info.packLabel && info.hasMeasure !== false ? (info.packLabel + ' · ' + info.label) : info.label];
+    let text = '智能折算：' + info.summary + ' → 约 ' + parts[0];
+    if (info.note) text += '（' + info.note + '）';
+    return text;
   };
 
   TJ.SOURCE_TYPES = ['官方', '访谈', '包装文案', '自己推测'];

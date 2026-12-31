@@ -458,9 +458,10 @@ window.TJ = window.TJ || {};
           if (!st || !st.scoredCount) return null;
           const avgS = st.avgNum;
           const uInfo = TJ.unitPriceInfo ? TJ.unitPriceInfo(price, p.currency, p.spec, p.priceUnit) : null;
-          const basis = uInfo ? uInfo.per100 : price;
-          const basisText = uInfo ? uInfo.label : ('¥' + TJ.money(price));
-          return { product: p, avg: avgS, basisText: basisText, hasUnit: Boolean(uInfo), ratio: (avgS / basis) * 10 };
+          const hasMetric = Boolean(uInfo && uInfo.hasMeasure !== false && Number.isFinite(uInfo.per100) && uInfo.per100 > 0);
+          const basis = hasMetric ? uInfo.per100 : price;
+          const basisText = hasMetric ? uInfo.label : (uInfo && uInfo.packLabel ? uInfo.packLabel : ('¥' + TJ.money(price)));
+          return { product: p, avg: avgS, basisText: basisText, hasUnit: hasMetric, ratio: (avgS / basis) * 10 };
         }).filter(Boolean).sort(function (a, b) {
           if (a.hasUnit !== b.hasUnit) return a.hasUnit ? -1 : 1;
           return b.ratio - a.ratio;
@@ -932,7 +933,7 @@ window.TJ = window.TJ || {};
       : '';
     const unitInfo = TJ.unitPriceInfo ? TJ.unitPriceInfo(item.price, item.currency, item.spec, item.priceUnit) : null;
     const unitPrice = unitInfo && !unitInfo.redundantUnit
-      ? (unitInfo.packLabel ? unitInfo.packLabel + ' · ' + unitInfo.label : unitInfo.label)
+      ? (unitInfo.packLabel && unitInfo.hasMeasure !== false ? unitInfo.packLabel + ' · ' + unitInfo.label : unitInfo.label)
       : '';
     const metaSpecs = [
       ui.spec('规格', item.spec),
@@ -1132,9 +1133,12 @@ window.TJ = window.TJ || {};
       + '<div class="field"><label for="p-ingredients">配料表（推荐填，方便 PK 对比）</label>'
       + '<textarea id="p-ingredients" rows="2" placeholder="' + esc(ingPlaceholder) + '">' + esc(d.ingredients || '') + '</textarea></div>'
       + '<div class="three-col">'
-      + '<div class="field"><label for="p-spec">规格</label><input id="p-spec" value="' + esc(d.spec) + '" placeholder="如 250ml"></div>'
+      + '<div class="field"><label for="p-spec">规格</label><input id="p-spec" value="' + esc(d.spec) + '" placeholder="如 1L / 2排4杯"></div>'
       + '<div class="field"><label for="p-price">参考价</label><input id="p-price" type="number" step="0.01" inputmode="decimal" value="' + esc(d.price) + '"></div>'
-      + '<div class="field"><label for="p-price-unit">单位</label><input id="p-price-unit" value="' + esc(d.priceUnit) + '" placeholder="盒/袋"></div>'
+      + '<div class="field"><label for="p-price-unit">单位</label><input id="p-price-unit" value="' + esc(d.priceUnit) + '" placeholder="如 12盒 / 一排"></div>'
+      + '</div>'
+      + '<div id="p-unit-price-preview" class="hint price-preview-hint">'
+      + esc(TJ.unitPricePreviewText ? TJ.unitPricePreviewText(d.price, d.currency, d.spec, d.priceUnit) : '')
       + '</div>'
       + '<div class="field"><label>图鉴底色</label>' + ui.colorSwatches(d.color || store.categoryColor(d.categoryId), 'p-color', 'pick-product-color') + '</div>'
       + '<div class="field"><label>产品封面（可选）</label>'

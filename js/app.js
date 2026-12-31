@@ -3399,6 +3399,12 @@ window.TJ = window.TJ || {};
     } else if (state.currentHead === 'record-edit' && state.recordDraft && /^(r-|rf_|qc-)/.test(id)) {
       schedulePersistDraft();
     } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(id)) {
+      if (id === 'p-spec' || id === 'p-price' || id === 'p-price-unit' || id === 'p-currency') {
+        const prevEl = document.getElementById('p-unit-price-preview');
+        if (prevEl && TJ.unitPricePreviewText) {
+          prevEl.textContent = TJ.unitPricePreviewText(TJ.val('p-price'), TJ.val('p-currency') || state.productDraft.currency, TJ.val('p-spec'), TJ.val('p-price-unit'));
+        }
+      }
       schedulePersistProductDraft();
     }
   });
@@ -3436,6 +3442,12 @@ window.TJ = window.TJ || {};
       }
       schedulePersistProductDraft();
     } else if (state.currentHead === 'product-edit' && state.productDraft && /^(p-|pf_)/.test(target.id)) {
+      if (target.id === 'p-spec' || target.id === 'p-price' || target.id === 'p-price-unit' || target.id === 'p-currency') {
+        const prevEl = document.getElementById('p-unit-price-preview');
+        if (prevEl && TJ.unitPricePreviewText) {
+          prevEl.textContent = TJ.unitPricePreviewText(TJ.val('p-price'), TJ.val('p-currency') || state.productDraft.currency, TJ.val('p-spec'), TJ.val('p-price-unit'));
+        }
+      }
       schedulePersistProductDraft();
     } else if (target.id === 'qc-category' && state.recordDraft) {
       captureRecordDraft();

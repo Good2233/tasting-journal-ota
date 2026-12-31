@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.3-local",
+  "version": "2.9.4-local",
   "minNativeVersion": 25,
-  "notes": "v2.9.3 修复折算单价：结合「单位（如 12盒）」与「规格（如 1L / 1000ml）」正确按总容量折算每盒与每 100ml/100g 价格，支持 12x250ml / 1L*12 / 12盒×1L，避免咖啡 100g 等直接容量重复展示",
-  "publishedAt": "2026-12-31T09:26:30.107Z",
+  "notes": "v2.9.4 智能折算单价：支持中文数字（一排/两排/十二盒/五百毫升/一斤）、多级嵌套包装（一列4罐/2排每排4杯/1排6盒/4联包/一打/半打/2排×1排6罐）与纯件数折算；编辑产品页新增实时折算预览与模糊单位补全提示",
+  "publishedAt": "2026-12-31T09:29:55.801Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "85931b823a4c16c7c69bb4a3066c17e6610ec01d0ddd9226ce99a09ba33d90f2",
-      "size": 156570
+      "sha256": "d2330a7cee2398a4e324ef929d79e2c7e979b80ec3a923f07e5fdae09aa0bc0f",
+      "size": 157410
     },
     {
       "path": "js/barcode.js",
@@ -37,8 +37,8 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "8998f44066b17c89c660e8ba114470664b3c1e9baddc646bd652f9990720a5d5",
-      "size": 19787
+      "sha256": "ff1d51c342fcad341f59b70cc3d5120e2de65f2ae165b7c13263a85370bd7c21",
+      "size": 27977
     },
     {
       "path": "js/cutout.js",
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "21fb84fa208dab55d119c2963adf5bc62c1a21ac7c3de0f0eb63eb1b2382ec92",
-      "size": 121981
+      "sha256": "3fce6dad567d5082740dc5048769d9f963d6e865169c4194981d5cde3617bc99",
+      "size": 122411
     },
     {
       "path": "styles.css",
-      "sha256": "2a82af811d9e4d814551492530dae6fa06c74ed00079ce47b42fd89794c4703c",
-      "size": 119494
+      "sha256": "ba72fb496c36b3ffb27521c258c97b3e2e3ebdd13bf56a86a582d67c4a6d7d10",
+      "size": 119640
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.9.2-local/tasting-journal-2.9.2-local-debug.apk",
