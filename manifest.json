@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.2.1-local",
-  "minNativeVersion": 19,
-  "notes": "v2.2.1 全部上传贴纸、缩略图、详情预览与默认贴纸统一恢复饱满多彩渐变底色（保留紧凑方框尺寸），并移除插画背后多余细横线",
-  "publishedAt": "2026-12-31T03:20:47.968Z",
+  "version": "2.2.2-local",
+  "minNativeVersion": 20,
+  "notes": "v2.2.2 根治原生端 OTA 未生效 Bug（改用单文件内联 + 随机 CSP nonce + loadDataWithBaseURL 保留原 file:// 数据源），设置页新增实际运行版本校验",
+  "publishedAt": "2026-12-31T03:32:29.718Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -32,7 +32,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "6e337760e894a804515bd870060b0b82777268de98cedfda9d759d19658fd623",
+      "sha256": "c6de5c4671fa0c079b61795c74139e058719cd78427546c09ce46c9c2c9a9a60",
       "size": 15640
     },
     {
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "a74040260f44a2426f542704074eec915dff5cdb44ffc2106163561838753809",
-      "size": 110991
+      "sha256": "97071fc2d55f4a514306c56d17fcb09cb54163d21e3337024c212f616eb175dd",
+      "size": 111412
     },
     {
       "path": "styles.css",

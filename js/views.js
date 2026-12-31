@@ -1713,9 +1713,14 @@ window.TJ = window.TJ || {};
         const curLabel = otaState.activeVersion
           ? ('热更新 ' + otaState.activeVersion + '（内置 ' + (otaState.nativeName || TJ.APP_VERSION) + '）')
           : ('内置 ' + (otaState.nativeName || TJ.APP_VERSION) + '（原生 ' + (otaState.nativeCode || '?') + '）');
+        const mismatch = Boolean(otaState.activeVersion && otaState.activeVersion !== TJ.APP_VERSION);
         return '<section class="card form-card">'
           + '<p class="section-note">原生端已锁死官方更新域并强制校验 ECDSA P-256 清单签名（<code>manifest.sig</code>）与逐文件 SHA-256，防止清单被篡改或误填恶意源；校验失败或启动异常自动回退内置版本。</p>'
-          + '<div class="specs">' + ui.spec('当前资源', curLabel) + '</div>'
+          + '<div class="specs">'
+          + ui.spec('实际运行', TJ.APP_VERSION)
+          + ui.spec('当前资源', curLabel)
+          + '</div>'
+          + (mismatch ? '<p class="hint warn-hint">检测到资源包标记（' + esc(otaState.activeVersion) + '）与实际运行版本（' + esc(TJ.APP_VERSION) + '）不一致，请点「恢复内置版本」或升级最新 APK。</p>' : '')
           + '<div class="field ota-url-field"><label for="ota-manifest-url">官方更新源（已锁定）</label>'
           + '<select id="ota-manifest-url">'
           + sources.map(function (s) {
