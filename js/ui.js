@@ -539,7 +539,11 @@ window.TJ = window.TJ || {};
 
   function colorSwatches(selected, inputId, actName) {
     const active = TJ.safeColor(selected, TJ.COLOR_SWATCHES[0]).toUpperCase();
-    const quick = TJ.COLOR_SWATCHES.slice(0, 7);
+    // 均匀横跨 360° 色相环的 7 个快捷色，避免只展示暖棕与绿色
+    const balanced = ['#9E3E2E', '#A97E3C', '#647441', '#3A646B', '#475E79', '#6B5578', '#7F4C5A'];
+    const quick = balanced.every(function (hex) { return TJ.COLOR_SWATCHES.indexOf(hex) !== -1; })
+      ? balanced
+      : TJ.COLOR_SWATCHES.slice(0, 7);
     const inQuick = quick.some(function (hex) { return hex.toUpperCase() === active; });
     return '<div class="swatch-row" data-swatch-group="' + esc(inputId) + '">'
       + '<input id="' + esc(inputId) + '" type="hidden" value="' + esc(active) + '">'

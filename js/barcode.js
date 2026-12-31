@@ -68,12 +68,21 @@ window.TJ = window.TJ || {};
     const video = document.getElementById('barcode-video');
     if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) return;
     try {
-      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      if (!video.isConnected) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+        return;
+      }
+      scanStream = stream;
       video.srcObject = scanStream;
       await video.play();
       const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
       const tick = async function () {
-        if (!scanStream || !video.isConnected) return;
+        if (!scanStream) return;
+        if (!video.isConnected) {
+          stop();
+          return;
+        }
         try {
           const hits = await detector.detect(video);
           if (hits && hits.length && hits[0].rawValue) {

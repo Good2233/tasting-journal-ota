@@ -6,9 +6,9 @@ window.TJ = window.TJ || {};
   const ui = TJ.ui;
   const SERIF = '"Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "Georgia", serif';
   const PAPER_POSTER = {
-    amber: { stops: ['#f8f2e8', '#f2e8d9', '#ebe0d0'], ink: '#221d18', muted: '#73685c', orb2: 'rgba(236,184,88,0.26)', orb3: 'rgba(114,160,180,0.20)' },
-    matcha: { stops: ['#f3f7ee', '#ebf1e5', '#e4ece0'], ink: '#1b241e', muted: '#5f6f63', orb2: 'rgba(144,192,152,0.30)', orb3: 'rgba(212,206,144,0.24)' },
-    seasalt: { stops: ['#f1f6fa', '#e8f0f6', '#e0eaf2'], ink: '#18232d', muted: '#5a6d7e', orb2: 'rgba(132,186,222,0.30)', orb3: 'rgba(164,174,212,0.22)' }
+    amber: { stops: ['#f8f2e8', '#f2e8d9', '#ebe0d0'], ink: '#221d18', muted: '#73685c', accent: '#c64a2e', card: 'rgba(255,253,248,0.94)', orb2: 'rgba(236,184,88,0.26)', orb3: 'rgba(114,160,180,0.20)' },
+    matcha: { stops: ['#f3f7ee', '#ebf1e5', '#e4ece0'], ink: '#1b241e', muted: '#5f6f63', accent: '#3b6b4f', card: 'rgba(252,254,248,0.94)', orb2: 'rgba(144,192,152,0.30)', orb3: 'rgba(212,206,144,0.24)' },
+    seasalt: { stops: ['#f1f6fa', '#e8f0f6', '#e0eaf2'], ink: '#18232d', muted: '#5a6d7e', accent: '#3b6480', card: 'rgba(250,253,255,0.94)', orb2: 'rgba(132,186,222,0.30)', orb3: 'rgba(164,174,212,0.22)' }
   };
 
   function currentPaperSpec() {
@@ -269,7 +269,15 @@ window.TJ = window.TJ || {};
     const paper = currentPaperSpec();
     const ink = dark ? '#f4ede4' : paper.ink;
     const muted = dark ? '#a89c8e' : paper.muted;
-    const accent = pa.fg;
+    const accent = dark ? pa.fg : (paper.accent || pa.fg);
+    const monthTagCount = Object.create(null);
+    list.forEach(function (r) {
+      const p = store.product(r.productId);
+      if (p && Array.isArray(p.tags)) {
+        p.tags.forEach(function (t) { monthTagCount[t] = (monthTagCount[t] || 0) + 1; });
+      }
+    });
+    const monthTopTags = Object.keys(monthTagCount).sort(function (a, b) { return monthTagCount[b] - monthTagCount[a]; }).slice(0, 5);
     const plaque = recordPlaqueText(rec, prod);
 
     const w = 750;
@@ -616,7 +624,15 @@ window.TJ = window.TJ || {};
     const paper = currentPaperSpec();
     const ink = dark ? '#f4ede4' : paper.ink;
     const muted = dark ? '#a89c8e' : paper.muted;
-    const accent = pa.fg;
+    const accent = dark ? pa.fg : (paper.accent || pa.fg);
+    const monthTagCount = Object.create(null);
+    list.forEach(function (r) {
+      const p = store.product(r.productId);
+      if (p && Array.isArray(p.tags)) {
+        p.tags.forEach(function (t) { monthTagCount[t] = (monthTagCount[t] || 0) + 1; });
+      }
+    });
+    const monthTopTags = Object.keys(monthTagCount).sort(function (a, b) { return monthTagCount[b] - monthTagCount[a]; }).slice(0, 5);
 
     const w = 750;
     const h = 1080;
@@ -706,12 +722,13 @@ window.TJ = window.TJ || {};
     ctx.textAlign = 'left';
     ctx.fillStyle = ink;
     ctx.font = '700 24px sans-serif';
-    ctx.fillText('本月高分', 96, y);
+    ctx.fillText('本月榜单', 96, y);
     y += 44;
     if (!topRecs.length) {
       ctx.fillStyle = muted;
       ctx.font = '500 20px sans-serif';
-      ctx.fillText('等待你的第一条高分记录', 96, y);
+      ctx.fillText('等待你的第一条评分记录', 96, y);
+      y += 46;
     } else {
       topRecs.forEach(function (rec, idx) {
         const title = store.productTitle(store.product(rec.productId));
@@ -721,9 +738,38 @@ window.TJ = window.TJ || {};
         ctx.fillText((idx + 1) + '. ' + wrapCjk(ctx, title, w - 320, 1)[0], 96, y);
         ctx.textAlign = 'right';
         ctx.fillStyle = accent;
-        ctx.font = '800 24px sans-serif';
-        ctx.fillText(rec.score + ' / 10', w - 96, y);
+        ctx.font = '700 25px ' + SERIF;
+        ctx.fillText(rec.score + ' / 10', w - 96, y - 2);
         y += 46;
+      });
+    }
+
+    if (monthTopTags.length && y < h - 220) {
+      y += 22;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = ink;
+      ctx.font = '700 24px sans-serif';
+      ctx.fillText('高频风味词', 96, y);
+      y += 44;
+      let tx = 96;
+      ctx.font = '600 18px sans-serif';
+      monthTopTags.forEach(function (tag) {
+        const label = '#' + tag + ' ' + monthTagCount[tag];
+        const tw = ctx.measureText(label).width + 26;
+        if (tx + tw > w - 96) {
+          tx = 96;
+          y += 44;
+        }
+        if (y > h - 180) return;
+        roundRect(ctx, tx, y, tw, 34, 17);
+        ctx.fillStyle = dark ? 'rgba(255,240,224,0.1)' : 'rgba(132,118,98,0.1)';
+        ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, tx + 13, y + 17);
+        ctx.textBaseline = 'top';
+        tx += tw + 10;
       });
     }
 
@@ -794,9 +840,10 @@ window.TJ = window.TJ || {};
     }).slice(0, 3);
 
     const pa = posterAccentFor(topCatId ? store.categoryColor(topCatId) : '#9E3E2E', dark);
-    const accent = pa.fg;
-    const ink = dark ? '#f4ede2' : '#241d17';
-    const muted = dark ? '#a69888' : '#7a6f62';
+    const paperY = currentPaperSpec();
+    const accent = dark ? pa.fg : (paperY.accent || pa.fg);
+    const ink = dark ? '#f4ede2' : (paperY.ink || '#241d17');
+    const muted = dark ? '#a69888' : (paperY.muted || '#7a6f62');
 
     drawBackground(ctx, w, h, dark, accent);
     ctx.save();

@@ -1183,7 +1183,11 @@ window.TJ = window.TJ || {};
   }
 
   function csvCell(value) {
-    const str = String(value === undefined || value === null ? '' : value).replace(/\r?\n/g, ' ');
+    let str = String(value === undefined || value === null ? '' : value).replace(/\r?\n/g, ' ');
+    // 防 CSV 公式注入（保留纯负数如 -2.5）
+    if (/^[=+\-@\t\r]/.test(str) && !/^-\d+(?:\.\d+)?$/.test(str)) {
+      str = "'" + str;
+    }
     return /[",\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
   }
 
