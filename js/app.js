@@ -3245,6 +3245,14 @@ window.TJ = window.TJ || {};
           }
         });
       }
+      if (act === 'clear-diag') {
+        if (window.TastingNative && window.TastingNative.clearCrashDiagnostics) {
+          window.TastingNative.clearCrashDiagnostics();
+          TJ.toast('已清除本地诊断记录');
+          route(true);
+        }
+        return;
+      }
       if (act === 'toggle-import') { state.showImport = !state.showImport; return renderCurrentOnly(); }
       if (act === 'import-backup') return handleImportBackup();
       if (act === 'edit-category') {

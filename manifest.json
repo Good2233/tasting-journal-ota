@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.1-local",
-  "minNativeVersion": 24,
-  "notes": "v2.9.1 稳定性热修：移除重复全屏 feTurbulence SVG 噪点滤镜、取消底栏/水滴/遮罩多层嵌套模糊与高分徽章无限阴影重绘、移除贴纸滚动滤镜动画、收紧图片缓存峰值并避开冷启动首秒 ViewTransition",
-  "publishedAt": "2026-12-31T09:19:34.689Z",
+  "version": "2.9.2-local",
+  "minNativeVersion": 25,
+  "notes": "v2.9.2 崩溃诊断与 GPU 稳定版：含 v2.9.1 全部 GPU 减负修复，新增 Android 11+ 系统级退出原因读取、Java 异常与渲染进程崩溃记录（「设置 → 崩溃与退出诊断」一键复制），OTA 重载保留已编译着色器缓存",
+  "publishedAt": "2026-12-31T09:23:45.472Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "417623649c51b099a2d90038dc358c17563c85d4e4bb7e6f40fda294986c6510",
-      "size": 156290
+      "sha256": "85931b823a4c16c7c69bb4a3066c17e6610ec01d0ddd9226ce99a09ba33d90f2",
+      "size": 156570
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "7d35f7b0f27afa6600a6d295f95142c8977beaedc0c71701e80de523e40760cb",
+      "sha256": "075117e08c8d1ed9f913da9540317131000dcafb03216e2d820b874c3f5aa54d",
       "size": 17668
     },
     {
@@ -77,16 +77,16 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "7004abc555f7d4af2849e191fba1c58f0c6ab670e7c8a11155463ee8a240843a",
-      "size": 118468
+      "sha256": "e28b6c883eb999f5ddc00daa2864f8a17209cddf6e127047a1550d2944357a77",
+      "size": 121802
     },
     {
       "path": "styles.css",
-      "sha256": "cd3857e6993231c212e9bfe32256285b3324a91d0f3001fbb39e986b176f98c3",
-      "size": 119075
+      "sha256": "2a82af811d9e4d814551492530dae6fa06c74ed00079ce47b42fd89794c4703c",
+      "size": 119494
     }
   ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",
-  "apkSha256": "17bfe1d8b83c321f25a8bf3e987f5bc00fb50b68682da1345df14286f19dcd49",
-  "apkSize": 336568
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.9.2-local/tasting-journal-2.9.2-local-debug.apk",
+  "apkSha256": "17b8d59aa592ef6290793f454ed1e6737e34fef5d3c0a25ae9b8d00ae5c004ca",
+  "apkSize": 351177
 }

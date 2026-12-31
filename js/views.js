@@ -1856,6 +1856,51 @@ window.TJ = window.TJ || {};
           + '</div>'
           + '</section>';
       })()
+      + (function () {
+        if (!(window.TastingNative && window.TastingNative.getCrashDiagnostics)) return '';
+        let diag = null;
+        try { diag = JSON.parse(window.TastingNative.getCrashDiagnostics() || 'null'); } catch (err) { diag = null; }
+        if (!diag) return '';
+        const lines = [
+          '设备：' + [diag.brand, diag.model].filter(Boolean).join(' ') + ' · Android ' + (diag.release || '?') + ' (SDK ' + (diag.sdk || '?') + ')',
+          '版本：原生 ' + (diag.nativeName || '?') + ' (' + (diag.nativeCode || '?') + ') · 前端 ' + TJ.APP_VERSION + (diag.activeOtaVersion ? ' · OTA ' + diag.activeOtaVersion : ' · 内置资源')
+        ];
+        let headline = '暂未捕获到异常崩溃记录';
+        if (diag.lastUncaught && diag.lastUncaught.summary) {
+          headline = '上次 Java 异常：' + String(diag.lastUncaught.summary).slice(0, 60);
+          lines.push('', '[Java 未捕获异常 · ' + (diag.lastUncaught.time || '') + ']', diag.lastUncaught.summary);
+          if (diag.lastUncaught.stack) lines.push(diag.lastUncaught.stack);
+        }
+        if (diag.lastRenderGone && diag.lastRenderGone.time) {
+          const rgText = (diag.lastRenderGone.didCrash ? '渲染崩溃' : '系统回收') + ' · 次数 ' + (diag.lastRenderGone.count || 1)
+            + ' · 优先级 ' + (diag.lastRenderGone.priority || '?') + (diag.lastRenderGone.ota ? ' · OTA ' + diag.lastRenderGone.ota : '');
+          if (!diag.lastUncaught) headline = '上次 WebView 退出：' + rgText;
+          lines.push('', '[WebView 渲染进程退出 · ' + diag.lastRenderGone.time + ']', rgText);
+        }
+        const exits = Array.isArray(diag.exitReasons) ? diag.exitReasons : [];
+        if (exits.length) {
+          lines.push('', '[系统退出原因（近 ' + exits.length + ' 次）]');
+          exits.forEach(function (ex, idx) {
+            const mem = (ex.pssMb || ex.rssMb) ? (' · 内存 PSS ' + (ex.pssMb || 0) + 'MB / RSS ' + (ex.rssMb || 0) + 'MB') : '';
+            lines.push((idx + 1) + '. ' + (ex.time || '') + ' · ' + (ex.reasonLabel || ex.reason) + ' (status ' + ex.status + ')' + mem);
+            if (ex.description) lines.push('   ' + ex.description);
+          });
+          if (headline === '暂未捕获到异常崩溃记录' && exits[0].reasonLabel) {
+            headline = '最近退出：' + exits[0].reasonLabel + (exits[0].time ? '（' + exits[0].time + '）' : '');
+          }
+        }
+        const report = lines.join('\n');
+        return '<div class="section-head"><span class="section-title">崩溃与退出诊断</span></div>'
+          + '<section class="card form-card">'
+          + '<p class="section-note">读取 Android 系统保留的真实退出原因（含原生/GPU 崩溃、内存回收、ANR）与未捕获异常，仅存本机不上传。</p>'
+          + '<p class="hint">' + esc(headline) + '</p>'
+          + '<pre class="diag-pre">' + esc(report) + '</pre>'
+          + '<div class="action-grid">'
+          + '<button type="button" class="btn btn-primary btn-small" data-act="copy-text" data-text="' + esc(report) + '">复制诊断报告</button>'
+          + '<button type="button" class="btn btn-ghost btn-small" data-act="clear-diag">清除本地记录</button>'
+          + '</div>'
+          + '</section>';
+      })()
       + '<div class="section-head"><span class="section-title">本机数据概览</span></div>'
       + '<section class="card form-card about-card">'
       + '<div class="specs">'
