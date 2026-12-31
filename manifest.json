@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.6.0-local",
-  "minNativeVersion": 22,
-  "notes": "v2.6.0 Fluid 顶级动效升级：弹窗速度甩动/橡皮筋/背后景深跟手、底栏拖拽切 Tab、大图缩略图飞入飞出与双击放大、筛选排序 FLIP 重排、记录详情共享元素转场、滚动视差与标题收拢、主卡实时镜面高光、Odometer 滚轮数字、Toast 甩走弹簧挤压、计时器环形进度呼吸与贴纸微弹浮现",
-  "publishedAt": "2026-12-31T08:14:11.900Z",
+  "version": "2.6.1-local",
+  "minNativeVersion": 23,
+  "notes": "v2.6.1 根治 OTA 缓存撕裂（不可变 commit SHA 原子拉取），并包含 v2.5.0/v2.6.0 全部动效升级",
+  "publishedAt": "2026-12-31T08:20:51.066Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "4e7c85a37c551ae9e8590d046f6a0c5b007d1a76df60c2f1a040389ff941cd0d",
-      "size": 144705
+      "sha256": "4fcbef184b31e4efef228b89843d4e497689ab20b4bd1ffdc17a6a43e2fc5740",
+      "size": 144790
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "427a05b6ae178d56d71bbc7c2b64be734c3b3b9758959333f75fc5fed7fdf2e0",
+      "sha256": "d0f933ee1003d066768e3702d6a5146c054baeff249e27d644682533cd7c4d61",
       "size": 17668
     },
     {
@@ -85,5 +85,8 @@
       "sha256": "f349f6741e1877c41190bfc2e38bc70b30063e33db38a1b9fa18fa221e9110ef",
       "size": 124309
     }
-  ]
+  ],
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.1-local/tasting-journal-2.6.1-local-debug.apk",
+  "apkSha256": "579f6f9b7389832aa604b299166b79cc36a7f5499069dbc406dab6834d2fdcc4",
+  "apkSize": 331882
 }

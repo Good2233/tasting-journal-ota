@@ -3276,10 +3276,11 @@ window.TJ = window.TJ || {};
         return;
       }
       const sizeText = TJ.formatBytes(info.totalBytes || 0);
-      if (box) box.textContent = '发现新版本 ' + info.version + '（' + info.fileCount + ' 个文件，约 ' + sizeText + '）';
+      const pinText = info.commit ? (' · ' + info.commit) : '';
+      if (box) box.textContent = '发现新版本 ' + info.version + '（' + info.fileCount + ' 个文件，约 ' + sizeText + pinText + '）';
       ui.confirmSheet({
         title: '发现新版本 ' + info.version,
-        message: (info.notes ? info.notes + '\n' : '') + '共 ' + info.fileCount + ' 个文件（约 ' + sizeText + '），SHA-256 校验后自动刷新，不丢失已有记录与照片。',
+        message: (info.notes ? info.notes + '\n' : '') + '共 ' + info.fileCount + ' 个文件（约 ' + sizeText + pinText + '），SHA-256 校验后自动刷新，不丢失已有记录与照片。',
         confirmLabel: '立即更新',
         onConfirm: function () {
           if (box) box.textContent = '正在校验并下载更新…';
