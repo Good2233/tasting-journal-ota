@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.3.3-local';
+  TJ.APP_VERSION = '2.3.4-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -262,30 +262,35 @@ window.TJ = window.TJ || {};
     { label: '核心取舍', text: '取舍在于：' },
     { label: '三行模板', text: '想解决的问题：\n适合人群与场景：\n取舍在于：' }
   ];
-  // 精选低饱和暖调画册色盘（10 色）：白边贴纸与浅色字在任一底色上均有清晰层次
+  // 精选低饱和暖调画册色盘（15 色：均匀覆盖 360° 色相环 + 2 中性色，避免黄绿/橙黄挤向琥珀）
   TJ.EDITORIAL_PALETTE = [
     { hex: '#9E3E2E', name: '铁锈红', h: 9, neutral: false },
-    { hex: '#B05D38', name: '焙橙陶', h: 19, neutral: false },
+    { hex: '#B05D38', name: '焙橙陶', h: 18, neutral: false },
     { hex: '#A97E3C', name: '陈金琥珀', h: 36, neutral: false },
-    { hex: '#7C5338', name: '深烘焦咖', h: 24, neutral: true },
-    { hex: '#49423E', name: '暖炭褐', h: 22, neutral: true },
-    { hex: '#466B54', name: '松烟绿', h: 143, neutral: false },
-    { hex: '#3A646B', name: '鸦青黛', h: 188, neutral: false },
+    { hex: '#8E7F3E', name: '青芥黄', h: 49, neutral: false },
+    { hex: '#647441', name: '苔藓绿', h: 79, neutral: false },
+    { hex: '#4D6F4B', name: '竹叶青', h: 117, neutral: false },
+    { hex: '#3F6C58', name: '松烟绿', h: 153, neutral: false },
+    { hex: '#3A646B', name: '鸦青黛', h: 189, neutral: false },
     { hex: '#475E79', name: '雾灰蓝', h: 212, neutral: false },
-    { hex: '#655678', name: '烟熏梅紫', h: 266, neutral: false },
-    { hex: '#7F4C5A', name: '干枯玫瑰', h: 343, neutral: false }
+    { hex: '#565A7D', name: '暮山蓝紫', h: 234, neutral: false },
+    { hex: '#6B5578', name: '烟熏梅紫', h: 278, neutral: false },
+    { hex: '#78526C', name: '暮莓紫', h: 319, neutral: false },
+    { hex: '#7F4C5A', name: '干枯玫瑰', h: 344, neutral: false },
+    { hex: '#7C5338', name: '深烘焦咖', h: 24, neutral: true },
+    { hex: '#49423E', name: '暖炭褐', h: 22, neutral: true }
   ];
   TJ.CATEGORY_PALETTE_ORDER = {
-    coffee: ['#7C5338', '#49423E', '#A97E3C', '#3A646B', '#9E3E2E', '#466B54'],
-    dairy: ['#475E79', '#A97E3C', '#3A646B', '#466B54', '#7C5338', '#655678'],
-    noodle: ['#9E3E2E', '#B05D38', '#49423E', '#A97E3C', '#7F4C5A', '#466B54'],
-    tea: ['#466B54', '#3A646B', '#A97E3C', '#49423E', '#7C5338', '#475E79'],
-    soda: ['#3A646B', '#475E79', '#655678', '#9E3E2E', '#466B54', '#B05D38'],
-    generic: ['#475E79', '#7C5338', '#466B54', '#9E3E2E', '#A97E3C', '#655678']
+    coffee: ['#7C5338', '#49423E', '#647441', '#3A646B', '#9E3E2E', '#475E79'],
+    dairy: ['#475E79', '#3A646B', '#647441', '#A97E3C', '#7C5338', '#6B5578'],
+    noodle: ['#9E3E2E', '#B05D38', '#49423E', '#8E7F3E', '#7F4C5A', '#4D6F4B'],
+    tea: ['#4D6F4B', '#3F6C58', '#647441', '#3A646B', '#8E7F3E', '#49423E'],
+    soda: ['#3A646B', '#475E79', '#565A7D', '#6B5578', '#9E3E2E', '#4D6F4B'],
+    generic: ['#475E79', '#7C5338', '#4D6F4B', '#9E3E2E', '#8E7F3E', '#6B5578']
   };
   TJ.COLOR_SWATCHES = [
-    '#9E3E2E', '#B05D38', '#A97E3C', '#7C5338', '#49423E', '#466B54',
-    '#3A646B', '#475E79', '#655678', '#7F4C5A', '#C64A2E', '#D96D43',
-    '#C9963B', '#8A5A3C', '#568164', '#647F9C', '#6D6A91', '#9B7047'
+    '#9E3E2E', '#B05D38', '#A97E3C', '#8E7F3E', '#647441', '#4D6F4B',
+    '#3F6C58', '#3A646B', '#475E79', '#565A7D', '#6B5578', '#78526C',
+    '#7F4C5A', '#7C5338', '#49423E', '#C64A2E', '#D96D43', '#C9963B'
   ];
 })(window.TJ);

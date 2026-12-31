@@ -909,7 +909,7 @@ window.TJ = window.TJ || {};
     const tol = Number(o.tolerance !== undefined ? o.tolerance : 34);
     const border = Number(o.borderPx !== undefined ? o.borderPx : 10);
     const hint = o.preCut
-      ? '已识别为透明底贴纸，已自动跳过抠图并包上白边。'
+      ? '已识别透明底，跳过抠图并包上白边。'
       : '复杂图推荐在手机相册（如 ColorOS）长按提取主体存 PNG 后导入，会自动加白边。';
     const previewStyle = mode === 'photo'
       ? 'background-color:' + esc(ct.base)

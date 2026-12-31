@@ -358,6 +358,7 @@ window.TJ = window.TJ || {};
       mode: 'sticker',
       dataUrl: full.toDataURL('image/png'),
       thumbUrl: thumb.toDataURL('image/png'),
+      fgRgba: mode === 'cutout' && !source.preCut ? rgba : null,
       isEmpty: false
     };
   }
@@ -422,22 +423,25 @@ window.TJ = window.TJ || {};
           { hex: '#475E79', name: '雾灰蓝', h: 212, neutral: false }
         ];
     const bins = [];
-    for (let i = 0; i < 12; i += 1) bins.push({ w: 0, sin: 0, cos: 0, n: 0 });
+    for (let i = 0; i < 24; i += 1) bins.push({ w: 0, sin: 0, cos: 0, n: 0 });
     let validCount = 0;
+    let opaqueCount = 0;
     if (source && source.data && source.width && source.height) {
       const data = source.data;
       const w = source.width;
       const h = source.height;
-      const step = Math.max(1, Math.floor(Math.max(w, h) / 72));
+      const step = Math.max(1, Math.floor(Math.max(w, h) / 80));
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
           const idx = (y * w + x) * 4;
           if (data[idx + 3] < 180) continue;
+          opaqueCount += 1;
           const hsl = rgbToHslLocal(data[idx], data[idx + 1], data[idx + 2]);
           if (hsl.l > 0.90 || hsl.l < 0.12) continue;
           if (hsl.s < 0.16 || (hsl.s < 0.24 && hsl.l > 0.72)) continue;
-          const weight = hsl.s * hsl.s * (1 - Math.abs(hsl.l - 0.48) * 0.85);
-          const bIdx = Math.floor(hsl.h / 30) % 12;
+          // 降低高饱和小面积点缀（如标签上的小橙子）的霸权，让大面积包装主色（如碧螺春绿标）胜出
+          const weight = Math.pow(hsl.s, 1.3) * (1 - Math.abs(hsl.l - 0.5) * 0.65);
+          const bIdx = Math.floor(hsl.h / 15) % 24;
           const rad = (hsl.h * Math.PI) / 180;
           bins[bIdx].w += weight;
           bins[bIdx].sin += Math.sin(rad) * weight;
@@ -448,17 +452,32 @@ window.TJ = window.TJ || {};
       }
     }
 
-    let bestBin = bins[0];
-    for (let b = 1; b < bins.length; b += 1) {
-      if (bins[b].w > bestBin.w) bestBin = bins[b];
+    // 相邻桶轻度平滑，避免主色恰落在 15° 桶边界被拆半误判
+    let bestIdx = 0;
+    let bestScore = -1;
+    for (let b = 0; b < 24; b += 1) {
+      const prev = bins[(b + 23) % 24];
+      const cur = bins[b];
+      const next = bins[(b + 1) % 24];
+      const score = cur.w + 0.35 * (prev.w + next.w);
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = b;
+      }
     }
+    const prevBin = bins[(bestIdx + 23) % 24];
+    const curBin = bins[bestIdx];
+    const nextBin = bins[(bestIdx + 1) % 24];
+    const domSin = curBin.sin + 0.35 * (prevBin.sin + nextBin.sin);
+    const domCos = curBin.cos + 0.35 * (prevBin.cos + nextBin.cos);
 
     function pickByHex(hex) {
       return palette.find(function (p) { return p.hex.toUpperCase() === String(hex).toUpperCase(); }) || palette[0];
     }
 
-    // 纯黑白/极简灰包装：回退到防撞邻色的分类精选色盘
-    if (validCount < 10 || bestBin.w <= 0) {
+    // 纯黑白/极简灰包装（有效彩色像素不足 10 或占比 <5%）：回退到防撞邻色的分类精选色盘
+    const chromRatio = opaqueCount > 0 ? validCount / opaqueCount : 0;
+    if (validCount < 10 || bestScore <= 0 || chromRatio < 0.05) {
       const fbHex = TJ.nextEditorialColor ? TJ.nextEditorialColor(profileKey || 'generic', recentColors) : '#7C5338';
       const first = pickByHex(fbHex);
       const second = palette.find(function (p) { return p.hex !== first.hex && !p.neutral; }) || palette[1];
@@ -470,7 +489,7 @@ window.TJ = window.TJ || {};
       ];
     }
 
-    let domHue = (Math.atan2(bestBin.sin, bestBin.cos) * 180) / Math.PI;
+    let domHue = (Math.atan2(domSin, domCos) * 180) / Math.PI;
     if (domHue < 0) domHue += 360;
 
     // 1. 同系高级衬色（优先非中性色，贴近包装点睛色但保持低饱和深沉质感）

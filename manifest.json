@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.3.3-local",
+  "version": "2.3.4-local",
   "minNativeVersion": 21,
-  "notes": "v2.3.3 新增智能编辑级配色：上传封面自动跳过白底/灰影提取主体色相，映射到 10 色低饱和暖调画册色盘并提供「同系衬色 / 撞色突出 / 沉稳中性」三键预览切换；无图新建自动错开邻近卡片色",
-  "publishedAt": "2026-12-31T05:02:18.417Z",
+  "notes": "v2.3.4 补齐 360° 均匀分布的 15 色低饱和画册色盘，改用抠图前景像素提取主色（24 桶平滑 + 主面积权重），修复白绿/黄绿/青绿/蓝瓶包装普遍误判为陈金琥珀的问题",
+  "publishedAt": "2026-12-31T05:15:02.249Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,18 +27,18 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "364cf74c503ef9df0a4a1369e5a2fc9feae4330667350ed5775f1e929e3de5ac",
-      "size": 130515
+      "sha256": "2b30f107334b8a1b25a97407bbbfbd5024c5bb0971d6cb51a664df23c31368ef",
+      "size": 131179
     },
     {
       "path": "js/constants.js",
-      "sha256": "4876cd7e916dffdb84e6c95a5881ab8c8abd3c3a328b5bf403e27555523ae2a9",
-      "size": 17056
+      "sha256": "c5908b0b4c1f61e19b9397059c10dc564b28fc5cb1172f033426cb5985dcdc93",
+      "size": 17408
     },
     {
       "path": "js/cutout.js",
-      "sha256": "17c0471f5cbe36e8456adfe6823983be31a50b2c37b7719f53eaa74185969630",
-      "size": 18578
+      "sha256": "872d24541afd041c0725fe5c19e43518993065c7d128d64d7bb8fac9db465d26",
+      "size": 19521
     },
     {
       "path": "js/poster.js",
@@ -57,8 +57,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "1606d475203c7ec51f7844ec406dffc8cd8fa9bd5a18beba4bc43e778c0bbbe7",
-      "size": 54435
+      "sha256": "9d1a697941f33a3ee49751fd55a8f81bfc508166f250f05d6c9cb44404f1d557",
+      "size": 54417
     },
     {
       "path": "js/utils.js",
