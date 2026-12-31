@@ -38,6 +38,9 @@ window.TJ = window.TJ || {};
   let skipDiscardOnce = false;
   let restoreScrollNext = false;
   let isComposing = false;
+  let lastTabIdx = 0;
+  let dropletTimer = null;
+  let pendingVtProductId = '';
   const searchTimers = Object.create(null);
   let recordInitialSnap = '';
   let productInitialSnap = '';
@@ -887,9 +890,11 @@ window.TJ = window.TJ || {};
     state.recordDraft = null;
     if (!existing) {
       const high = Number(item.score) >= 9;
+      if (TJ.haptic) TJ.haptic(high ? [12, 24, 16, 20, 10] : [10, 20]);
       ui.burst({ count: high ? 24 : 14, spread: high ? 150 : 110 });
       TJ.toast(high ? '高分已记下！' : '记录已保存');
     } else {
+      if (TJ.haptic) TJ.haptic(10);
       TJ.toast('记录已更新');
     }
     navigate('#record/' + item.id, true);
@@ -1269,7 +1274,16 @@ window.TJ = window.TJ || {};
     const idx = TJ.TABS.findIndex(function (tab) { return tab.id === activeId; });
     const droplet = nav.querySelector('.nav-droplet');
     if (droplet && idx >= 0) {
+      if (idx !== lastTabIdx) {
+        droplet.classList.remove('is-moving');
+        void droplet.offsetWidth;
+        droplet.classList.add('is-moving');
+        clearTimeout(dropletTimer);
+        dropletTimer = setTimeout(function () { droplet.classList.remove('is-moving'); }, 320);
+        if (TJ.haptic) TJ.haptic(6);
+      }
       droplet.style.transform = 'translateX(' + (idx * 100) + '%)';
+      lastTabIdx = idx;
     }
     nav.querySelectorAll('a[data-nav-tab]').forEach(function (link) {
       link.classList.toggle('active', link.getAttribute('data-nav-tab') === activeId);
@@ -1315,17 +1329,25 @@ window.TJ = window.TJ || {};
       state.editingPurchaseId = '';
     }
 
-    const prevHash = state.currentHead ? ('#' + state.currentHead + (state.currentParam ? '/' + state.currentParam : '')) : '';
+    const prevHead = state.currentHead;
+    const prevParam = state.currentParam;
+    const prevHash = prevHead ? ('#' + prevHead + (prevParam ? '/' + prevParam : '')) : '';
     const nextHash = '#' + head + (param ? '/' + param : '');
 
-    // 维护安全的无环页内返回栈（返回时不反向压栈，避免记录页与产品页互相无限回跳）
+    // 维护安全的无环页内返回栈与空间方向（Tab 区分左右滑动）
     if (!preserveScroll && nextHash !== prevHash) {
       if (isTab(head)) {
         backStack = [];
-        if (navDirection !== 'back') navDirection = 'tab';
+        if (isTab(prevHead) && navDirection !== 'back') {
+          const pi = TJ.TABS.findIndex(function (t) { return t.id === prevHead; });
+          const ni = TJ.TABS.findIndex(function (t) { return t.id === head; });
+          navDirection = ni > pi ? 'tab-right' : (ni < pi ? 'tab-left' : 'tab');
+        } else if (navDirection !== 'back') {
+          navDirection = 'tab';
+        }
       } else if (navDirection !== 'back') {
         navDirection = 'forward';
-        if (state.currentHead && state.currentHead !== 'record-edit' && state.currentHead !== 'product-edit' && state.currentHead !== 'wish-new' && state.currentHead !== 'wish-edit') {
+        if (prevHead && prevHead !== 'record-edit' && prevHead !== 'product-edit' && prevHead !== 'wish-new' && prevHead !== 'wish-edit') {
           const existingIdx = backStack.indexOf(prevHash);
           if (existingIdx >= 0) backStack = backStack.slice(0, existingIdx);
           backStack.push(prevHash);
@@ -1333,6 +1355,23 @@ window.TJ = window.TJ || {};
         }
       }
     }
+
+    const useVt = !preserveScroll
+      && !prefersReducedMotion
+      && typeof document.startViewTransition === 'function'
+      && (
+        (head === 'product' && param && isTab(prevHead))
+        || (prevHead === 'product' && prevParam && isTab(head))
+      );
+    const vtTargetId = head === 'product' ? param : (prevHead === 'product' ? prevParam : '');
+    if (useVt && head === 'product' && pendingVtProductId === param) {
+      const srcCard = document.querySelector('[data-nav="#product/' + param + '"] .hub-bag');
+      if (srcCard) srcCard.style.viewTransitionName = 'tj-hero-card';
+    } else if (useVt && prevHead === 'product') {
+      const oldHero = document.querySelector('.t-hero');
+      if (oldHero) oldHero.style.viewTransitionName = 'tj-hero-card';
+    }
+    pendingVtProductId = '';
 
     state.currentHead = head;
     state.currentParam = param;
@@ -1381,33 +1420,74 @@ window.TJ = window.TJ || {};
       renderNav('');
     }
 
-    app.innerHTML = html;
-    ui.enhanceSelects(app);
-    if (ui.syncSegThumbs) ui.syncSegThumbs(app);
-    if (!preserveScroll) {
-      app.classList.remove('page-enter', 'page-enter-tab', 'page-enter-forward', 'page-enter-back');
-      void app.offsetWidth;
-      app.classList.add(navDirection === 'forward' ? 'page-enter-forward' : (navDirection === 'back' ? 'page-enter-back' : 'page-enter-tab'));
-      navDirection = 'tab';
-      const wasRestore = restoreScrollNext;
-      if (restoreScrollNext && isTab(head)) {
-        window.scrollTo(0, state.tabScroll[head] || 0);
-      } else {
-        window.scrollTo(0, 0);
+    function commitDom() {
+      app.innerHTML = html;
+      ui.enhanceSelects(app);
+      if (ui.syncSegThumbs) ui.syncSegThumbs(app);
+      if (useVt && vtTargetId) {
+        if (head === 'product') {
+          const hero = document.querySelector('.t-hero');
+          if (hero) hero.style.viewTransitionName = 'tj-hero-card';
+        } else {
+          const destCard = document.querySelector('[data-nav="#product/' + vtTargetId + '"] .hub-bag');
+          if (destCard) destCard.style.viewTransitionName = 'tj-hero-card';
+        }
       }
-      restoreScrollNext = false;
-      if (!wasRestore) ui.animateCounters(app);
+      if (!preserveScroll) {
+        app.classList.remove('page-enter', 'page-enter-tab', 'page-enter-tab-left', 'page-enter-tab-right', 'page-enter-forward', 'page-enter-back');
+        if (!useVt) {
+          void app.offsetWidth;
+          const enterCls = navDirection === 'forward'
+            ? 'page-enter-forward'
+            : (navDirection === 'back'
+              ? 'page-enter-back'
+              : (navDirection === 'tab-right'
+                ? 'page-enter-tab-right'
+                : (navDirection === 'tab-left' ? 'page-enter-tab-left' : 'page-enter-tab')));
+          app.classList.add(enterCls);
+        }
+        navDirection = 'tab';
+        const wasRestore = restoreScrollNext;
+        if (restoreScrollNext && isTab(head)) {
+          window.scrollTo(0, state.tabScroll[head] || 0);
+        } else {
+          window.scrollTo(0, 0);
+        }
+        restoreScrollNext = false;
+        if (!wasRestore) ui.animateCounters(app);
+      }
+      if (head === 'record-edit') {
+        refreshDraftPhotos();
+        const disp = document.getElementById('brew-timer-display');
+        if (disp) disp.textContent = formatTimer(currentTimerSeconds());
+        const tbtn = document.getElementById('brew-timer-toggle');
+        if (tbtn) tbtn.textContent = timerInterval ? '暂停' : '开始';
+      }
+      if (head === 'settings' || head === 'categories') refreshPhotoStats();
+      hydratePhotos();
+      updateScrollChrome();
     }
-    if (head === 'record-edit') {
-      refreshDraftPhotos();
-      const disp = document.getElementById('brew-timer-display');
-      if (disp) disp.textContent = formatTimer(currentTimerSeconds());
-      const tbtn = document.getElementById('brew-timer-toggle');
-      if (tbtn) tbtn.textContent = timerInterval ? '暂停' : '开始';
+
+    if (useVt) {
+      try {
+        const vt = document.startViewTransition(commitDom);
+        if (vt) {
+          if (vt.ready && vt.ready.catch) vt.ready.catch(function () {});
+          if (vt.updateCallbackDone && vt.updateCallbackDone.catch) vt.updateCallbackDone.catch(function () {});
+          if (vt.finished && vt.finished.finally) {
+            vt.finished.finally(function () {
+              document.querySelectorAll('[style*="view-transition-name"]').forEach(function (n) {
+                n.style.viewTransitionName = '';
+              });
+            }).catch(function () {});
+          }
+        }
+      } catch (err) {
+        commitDom();
+      }
+    } else {
+      commitDom();
     }
-    if (head === 'settings' || head === 'categories') refreshPhotoStats();
-    hydratePhotos();
-    updateScrollChrome();
   }
 
   function flashListSwap(selector) {
@@ -1610,6 +1690,7 @@ window.TJ = window.TJ || {};
           }
         }
         state.lastDrawId = pick ? pick.id : '';
+        if (TJ.haptic) TJ.haptic(act === 'draw-reroll' ? [8, 20, 10] : 8);
         return ui.openDrawSheet(mode, pool.length, pick);
       }
       if (act === 'draw-record') {
@@ -1753,6 +1834,12 @@ window.TJ = window.TJ || {};
         if (tolWrap) tolWrap.classList.toggle('is-hidden', coverStudio.mode !== 'cutout');
         if (borderWrap) borderWrap.classList.toggle('is-hidden', coverStudio.mode === 'photo');
         updateCoverStudioPreview();
+        const cardPop = document.getElementById('cover-studio-card');
+        if (cardPop) {
+          cardPop.classList.remove('is-color-pop');
+          void cardPop.offsetWidth;
+          cardPop.classList.add('is-color-pop');
+        }
         return;
       }
       if (act === 'cover-pick-color') {
@@ -1772,6 +1859,12 @@ window.TJ = window.TJ || {};
           });
         }
         updateCoverStudioPreview();
+        const cardPop = document.getElementById('cover-studio-card');
+        if (cardPop) {
+          cardPop.classList.remove('is-color-pop');
+          void cardPop.offsetWidth;
+          cardPop.classList.add('is-color-pop');
+        }
         return;
       }
       if (act === 'cover-toggle-palette') {
@@ -1843,6 +1936,12 @@ window.TJ = window.TJ || {};
         if (borderWrap) borderWrap.classList.toggle('is-hidden', coverStudio.mode === 'photo');
         setCoverCropMode(false);
         updateCoverStudioPreview();
+        const cardPop = document.getElementById('cover-studio-card');
+        if (cardPop) {
+          cardPop.classList.remove('is-color-pop');
+          void cardPop.offsetWidth;
+          cardPop.classList.add('is-color-pop');
+        }
         return;
       }
       if (act === 'clear-product-cover') {
@@ -2074,6 +2173,7 @@ window.TJ = window.TJ || {};
         const cur = prod.stockCount !== null && prod.stockCount !== undefined && prod.stockCount !== '' ? Number(prod.stockCount) : 0;
         const next = Math.max(0, cur + delta);
         store.saveProduct(Object.assign({}, prod, { stockCount: next, updatedAt: new Date().toISOString() }));
+        if (TJ.haptic) TJ.haptic(8);
         TJ.toast(delta < 0 ? ('已扣减，余 ' + next + ' 份') : ('库存已更新：' + next + ' 份'));
         return renderCurrentOnly();
       }
@@ -2243,6 +2343,7 @@ window.TJ = window.TJ || {};
       if (act === 'pick-score') {
         if (!state.recordDraft) return;
         state.recordDraft.score = el.dataset.value;
+        if (TJ.haptic) TJ.haptic(Number(el.dataset.value) >= 9 ? [10, 26, 12] : 8);
         document.querySelectorAll('.score-pill').forEach(function (btn) {
           btn.classList.toggle('active', btn.dataset.value === el.dataset.value);
         });
@@ -2684,10 +2785,13 @@ window.TJ = window.TJ || {};
       return;
     }
 
-    // 卡片整行点击跳转
+    // 卡片整行点击跳转（记录目标产品 ID 以启动共享元素飞入转场）
     const navCard = event.target.closest('[data-nav]');
     if (navCard) {
-      navigate(navCard.getAttribute('data-nav'));
+      const dest = navCard.getAttribute('data-nav') || '';
+      const pm = dest.match(/^#product\/(.+)$/);
+      pendingVtProductId = pm ? pm[1] : '';
+      navigate(dest);
     }
   });
 

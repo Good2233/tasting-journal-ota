@@ -252,8 +252,20 @@ a {
     inset 0 1.5px 1px rgba(255, 255, 255, 1),
     inset 0 -1px 2px rgba(198, 74, 46, 0.14),
     0 5px 14px rgba(42, 30, 18, 0.16);
+  transform-origin: center center;
   transition: transform 0.46s var(--spring-snappy);
   pointer-events: none;
+}
+
+@keyframes dropletSquash {
+  0% { scale: 1 1; }
+  38% { scale: 1.15 0.86; }
+  74% { scale: 0.96 1.04; }
+  100% { scale: 1 1; }
+}
+
+.nav-droplet.is-moving {
+  animation: dropletSquash 0.34s var(--ease-out) both;
 }
 
 .bottom-nav a {
@@ -3247,6 +3259,17 @@ a {
   overflow: hidden;
   background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.04) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 10px 24px rgba(40, 28, 18, 0.14);
+  transition: background-color 0.34s var(--ease-out), box-shadow 0.34s var(--ease-out), transform 0.24s var(--spring-snappy);
+}
+
+@keyframes studioColorPop {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.studio-bag-preview.is-color-pop {
+  animation: studioColorPop 0.3s var(--spring-snappy) both;
 }
 
 .studio-bag-preview.is-photo {
@@ -5061,15 +5084,209 @@ body.has-modal {
 }
 
 .page-enter-tab {
-  animation: pageTabIn 0.34s var(--spring-smooth) both;
+  animation: pageTabIn 0.34s var(--spring-smooth) backwards;
+}
+
+@keyframes pageTabRightIn {
+  from { opacity: 0; transform: translate3d(20px, 0, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes pageTabLeftIn {
+  from { opacity: 0; transform: translate3d(-20px, 0, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.page-enter-tab-right {
+  animation: pageTabRightIn 0.34s var(--spring-smooth) backwards;
+}
+
+.page-enter-tab-left {
+  animation: pageTabLeftIn 0.34s var(--spring-smooth) backwards;
 }
 
 .page-enter-forward {
-  animation: pageForwardIn 0.38s var(--spring-smooth) both;
+  animation: pageForwardIn 0.38s var(--spring-smooth) backwards;
 }
 
 .page-enter-back {
-  animation: pageBackIn 0.34s var(--spring-smooth) both;
+  animation: pageBackIn 0.34s var(--spring-smooth) backwards;
+}
+
+/* ---------- v2.5.0：顶级动效系统（错落入场/iOS弹窗景深/图表生长/3D翻牌/共享元素） ---------- */
+#app {
+  transition: transform 0.38s var(--ease-drawer), opacity 0.3s var(--ease-out), border-radius 0.34s var(--ease-out);
+  transform-origin: center 18vh;
+}
+
+body.has-modal #app {
+  transform: scale(0.964) translate3d(0, 6px, 0);
+  opacity: 0.9;
+  border-radius: 24px;
+}
+
+@keyframes cardStaggerIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.986); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+#app[class*="page-enter-"] > .card:nth-of-type(1),
+#app[class*="page-enter-"] > .hub-metrics { animation: cardStaggerIn 0.38s var(--spring-smooth) 30ms backwards; }
+#app[class*="page-enter-"] > .card:nth-of-type(2) { animation: cardStaggerIn 0.38s var(--spring-smooth) 65ms backwards; }
+#app[class*="page-enter-"] > .card:nth-of-type(3) { animation: cardStaggerIn 0.38s var(--spring-smooth) 100ms backwards; }
+#app[class*="page-enter-"] > .card:nth-of-type(4) { animation: cardStaggerIn 0.38s var(--spring-smooth) 135ms backwards; }
+#app[class*="page-enter-"] #library-results > .hub-card:nth-child(2),
+#app[class*="page-enter-"] #record-results > .hub-row:nth-child(2) { animation: cardStaggerIn 0.38s var(--spring-smooth) 40ms backwards; }
+#app[class*="page-enter-"] #library-results > .hub-card:nth-child(3),
+#app[class*="page-enter-"] #record-results > .hub-row:nth-child(3) { animation: cardStaggerIn 0.38s var(--spring-smooth) 76ms backwards; }
+#app[class*="page-enter-"] #library-results > .hub-card:nth-child(4),
+#app[class*="page-enter-"] #record-results > .hub-row:nth-child(4) { animation: cardStaggerIn 0.38s var(--spring-smooth) 112ms backwards; }
+#app[class*="page-enter-"] #library-results > .hub-card:nth-child(5),
+#app[class*="page-enter-"] #record-results > .hub-row:nth-child(5) { animation: cardStaggerIn 0.38s var(--spring-smooth) 148ms backwards; }
+
+/* 全卡片统一物理按压回弹 */
+.hub-card,
+.hub-row,
+.pantry-row,
+.rank-row,
+.t-quote,
+.tip-card,
+.cmp-row {
+  transition: transform 0.28s var(--spring-snappy), box-shadow 0.24s var(--ease-out), border-color 0.22s var(--ease-out);
+}
+
+.hub-card.is-clickable:active,
+.hub-row.is-clickable:active,
+.pantry-row.is-clickable:active,
+.rank-row.is-clickable:active,
+.t-quote.is-clickable:active,
+.tip-card.is-clickable:active,
+.cmp-row.is-clickable:active {
+  transform: scale(0.978);
+  transition-duration: 0.09s;
+}
+
+/* 主 Hero 入场单次斜向玻璃扫光（绝不无限闪烁） */
+@keyframes heroSheenOnce {
+  0% { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+
+.t-quick::before {
+  animation: heroSheenOnce 1.15s var(--ease-out) 0.16s 1 both;
+}
+
+/* SVG 折线面积图生长动画 */
+@keyframes trendLineDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes trendAreaFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes trendDotPop {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.trend-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trendLineDraw 0.72s var(--ease-out) 0.08s forwards;
+}
+
+.trend-area {
+  opacity: 0;
+  animation: trendAreaFade 0.52s var(--ease-out) 0.24s forwards;
+}
+
+.trend-dot,
+.trend-val {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: trendDotPop 0.34s var(--spring-snappy) calc(0.22s + var(--dot-i, 0) * 80ms) forwards;
+}
+
+/* 雷达图中心弹性绽放 */
+@keyframes radarBloom {
+  from { opacity: 0; transform: scale(0.18); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.radar-svg .radar-data {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarBloom 0.58s var(--spring-smooth) 0.12s backwards;
+}
+
+/* PK 双向对比条从中心向外错落冲出 */
+@keyframes pkBarOut {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.pk-bar-half.is-left span {
+  transform-origin: right center;
+  animation: pkBarOut 0.56s var(--spring-smooth) calc(0.08s + var(--bar-i, 0) * 50ms) backwards;
+}
+
+.pk-bar-half.is-right span {
+  transform-origin: left center;
+  animation: pkBarOut 0.56s var(--spring-smooth) calc(0.08s + var(--bar-i, 0) * 50ms) backwards;
+}
+
+/* 抽签 3D 翻转洗牌 */
+@keyframes drawCardFlip {
+  0% { opacity: 0.45; transform: perspective(680px) rotateY(22deg) rotateX(6deg) scale(0.92); }
+  58% { opacity: 1; transform: perspective(680px) rotateY(-5deg) rotateX(-2deg) scale(1.02); }
+  100% { opacity: 1; transform: perspective(680px) rotateY(0deg) rotateX(0deg) scale(1); }
+}
+
+.draw-card-preview.is-flip {
+  animation: drawCardFlip 0.44s var(--spring-snappy) both;
+}
+
+/* 共享元素变形转场（View Transitions API） */
+::view-transition-group(tj-hero-card) {
+  animation-duration: 0.4s;
+  animation-timing-function: var(--spring-smooth);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.24s;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-droplet.is-moving,
+  .studio-bag-preview.is-color-pop,
+  .t-quick::before,
+  .trend-line,
+  .trend-area,
+  .trend-dot,
+  .trend-val,
+  .radar-svg .radar-data,
+  .pk-bar-half span,
+  .draw-card-preview.is-flip,
+  #app[class*="page-enter-"] > .card,
+  #app[class*="page-enter-"] > .hub-metrics,
+  #app[class*="page-enter-"] #library-results > .hub-card,
+  #app[class*="page-enter-"] #record-results > .hub-row {
+    animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+  #app,
+  body.has-modal #app {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 .fill,
@@ -5564,7 +5781,8 @@ body.has-modal {
   .hero-score.is-high, .burst-piece {
     animation: none !important;
   }
-  .page-enter-tab, .page-enter-forward, .page-enter-back,
+  .page-enter-tab, .page-enter-tab-left, .page-enter-tab-right,
+  .page-enter-forward, .page-enter-back,
   .modal-sheet, .modal-backdrop {
     animation: fadeOnly 0.16s ease both !important;
   }

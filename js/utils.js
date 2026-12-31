@@ -325,6 +325,16 @@ window.TJ = window.TJ || {};
     return true;
   }
 
+  // 轻量微震动触觉反馈（尊重减弱动态效果设置，不支持时静默忽略）
+  function haptic(pattern) {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (navigator && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern || 8);
+      }
+    } catch (err) { /* ignore */ }
+  }
+
   function formatBytes(bytes) {
     const n = Number(bytes || 0);
     if (!Number.isFinite(n) || n <= 0) return '0 KB';
@@ -387,6 +397,7 @@ window.TJ = window.TJ || {};
   TJ.clearFormError = clearFormError;
   TJ.splitTags = splitTags;
   TJ.matchKeywords = matchKeywords;
+  TJ.haptic = haptic;
   TJ.formatBytes = formatBytes;
   TJ.downloadText = downloadText;
 })(window.TJ);

@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.4.2-local",
+  "version": "2.5.0-local",
   "minNativeVersion": 22,
-  "notes": "v2.4.2 拆分大图预览与条码扫码独立模块、补充 13 项回归测试；修复切图缺图索引错位与弹窗滚动穿透；seg 滑块读写分离；评分 1-10 分段情绪色晕、SVG 插画精修、足迹色阶图例与月度/年度/PK 海报动态主色",
-  "publishedAt": "2026-12-31T07:58:22.409Z",
+  "notes": "v2.5.0 全面动效升级：共享元素飞入转场、Tab 左右方向滑入与卡片错落入场、iOS 弹窗景深与底栏水滴弹性形变、全卡片按压回弹与微震动、折线/雷达/PK 对比条生长动画、抽签 3D 翻牌、封面换色回弹与 Hero 单次玻璃扫光",
+  "publishedAt": "2026-12-31T08:07:06.533Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "3706387bb6b3263c56914e696d30c39c2bc99b89ab1d512ea87711d70871f9cd",
-      "size": 130643
+      "sha256": "ba9d19e8d116de4f3644bbf898e639074af3b0e188ce899e7492353bfb26861e",
+      "size": 134917
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "6fc5298cc1443e7d602a5b77149d023afaddf1e476b1af10f387e4769db54fab",
+      "sha256": "2f204beec9103ba98afa7df0280c9bd46b75c66c383851d5fdaceedb13d5819b",
       "size": 17668
     },
     {
@@ -67,23 +67,23 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "ccd6d2c695871bc5d9cf1a30364c4b1e7bf85ddfb486d2def776818135b60ce1",
-      "size": 61051
+      "sha256": "cdb764b6ea1a8435a87d56648fa8899191af2c49acf5738749727c75d7ef344f",
+      "size": 61329
     },
     {
       "path": "js/utils.js",
-      "sha256": "c43795015c81abba37f3cff097ba227eeb9d60cf1aa0320042e15dbd187693b0",
-      "size": 13427
+      "sha256": "c96350ac9e2e49783df19538d6a0b2824faac93ae67c276360a63073b0463805",
+      "size": 13841
     },
     {
       "path": "js/views.js",
-      "sha256": "ac9bb4ce3a91e533f2d4e5aa29cb04ad8c31fe228bdea6c341b91ddfa6aa2235",
-      "size": 116387
+      "sha256": "579a7ec777702ebd8fff921650f426144bcdc31f80dbb505185fb54666287685",
+      "size": 116529
     },
     {
       "path": "styles.css",
-      "sha256": "6c59c28b4fa1d5d6f1bc9d37d46bb4e218af6586edb476e35eb5615b89ef3829",
-      "size": 112840
+      "sha256": "d01d0eb42683af97233c762c2f800ad4cef3d1902f16c6d081a482a0068e8337",
+      "size": 119786
     }
   ]
 }

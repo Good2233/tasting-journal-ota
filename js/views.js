@@ -309,8 +309,8 @@ window.TJ = window.TJ || {};
     const dots = pts.map(function (p, i) {
       const cx = xAt(i).toFixed(1);
       const cy = yAt(p.avg).toFixed(1);
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="4" class="trend-dot"/>'
-        + '<text x="' + cx + '" y="' + (yAt(p.avg) - 9).toFixed(1) + '" text-anchor="middle" class="trend-val">' + p.avg.toFixed(1) + '</text>'
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="4" class="trend-dot" style="--dot-i:' + i + '"/>'
+        + '<text x="' + cx + '" y="' + (yAt(p.avg) - 9).toFixed(1) + '" text-anchor="middle" class="trend-val" style="--dot-i:' + i + '">' + p.avg.toFixed(1) + '</text>'
         + '<text x="' + cx + '" y="' + (h - 6) + '" text-anchor="middle" class="trend-lbl">' + esc(p.label) + '</text>';
     }).join('');
     return '<div class="trend-chart-wrap">'
@@ -320,8 +320,8 @@ window.TJ = window.TJ || {};
       + '<stop offset="100%" stop-color="currentColor" stop-opacity="0.02"/>'
       + '</linearGradient></defs>'
       + '<line x1="' + padX + '" y1="' + meanY + '" x2="' + (w - padX) + '" y2="' + meanY + '" class="trend-mean"/>'
-      + '<path d="' + areaPath + '" fill="url(#tjTrendGrad)"/>'
-      + '<polyline points="' + linePts + '" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path class="trend-area" d="' + areaPath + '" fill="url(#tjTrendGrad)"/>'
+      + '<polyline class="trend-line" pathLength="1" points="' + linePts + '" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
       + dots
       + '</svg>'
       + '<div class="trend-foot"><span>虚线：区间均分 ' + mean.toFixed(1) + '</span><span>共 ' + pts.length + ' 个月有评分</span></div>'
@@ -719,13 +719,13 @@ window.TJ = window.TJ || {};
             + '</section>';
         }
         if (avgA.filled > 0 || avgB.filled > 0) {
-          const rows = axes.map(function (ax) {
+          const rows = axes.map(function (ax, axIdx) {
             const va = Number(avgA.values[ax.key] || 0);
             const vb = Number(avgB.values[ax.key] || 0);
             if (!va && !vb) return '';
             const winLeft = va > vb;
             const winRight = vb > va;
-            return '<div class="pk-bar-row">'
+            return '<div class="pk-bar-row" style="--bar-i:' + axIdx + '">'
               + '<span class="pk-bar-val' + (winLeft ? ' is-win' : '') + '">' + (va ? va.toFixed(1) : '—') + '</span>'
               + '<div class="pk-bar-center"><small>' + esc(TJ.cleanFieldLabel(ax.label)) + '</small>'
               + '<div class="pk-bar-tracks">'

@@ -111,6 +111,12 @@ window.TJ = window.TJ || {};
   }
 
   function setBackgroundInert(on) {
+    if (on) {
+      const appEl = document.getElementById('app');
+      if (appEl) {
+        appEl.classList.remove('page-enter', 'page-enter-tab', 'page-enter-tab-left', 'page-enter-tab-right', 'page-enter-forward', 'page-enter-back');
+      }
+    }
     if (document.body) document.body.classList.toggle('has-modal', Boolean(on));
     ['app', 'bottom-nav'].forEach(function (elId) {
       const node = document.getElementById(elId);
@@ -330,7 +336,7 @@ window.TJ = window.TJ || {};
         const p = pt(i, f);
         return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" fill="' + esc(color) + '" stroke="#fff" stroke-width="1.4"/>';
       }).join('');
-      return '<polygon points="' + polyPoints(fracs) + '" fill="' + esc(color) + '" fill-opacity="' + (s.opacity || 0.24) + '" stroke="' + esc(color) + '" stroke-width="2" stroke-linejoin="round"/>' + dots;
+      return '<polygon class="radar-data" points="' + polyPoints(fracs) + '" fill="' + esc(color) + '" fill-opacity="' + (s.opacity || 0.24) + '" stroke="' + esc(color) + '" stroke-width="2" stroke-linejoin="round"/>' + dots;
     }).join('');
 
     return '<svg class="radar-svg" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="风味维度图">'
@@ -1084,7 +1090,7 @@ window.TJ = window.TJ || {};
         avg ? avg + ' 分' : '未品鉴',
         st && st.stockCount !== null && st.stockCount > 0 ? ('库存 ' + st.stockCount + ' 份') : ''
       ].filter(Boolean).join(' · ');
-      cardHtml = '<div class="draw-card-preview" style="background:' + esc(ct.gradient) + ';color:' + esc(ct.ink) + '">'
+      cardHtml = '<div class="draw-card-preview is-flip" style="background:' + esc(ct.gradient) + ';color:' + esc(ct.ink) + '">'
         + '<small>' + esc(pick.brand || store.categoryName(pick.categoryId)) + '</small>'
         + '<b>' + esc(pick.name) + '</b>'
         + '<span>' + esc(meta) + '</span>'
