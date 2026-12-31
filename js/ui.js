@@ -697,10 +697,12 @@ window.TJ = window.TJ || {};
     const hasPhotoCover = Boolean(item.coverPhotoId && !isSticker);
     const isIllus = !hasPhotoCover && !isSticker;
     const form = (item.fields && item.fields.form) || item.packaging || '';
-    const bagStyle = isSticker || isIllus
+    const bagStyle = isSticker
       ? 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder)
-      : 'background-color:' + esc(ct.base);
-    const bagInk = '';
+      : (hasPhotoCover
+        ? 'background-color:' + esc(ct.base)
+        : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink));
+    const bagInk = isIllus && ct.isLight ? ' data-ink="dark"' : '';
     const bagClass = 'hub-bag bag-' + esc(profile)
       + (hasPhotoCover ? ' has-cover' : '')
       + (isSticker ? ' has-sticker' : '')

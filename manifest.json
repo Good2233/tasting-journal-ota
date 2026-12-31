@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.1.3-local",
+  "version": "2.2.0-local",
   "minNativeVersion": 19,
-  "notes": "v2.1.3 图鉴/详情/列表默认封面全面升级为白边模切品类小插画贴纸（拉面碗、杯面、咖啡袋、咖啡杯、茶饮瓶、牛奶盒、汽水罐、通用杯）",
-  "publishedAt": "2026-12-30T16:56:59.431Z",
+  "notes": "v2.2.0 全面回应7项体验反馈：扩展PK对比（工艺/折合单价/配料表差异/感官条形图）、新增配料表、首页直达建档案、精简档案表单与详情、品类专属动态字段与工艺（咖啡豆vs冻干、牛奶RO浓缩/杀菌、泡面面饼工艺等）、恢复图鉴多彩底色配白边贴纸",
+  "publishedAt": "2026-12-31T02:19:20.999Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,13 +27,13 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "15a2fe6db53ce138a88c11fabeae8296fd1fc4192dc39710af07278dfc0a7660",
-      "size": 119371
+      "sha256": "f49730a30cf82661d39f6e0ea7fc53c5438d9669b514a2d8d1d81b9332858e85",
+      "size": 120780
     },
     {
       "path": "js/constants.js",
-      "sha256": "e4b8daf315de7690c1adff68ddec45f655908c45afb8c896cd5314b225673142",
-      "size": 7800
+      "sha256": "845a96516f43d759b00cea1cfff93b2ec246b6ae0ca3306321faf2186153e8cc",
+      "size": 15640
     },
     {
       "path": "js/cutout.js",
@@ -57,23 +57,23 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "c8073ff91e2c6cebf10c497f4e220ce832730af5b2a46fa1bcb4502f2c8065dd",
-      "size": 53894
+      "sha256": "4753176ca70b853b39b357c2669f9ba236f1c242c204f5ad22ab8b9bcbddced5",
+      "size": 54023
     },
     {
       "path": "js/utils.js",
-      "sha256": "b7f72247c3cdb4bfab6b714813e9ca06bc291a7d7ca665deea4c16015e45c16b",
+      "sha256": "f6383608c917b546336b2ada6808d413680456a9b9623b6ca82dbb5ec1f5dab0",
       "size": 12189
     },
     {
       "path": "js/views.js",
-      "sha256": "a7e521a07aa684d0b7f85d7af1d9e34eb869ebd7030ff523c405efaa7924db4f",
-      "size": 102747
+      "sha256": "12df76ab1ff574186ea68e429987d09ef0ef1beed94e1f3fb3976a04a66e2a1d",
+      "size": 111190
     },
     {
       "path": "styles.css",
-      "sha256": "5bcc44ccb70a3be5473259462e293f755b88c288ff8a4c30c7d5934be6cfd819",
-      "size": 102328
+      "sha256": "d9c6e781f473c2d922acede635abbdce0371fb1570c43c42b27fbf64513ce942",
+      "size": 105981
     }
   ]
 }

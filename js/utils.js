@@ -125,8 +125,8 @@ window.TJ = window.TJ || {};
     return {
       base: base,
       rgb: rgb,
-      softBg: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.14)',
-      softBorder: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.24)',
+      softBg: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.20)',
+      softBorder: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.30)',
       isLight: isLight,
       ink: isLight ? '#241D17' : '#FFFFFF',
       stopA: stopA,

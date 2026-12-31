@@ -70,9 +70,10 @@ window.TJ = window.TJ || {};
     )
       + '<section class="t-quick">'
       + '<h2>记下这一口</h2>'
-      + '<p>选个入口直接记，没有档案也能当场新建。</p>'
-      + '<div class="hero-actions">'
+      + '<p>喝过就记一笔；没喝过，点「建档案」先收图鉴。</p>'
+      + '<div class="hero-actions hero-actions-quad">'
       + '<button type="button" class="btn btn-primary" data-act="new-record">＋ 记一笔</button>'
+      + '<button type="button" class="btn btn-dark" data-act="new-product">＋ 建档案</button>'
       + '<button type="button" class="btn btn-ghost" data-act="quick-record" data-category="drink">'
       + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h11v6a5.5 5.5 0 0 1-11 0V8Z"/><path d="M16 9.5h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 4.5v1.5M12 4v2"/></svg>'
       + '<span>记一杯</span></button>'
@@ -481,14 +482,14 @@ window.TJ = window.TJ || {};
     return ui.header(
       '图鉴',
       'ARCHIVE',
-      '收录设计者、理念、包装与来源。',
+      '按品类收录形态、工艺、配料与价格。',
       '<div class="card-actions">'
       + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings">分类</button>'
       + '<button type="button" class="btn btn-primary btn-small" data-act="new-product">＋ 新建</button>'
       + '</div>'
     )
       + '<div class="search"><span>⌕</span>'
-      + '<input id="library-search" enterkeyhint="search" value="' + esc(state.library.keyword) + '" placeholder="搜品牌、产品、设计者、理念或标签">'
+      + '<input id="library-search" enterkeyhint="search" value="' + esc(state.library.keyword) + '" placeholder="搜品牌、产品、配料、工艺或标签">'
       + '<button type="button" id="clear-library-search" class="link-btn' + (state.library.keyword ? '' : ' is-hidden') + '" data-act="clear-library-search">清除</button>'
       + '</div>'
       + ui.categoryChips(state.library.categoryId, 'library-category')
@@ -501,7 +502,7 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="mini-pill' + (pkMode ? ' active-accent' : '') + '" data-act="toggle-pk">' + (pkMode ? '取消 PK (' + pkCount + '/2)' : 'PK 对比') + '</button>'
       + '<button type="button" class="mini-pill" data-act="open-barcode">扫条码</button>'
       + '</div>'
-      + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较理念、参数与风味图。</div>' : '')
+      + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较工艺、参数、配料表与风味。</div>' : '')
       + '<div id="library-results">' + libraryResults(state) + '</div>';
   }
 
@@ -528,8 +529,10 @@ window.TJ = window.TJ || {};
           item.designer || '',
           item.intent || '',
           item.description || '',
+          item.ingredients || '',
           item.origin || '',
           item.packaging || '',
+          Object.keys(item.fields || {}).map(function (k) { return item.fields[k]; }).join(' '),
           (item.tags || []).join(' ')
         ].join(' ').toLowerCase();
         return hay.indexOf(keyword) !== -1;
@@ -604,12 +607,13 @@ window.TJ = window.TJ || {};
     const catA = store.category(a.categoryId);
     const catB = store.category(b.categoryId);
     let radarBlock = '';
+    let sensoryBarBlock = '';
     if (catA && catB && catA.profile === catB.profile) {
       const axes = ui.sensoryAxesFor(a.categoryId);
-      if (axes.length >= 3) {
+      if (axes.length >= 2) {
         const avgA = averageSensoryValues(store.recordsOf(a.id), axes);
         const avgB = averageSensoryValues(store.recordsOf(b.id), axes);
-        if (avgA.filled >= 2 || avgB.filled >= 2) {
+        if (axes.length >= 3 && (avgA.filled >= 2 || avgB.filled >= 2)) {
           const series = [];
           if (avgA.filled > 0) series.push({ values: avgA.values, color: colorA, opacity: 0.25 });
           if (avgB.filled > 0) series.push({ values: avgB.values, color: colorB, opacity: 0.25 });
@@ -622,17 +626,101 @@ window.TJ = window.TJ || {};
             + ui.flavorRadarSvg(axes, series)
             + '</section>';
         }
+        if (avgA.filled > 0 || avgB.filled > 0) {
+          const rows = axes.map(function (ax) {
+            const va = Number(avgA.values[ax.key] || 0);
+            const vb = Number(avgB.values[ax.key] || 0);
+            if (!va && !vb) return '';
+            const winLeft = va > vb;
+            const winRight = vb > va;
+            return '<div class="pk-bar-row">'
+              + '<span class="pk-bar-val' + (winLeft ? ' is-win' : '') + '">' + (va ? va.toFixed(1) : '—') + '</span>'
+              + '<div class="pk-bar-center"><small>' + esc(TJ.cleanFieldLabel(ax.label)) + '</small>'
+              + '<div class="pk-bar-tracks">'
+              + '<div class="pk-bar-half is-left"><span style="width:' + Math.min(100, va * 20) + '%;background:' + esc(TJ.safeColor(colorA)) + '"></span></div>'
+              + '<div class="pk-bar-half is-right"><span style="width:' + Math.min(100, vb * 20) + '%;background:' + esc(TJ.safeColor(colorB)) + '"></span></div>'
+              + '</div></div>'
+              + '<span class="pk-bar-val' + (winRight ? ' is-win' : '') + '">' + (vb ? vb.toFixed(1) : '—') + '</span>'
+              + '</div>';
+          }).filter(Boolean).join('');
+          if (rows) {
+            sensoryBarBlock = '<section class="card detail-card"><h3>感官均值逐项对比（1–5）</h3><div class="pk-bars">' + rows + '</div></section>';
+          }
+        }
       }
+    }
+
+    // 合并 A 与 B 的所有品类专属字段（以及自定义字段）
+    const fieldMap = Object.create(null);
+    const fieldOrder = [];
+    store.fieldsFor(a.categoryId, 'product').concat(store.fieldsFor(b.categoryId, 'product')).forEach(function (f) {
+      if (!fieldMap[f.key]) {
+        fieldMap[f.key] = TJ.cleanFieldLabel(f.label);
+        fieldOrder.push(f.key);
+      }
+    });
+    const craftRows = fieldOrder.map(function (key) {
+      const va = a.fields && a.fields[key] !== undefined ? a.fields[key] : '';
+      const vb = b.fields && b.fields[key] !== undefined ? b.fields[key] : '';
+      return cmpRow(fieldMap[key], va, vb);
+    }).filter(Boolean).join('');
+
+    const unitA = TJ.unitPriceLabel(a.price, a.currency, a.spec || a.priceUnit);
+    const unitB = TJ.unitPriceLabel(b.price, b.currency, b.spec || b.priceUnit);
+
+    // 配料表对比与差异高亮
+    const ingA = TJ.parseIngredients(a.ingredients);
+    const ingB = TJ.parseIngredients(b.ingredients);
+    let ingredientsBlock = '';
+    if (ingA.length || ingB.length) {
+      const setA = Object.create(null);
+      const setB = Object.create(null);
+      ingA.forEach(function (x) { setA[x.toLowerCase()] = true; });
+      ingB.forEach(function (x) { setB[x.toLowerCase()] = true; });
+      const common = ingA.filter(function (x) { return setB[x.toLowerCase()]; });
+      const onlyA = ingA.filter(function (x) { return !setB[x.toLowerCase()]; });
+      const onlyB = ingB.filter(function (x) { return !setA[x.toLowerCase()]; });
+      const showDiff = ingA.length > 0 && ingB.length > 0;
+      ingredientsBlock = '<section class="card detail-card">'
+        + '<div class="card-head-inline"><h3>配料表对比</h3>'
+        + (showDiff ? '<span class="muted small-meta">' + ingA.length + ' 项 vs ' + ingB.length + ' 项</span>' : '')
+        + '</div>'
+        + (showDiff && common.length
+          ? '<div class="pk-ing-group"><span class="pk-ing-lbl">共同配料 (' + common.length + ')</span><div class="tags">'
+            + common.map(function (x) { return '<span class="tag tag-common">' + esc(x) + '</span>'; }).join('')
+            + '</div></div>'
+          : '')
+        + '<div class="pk-ing-cols">'
+        + '<div class="pk-ing-col"><span class="pk-ing-lbl">' + esc(a.name) + (showDiff ? ' 独有' : '') + '</span>'
+        + ((showDiff ? onlyA : ingA).length
+          ? '<div class="tags">' + (showDiff ? onlyA : ingA).map(function (x) { return '<span class="tag' + (showDiff ? ' tag-diff-a' : '') + '">' + esc(x) + '</span>'; }).join('') + '</div>'
+          : '<span class="muted small-meta">' + (showDiff ? '无独有项' : '未填') + '</span>')
+        + '</div>'
+        + '<div class="pk-ing-col"><span class="pk-ing-lbl">' + esc(b.name) + (showDiff ? ' 独有' : '') + '</span>'
+        + ((showDiff ? onlyB : ingB).length
+          ? '<div class="tags">' + (showDiff ? onlyB : ingB).map(function (x) { return '<span class="tag' + (showDiff ? ' tag-diff-b' : '') + '">' + esc(x) + '</span>'; }).join('') + '</div>'
+          : '<span class="muted small-meta">' + (showDiff ? '无独有项' : '未填') + '</span>')
+        + '</div></div></section>';
     }
 
     function cmpRow(label, va, vb) {
       if (!va && !vb) return '';
-      return '<div class="pk-row"><span class="pk-label">' + esc(label) + '</span>'
-        + '<div class="pk-cells"><div>' + esc(va || '—') + '</div><div>' + esc(vb || '—') + '</div></div></div>';
+      const saVal = String(va || '');
+      const sbVal = String(vb || '');
+      const diffCls = saVal && sbVal && saVal !== sbVal ? ' is-diff' : '';
+      return '<div class="pk-row' + diffCls + '"><span class="pk-label">' + esc(label) + '</span>'
+        + '<div class="pk-cells"><div>' + esc(saVal || '—') + '</div><div>' + esc(sbVal || '—') + '</div></div></div>';
     }
 
+    const extraRows = [
+      cmpRow('设计者/庄园', a.designer, b.designer),
+      cmpRow('设计理念', a.intent, b.intent),
+      cmpRow('备注/简介', a.description, b.description),
+      cmpRow('标签', (a.tags || []).join('、'), (b.tags || []).join('、'))
+    ].filter(Boolean).join('');
+
     return ui.backButton('回图鉴')
-      + ui.header('横向对比', 'COMPARE', '并排看理念、参数、均分与风味倾向。')
+      + ui.header('横向对比', 'COMPARE', '并排对比规格、工艺、配料表与风味表现。')
       + '<div class="pk-heroes">'
       + (function () {
         const ctA = TJ.colorTheme(colorA, '#8A5A3C');
@@ -648,18 +736,25 @@ window.TJ = window.TJ || {};
       })()
       + '</div>'
       + radarBlock
+      + sensoryBarBlock
+      + ingredientsBlock
+      + (craftRows
+        ? '<section class="card detail-card"><h3>工艺与品类特征</h3><div class="pk-table">' + craftRows + '</div></section>'
+        : '')
       + '<section class="card detail-card">'
-      + '<h3>参数对照</h3>'
+      + '<h3>基础与价格对照</h3>'
       + '<div class="pk-table">'
       + cmpRow('品类', store.categoryName(a.categoryId), store.categoryName(b.categoryId))
       + cmpRow('品牌', a.brand, b.brand)
-      + cmpRow('设计者/庄园', a.designer, b.designer)
-      + cmpRow('产地', a.origin, b.origin)
-      + cmpRow('包装/烘焙', a.packaging, b.packaging)
+      + cmpRow('规格', a.spec, b.spec)
       + cmpRow('参考价', TJ.formatPrice(a.price, a.currency, a.priceUnit), TJ.formatPrice(b.price, b.currency, b.priceUnit))
+      + cmpRow('折合单价', unitA, unitB)
+      + cmpRow('产地', a.origin, b.origin)
+      + cmpRow('购买渠道', a.channel, b.channel)
+      + cmpRow('赏味期', a.shelfDays ? a.shelfDays + ' 天' : '', b.shelfDays ? b.shelfDays + ' 天' : '')
       + cmpRow('品鉴次数', sa.count + ' 次', sb.count + ' 次')
       + cmpRow('再购率', sa.count ? TJ.percent(sa.repurchaseYes, sa.count) + '%' : '—', sb.count ? TJ.percent(sb.repurchaseYes, sb.count) + '%' : '—')
-      + cmpRow('设计理念', a.intent, b.intent)
+      + extraRows
       + '</div></section>'
       + '<div class="action-grid">'
       + '<button type="button" class="btn btn-primary" data-act="compare-poster" data-id-a="' + esc(a.id) + '" data-id-b="' + esc(b.id) + '">生成 PK 海报</button>'
@@ -743,23 +838,32 @@ window.TJ = window.TJ || {};
           + esc(host) + ' · 复制</button>';
       })
       : '';
+    const unitPrice = TJ.unitPriceLabel(item.price, item.currency, item.spec || item.priceUnit);
     const metaSpecs = [
-      ui.spec('设计者 / 庄园', item.designer),
-      ui.spec('产地', item.origin),
-      ui.spec('产季', item.harvest),
-      ui.spec('包装设计', item.packaging),
       ui.spec('规格', item.spec),
       ui.spec('参考价', item.price !== null && item.price !== undefined && item.price !== ''
-        ? TJ.formatPrice(item.price, item.currency, item.priceUnit) : ''),
+        ? TJ.formatPrice(item.price, item.currency, item.priceUnit) + (unitPrice ? '（约 ' + unitPrice + '）' : '') : ''),
+      ui.spec('产地', item.origin),
       ui.spec('渠道', item.channel),
+      ui.spec('设计者 / 庄园', item.designer),
+      ui.spec('产季', item.harvest),
+      ui.spec('包装设计', item.packaging)
+    ].filter(Boolean).join('');
+
+    const fieldSpecs = fields.filter(function (field) {
+      return TJ.matchesFieldWhen(field, item.fields || {});
+    }).map(function (field) {
+      return ui.spec(TJ.cleanFieldLabel(field.label), item.fields ? item.fields[field.key] : '');
+    }).filter(Boolean).join('');
+
+    const bgSpecs = [
+      item.description ? ui.spec('简介 / 备注', item.description, { wide: true }) : '',
       ui.spec('目标场景', item.scenario, { wide: true }),
       ui.spec('取舍', item.tradeoff, { wide: true }),
       sourceRaw ? ui.spec('来源', sourceRaw, { wide: true, html: sourceHtml }) : ''
     ].filter(Boolean).join('');
-
-    const fieldSpecs = fields.map(function (field) {
-      return ui.spec(TJ.cleanFieldLabel(field.label), item.fields ? item.fields[field.key] : '');
-    }).filter(Boolean).join('');
+    const hasBg = Boolean(item.intent || bgSpecs);
+    const ingList = TJ.parseIngredients(item.ingredients);
 
     return ui.backButton()
       + (function () {
@@ -800,21 +904,34 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="btn btn-ghost" data-act="edit-product" data-id="' + esc(id) + '">编辑</button>'
       + '</div>'
       + '<section class="card detail-card">'
-      + '<div class="card-head-inline"><h3>设计理念</h3>'
-      + (!item.intent ? '<button type="button" class="link-btn" data-act="edit-product" data-id="' + esc(id) + '">补写</button>' : '')
+      + '<div class="card-head-inline"><h3>特征与参数</h3>'
+      + '<button type="button" class="link-btn" data-act="edit-product" data-id="' + esc(id) + '">编辑档案</button>'
       + '</div>'
-      + '<p class="pre-text">' + (item.intent
-        ? esc(item.intent)
-        : '<span class="muted">还没记录。它想解决什么问题？为谁、什么场景做的？</span>') + '</p>'
-      + (item.description ? '<div class="sub-desc"><span>档案简介</span><p>' + esc(item.description) + '</p></div>' : '')
-      + (metaSpecs ? '<div class="specs">' + metaSpecs + '</div>' : '')
-      + (fieldSpecs ? '<div class="specs specs-divider">' + fieldSpecs + '</div>' : '')
+      + (fieldSpecs ? '<div class="specs">' + fieldSpecs + '</div>' : '')
+      + (metaSpecs ? '<div class="specs' + (fieldSpecs ? ' specs-divider' : '') + '">' + metaSpecs + '</div>' : '')
+      + (!fieldSpecs && !metaSpecs ? '<p class="muted small-meta">还没有填工艺与参数，点「编辑档案」按品类补全。</p>' : '')
       + ((item.tags || []).length
         ? '<div class="tags t-tags">' + item.tags.map(function (tag) {
           return '<button type="button" class="tag tag-btn" data-act="filter-tag" data-tag="' + esc(tag) + '">' + esc(tag) + '</button>';
         }).join('') + '</div>'
         : '')
       + '</section>'
+      + '<section class="card detail-card">'
+      + '<div class="card-head-inline"><h3>配料表</h3>'
+      + '<button type="button" class="link-btn" data-act="edit-product" data-id="' + esc(id) + '">' + (ingList.length ? '编辑' : '＋ 添加') + '</button>'
+      + '</div>'
+      + (ingList.length
+        ? '<div class="tags">' + ingList.map(function (ing) { return '<span class="tag tag-ingredient">' + esc(ing) + '</span>'; }).join('') + '</div>'
+        : '<p class="muted small-meta">填上配料表后，在图鉴「PK 对比」里可一键对比共同项与差异项。</p>')
+      + '</section>'
+      + (hasBg
+        ? '<section class="card detail-card">'
+          + '<div class="card-head-inline"><h3>背景与备注</h3>'
+          + '<button type="button" class="link-btn" data-act="edit-product" data-id="' + esc(id) + '">编辑</button></div>'
+          + (item.intent ? '<p class="pre-text">' + esc(item.intent) + '</p>' : '')
+          + (bgSpecs ? '<div class="specs' + (item.intent ? ' specs-divider' : '') + '">' + bgSpecs + '</div>' : '')
+          + '</section>'
+        : '')
       + (function () {
         const pst = store.pantryStatusOf(item);
         const curStock = pst && pst.stockCount !== null ? pst.stockCount : null;
@@ -889,26 +1006,30 @@ window.TJ = window.TJ || {};
   function productFormView(state) {
     const d = state.productDraft;
     const isEdit = Boolean(d.id);
-    const fields = store.fieldsFor(d.categoryId, 'product');
+    const cat = store.category(d.categoryId);
+    const prof = (cat && TJ.PROFILES[cat.profile]) || TJ.PROFILES.generic;
+    const ingPlaceholder = prof.ingredientsPlaceholder || '用顿号或逗号分隔，方便后续 PK 对比配料表';
 
     return ui.backButton()
-      + ui.header(isEdit ? '编辑产品档案' : '新建产品档案', 'PRODUCT', '先填核心几项就能存，细节随时补。')
+      + ui.header(isEdit ? '编辑产品档案' : '新建产品档案', 'PRODUCT', '只填品类和名字就能存，工艺与配料表随选随显。')
       + '<div id="form-error"></div>'
       + '<section class="card form-card">'
       + '<div class="field"><label for="p-category">品类 *</label><select id="p-category">' + ui.categoryOptions(d.categoryId) + '</select></div>'
       + '<div class="two-col">'
-      + '<div class="field"><label for="p-brand">品牌 *</label><input id="p-brand" value="' + esc(d.brand) + '" placeholder="如：日清 / 某某烘焙"></div>'
-      + '<div class="field"><label for="p-name">产品名称 *</label><input id="p-name" value="' + esc(d.name) + '" placeholder="如：合味道 海鲜"></div>'
+      + '<div class="field"><label for="p-brand">品牌 *</label><input id="p-brand" value="' + esc(d.brand) + '" placeholder="如：光明 / 日清"></div>'
+      + '<div class="field"><label for="p-name">产品名称 *</label><input id="p-name" value="' + esc(d.name) + '" placeholder="如：致优 / 合味道"></div>'
       + '</div>'
-      + '<div class="field"><label for="p-intent">设计理念</label>'
-      + '<textarea id="p-intent" placeholder="它想解决什么问题？为谁、什么场景做的？">' + esc(d.intent) + '</textarea>'
-      + '<div class="template-chips">'
-      + TJ.INTENT_TEMPLATES.map(function (tpl, idx) {
-        return '<button type="button" class="quick-note-pill" data-act="apply-intent-tpl" data-index="' + idx + '">＋ ' + esc(tpl.label) + '</button>';
-      }).join('')
-      + '</div></div>'
-      + '<div class="field"><label for="p-tags">标签</label>'
-      + '<input id="p-tags" value="' + esc(d.tags) + '" placeholder="用逗号分隔，例如：花香，清爽，杯面"></div>'
+      + '<div id="category-fields" class="category-fields-top">'
+      + productCategoryFieldsHtml(d.categoryId, d.fields)
+      + '</div>'
+      + '<div class="field"><label for="p-ingredients">配料表（推荐填，方便 PK 对比）</label>'
+      + '<textarea id="p-ingredients" rows="2" placeholder="' + esc(ingPlaceholder) + '">' + esc(d.ingredients || '') + '</textarea></div>'
+      + '<div class="three-col">'
+      + '<div class="field"><label for="p-spec">规格</label><input id="p-spec" value="' + esc(d.spec) + '" placeholder="如 250ml"></div>'
+      + '<div class="field"><label for="p-price">参考价</label><input id="p-price" type="number" step="0.01" inputmode="decimal" value="' + esc(d.price) + '"></div>'
+      + '<div class="field"><label for="p-price-unit">单位</label><input id="p-price-unit" value="' + esc(d.priceUnit) + '" placeholder="盒/袋"></div>'
+      + '</div>'
+      + '<div class="field"><label>图鉴底色</label>' + ui.colorSwatches(d.color || store.categoryColor(d.categoryId), 'p-color', 'pick-product-color') + '</div>'
       + '<div class="field"><label>产品封面（可选）</label>'
       + '<div class="draft-cover-row">'
       + (d.coverPhotoId
@@ -926,41 +1047,27 @@ window.TJ = window.TJ || {};
       + '</button>'
       + (d.coverPhotoId ? '<button type="button" class="link-btn danger" data-act="clear-product-cover" data-id="' + esc(d.id || '__draft__') + '">移除</button>' : '')
       + '</div>'
-      + '<p class="hint cover-tip-inline">复杂背景推荐先在手机相册（如 ColorOS）长按提取主体存为透明 PNG，导入后自动加白边。</p>'
       + '</div>'
+      + '<div class="field"><label for="p-tags">标签（可选）</label>'
+      + '<input id="p-tags" value="' + esc(d.tags) + '" placeholder="逗号分隔，如：清淡，回购，便携"></div>'
+      + (!isEdit
+        ? '<label class="check wish-check"><input id="p-add-wish" type="checkbox"' + (d.addWish ? ' checked' : '') + '>'
+          + '<span>保存后顺便加入「想尝」清单（还没喝/吃过）</span></label>'
+        : '')
       + '</section>'
       + '<button type="button" class="btn btn-ghost full toggle-btn" data-act="toggle-product-more">'
-      + (d.more ? '收起完整档案字段 ▲' : '展开完整档案（设计者、包装、来源、价格、品类字段） ▼')
+      + (d.more ? '收起更多可选信息 ▲' : '更多可选信息（产地、渠道、囤货、条码、备注理念） ▼')
       + '</button>'
       + (d.more
         ? '<section class="card form-card">'
-          + '<div class="field"><label for="p-designer">设计者 / 主理人 / 庄园</label>'
-          + '<input id="p-designer" value="' + esc(d.designer) + '" placeholder="创始人、产品经理、烘焙师…"></div>'
           + '<div class="two-col">'
           + '<div class="field"><label for="p-origin">产地</label><input id="p-origin" value="' + esc(d.origin) + '"></div>'
+          + '<div class="field"><label for="p-channel">购买渠道</label><input id="p-channel" value="' + esc(d.channel) + '"></div>'
+          + '</div>'
+          + '<div class="two-col">'
+          + '<div class="field"><label for="p-currency">币种</label><input id="p-currency" value="' + esc(d.currency || 'CNY') + '"></div>'
           + '<div class="field"><label for="p-harvest">产季 / 版本</label><input id="p-harvest" value="' + esc(d.harvest) + '"></div>'
           + '</div>'
-          + '<div class="two-col">'
-          + '<div class="field"><label for="p-packaging">包装设计</label><input id="p-packaging" value="' + esc(d.packaging) + '" placeholder="材质、形态、开合"></div>'
-          + '<div class="field"><label for="p-spec">规格</label><input id="p-spec" value="' + esc(d.spec) + '" placeholder="如：76g / 1600m"></div>'
-          + '</div>'
-          + '<div class="field"><label for="p-description">简介 / 备注</label><textarea id="p-description" placeholder="风味概况或产品背景">' + esc(d.description) + '</textarea></div>'
-          + '<div class="field"><label for="p-scenario">目标场景</label><input id="p-scenario" value="' + esc(d.scenario) + '" placeholder="什么时候、什么人会用它"></div>'
-          + '<div class="field"><label for="p-tradeoff">取舍</label><input id="p-tradeoff" value="' + esc(d.tradeoff) + '" placeholder="为了什么放弃了什么"></div>'
-          + '<div class="two-col">'
-          + '<div class="field"><label for="p-source-type">来源类型</label><select id="p-source-type"><option value="">未填</option>'
-          + TJ.SOURCE_TYPES.map(function (type) {
-            return '<option value="' + esc(type) + '"' + (d.sourceType === type ? ' selected' : '') + '>' + esc(type) + '</option>';
-          }).join('')
-          + '</select></div>'
-          + '<div class="field"><label for="p-source-note">来源说明</label><input id="p-source-note" value="' + esc(d.sourceNote) + '"></div>'
-          + '</div>'
-          + '<div class="three-col">'
-          + '<div class="field"><label for="p-price">参考价</label><input id="p-price" type="number" step="0.01" inputmode="decimal" value="' + esc(d.price) + '"></div>'
-          + '<div class="field"><label for="p-currency">币种</label><input id="p-currency" value="' + esc(d.currency || 'CNY') + '"></div>'
-          + '<div class="field"><label for="p-price-unit">单位</label><input id="p-price-unit" value="' + esc(d.priceUnit) + '" placeholder="100g"></div>'
-          + '</div>'
-          + '<div class="field"><label for="p-channel">购买渠道</label><input id="p-channel" value="' + esc(d.channel) + '"></div>'
           + '<div class="three-col">'
           + '<div class="field"><label for="p-stock">剩余份数</label><input id="p-stock" type="number" min="0" step="1" inputmode="numeric" value="' + esc(d.stockCount === null || d.stockCount === undefined ? '' : d.stockCount) + '" placeholder="如 3"></div>'
           + '<div class="field"><label for="p-shelf-days">赏味期(天)</label><input id="p-shelf-days" type="number" min="1" step="1" inputmode="numeric" value="' + esc(d.shelfDays || '') + '" placeholder="如 30"></div>'
@@ -969,25 +1076,39 @@ window.TJ = window.TJ || {};
           + '<div class="field"><label for="p-barcode">商品条码（可选，扫码查重用）</label>'
           + '<div class="barcode-input-row"><input id="p-barcode" inputmode="numeric" value="' + esc(d.barcode || '') + '" placeholder="如 6901234567890">'
           + '<button type="button" class="mini-pill" data-act="open-barcode">扫码</button></div></div>'
-          + '<div class="field"><label>卡片主色</label>' + ui.colorSwatches(d.color || store.categoryColor(d.categoryId), 'p-color', 'pick-product-color') + '</div>'
+          + '<div class="field"><label for="p-designer">设计者 / 主理人 / 庄园</label>'
+          + '<input id="p-designer" value="' + esc(d.designer) + '" placeholder="选填"></div>'
+          + '<div class="field"><label for="p-packaging">包装说明</label><input id="p-packaging" value="' + esc(d.packaging) + '" placeholder="选填"></div>'
+          + '<div class="field"><label for="p-description">简介 / 备注</label><textarea id="p-description" placeholder="选填">' + esc(d.description) + '</textarea></div>'
+          + '<div class="field"><label for="p-intent">设计理念（选填）</label><textarea id="p-intent" placeholder="选填">' + esc(d.intent) + '</textarea></div>'
+          + '<div class="field"><label for="p-scenario">目标场景（选填）</label><input id="p-scenario" value="' + esc(d.scenario) + '"></div>'
+          + '<div class="field"><label for="p-tradeoff">取舍（选填）</label><input id="p-tradeoff" value="' + esc(d.tradeoff) + '"></div>'
+          + '<div class="two-col">'
+          + '<div class="field"><label for="p-source-type">来源类型</label><select id="p-source-type"><option value="">未填</option>'
+          + TJ.SOURCE_TYPES.map(function (type) {
+            return '<option value="' + esc(type) + '"' + (d.sourceType === type ? ' selected' : '') + '>' + esc(type) + '</option>';
+          }).join('')
+          + '</select></div>'
+          + '<div class="field"><label for="p-source-note">来源说明</label><input id="p-source-note" value="' + esc(d.sourceNote) + '"></div>'
+          + '</div>'
+          + '<div class="manage-links"><button type="button" class="link-btn" data-act="open-settings">管理分类与自定义字段</button></div>'
           + '</section>'
-          + '<div class="section-head"><span class="section-title">品类字段</span>'
-          + '<button type="button" class="section-link link-btn" data-act="open-settings">管理分类与字段</button></div>'
-          + '<section class="card form-card"><div id="category-fields">'
-          + productCategoryFieldsHtml(d.categoryId, d.fields)
-          + '</div></section>'
         : '')
       + '<button type="button" class="btn btn-primary full save-btn" data-act="save-product">保存档案</button>';
   }
 
   function productCategoryFieldsHtml(categoryId, values) {
-    const fields = store.fieldsFor(categoryId, 'product');
+    const cur = values || {};
+    const fields = store.fieldsFor(categoryId, 'product').filter(function (field) {
+      return TJ.matchesFieldWhen(field, cur);
+    });
     if (!fields.length) {
       return '<div class="empty-inline bare">这个品类还没有专属字段，可在「设置 / 分类」里按需添加。</div>';
     }
-    return fields.map(function (field) {
-      return ui.fieldInput(field, values ? values[field.key] : '', 'pf_');
-    }).join('');
+    return '<div class="fields-section-title">' + esc(store.categoryName(categoryId)) + '专属特征</div>'
+      + fields.map(function (field) {
+        return ui.fieldInput(field, cur[field.key], 'pf_');
+      }).join('');
   }
 
   // ---------- 表单：品鉴记录 ----------
@@ -1099,13 +1220,17 @@ window.TJ = window.TJ || {};
   }
 
   function recordCategoryFieldsHtml(d) {
+    const prod = d.quickCreate ? null : (d.productId ? store.product(d.productId) : null);
     const categoryId = d.quickCreate
       ? (d.quickCategoryId || 'coffee')
       : store.categoryOfProduct(d.productId);
     if (!categoryId) {
       return '<div class="empty-inline bare">选定产品后，会显示该品类的专属记录项。</div>';
     }
-    const fields = store.fieldsFor(categoryId, 'record');
+    const prodCtx = prod && prod.fields ? prod.fields : {};
+    const fields = store.fieldsFor(categoryId, 'record').filter(function (field) {
+      return TJ.matchesFieldWhen(field, prodCtx);
+    });
     if (!fields.length) {
       return '<div class="empty-inline bare">该品类暂无需填写的专属记录项。</div>';
     }
@@ -1117,6 +1242,18 @@ window.TJ = window.TJ || {};
       + fields.map(function (field) {
         return ui.fieldInput(field, d.fields ? d.fields[field.key] : '', 'rf_');
       }).join('');
+  }
+
+  function recordTimerLabel(d) {
+    const prod = d.quickCreate ? null : (d.productId ? store.product(d.productId) : null);
+    const categoryId = d.quickCreate
+      ? (d.quickCategoryId || 'coffee')
+      : store.categoryOfProduct(d.productId);
+    if (!categoryId) return '';
+    const cat = store.category(categoryId);
+    const profileKey = cat ? cat.profile : 'generic';
+    const form = prod ? ((prod.fields && prod.fields.form) || prod.packaging || '') : '';
+    return TJ.timerLabelFor(profileKey, form);
   }
 
   function quickNotesHtml(d) {
@@ -1161,13 +1298,16 @@ window.TJ = window.TJ || {};
       + '</button>'
       + '<input id="photo-input" class="sr-file-input" type="file" accept="image/*" multiple>'
       + '<div id="photo-thumbs" class="thumbs"></div></div>'
-      + '<div class="timer-strip">'
-      + '<div class="timer-readout"><span class="timer-label">冲煮 / 浸泡计时</span><strong id="brew-timer-display">00:00</strong></div>'
-      + '<div class="timer-actions">'
-      + '<button type="button" class="mini-pill primary" id="brew-timer-toggle" data-act="timer-toggle">开始</button>'
-      + '<button type="button" class="mini-pill" data-act="timer-reset">重置</button>'
-      + '<button type="button" class="mini-pill" data-act="timer-fill">填入</button>'
-      + '</div></div>'
+      + (function () {
+        const tLabel = recordTimerLabel(d);
+        return '<div id="timer-strip-wrap" class="timer-strip' + (tLabel ? '' : ' is-hidden') + '">'
+          + '<div class="timer-readout"><span class="timer-label" id="brew-timer-label">' + esc(tLabel || '冲煮 / 浸泡计时') + '</span><strong id="brew-timer-display">00:00</strong></div>'
+          + '<div class="timer-actions">'
+          + '<button type="button" class="mini-pill primary" id="brew-timer-toggle" data-act="timer-toggle">开始</button>'
+          + '<button type="button" class="mini-pill" data-act="timer-reset">重置</button>'
+          + '<button type="button" class="mini-pill" data-act="timer-fill">填入</button>'
+          + '</div></div>';
+      })()
       + (matchedWish && !isEdit
         ? '<label class="check wish-check"><input id="r-remove-wish" type="checkbox"' + (d.removeWish ? ' checked' : '') + '>'
           + '<span>保存后将此项从「想尝」清单移出</span></label>'
@@ -1194,7 +1334,10 @@ window.TJ = window.TJ || {};
     const item = store.record(id);
     if (!item) return ui.emptyCard('记录不存在', '它可能已被删除。', 'tab', 'records', '回到品鉴');
     const target = store.product(item.productId);
-    const fields = target ? store.fieldsFor(target.categoryId, 'record') : [];
+    const prodCtx = target && target.fields ? target.fields : {};
+    const fields = target ? store.fieldsFor(target.categoryId, 'record').filter(function (field) {
+      return TJ.matchesFieldWhen(field, prodCtx);
+    }) : [];
     const cur = target ? target.currency : 'CNY';
 
     const brewRatio = computeBrewRatio(item.fields);
@@ -1615,6 +1758,7 @@ window.TJ = window.TJ || {};
     recordFormView: recordFormView,
     recordPickerListHtml: recordPickerListHtml,
     recordCategoryFieldsHtml: recordCategoryFieldsHtml,
+    recordTimerLabel: recordTimerLabel,
     quickNotesHtml: quickNotesHtml,
     recordDetailView: recordDetailView,
     wishlistView: wishlistView,

@@ -2638,8 +2638,7 @@ a {
   opacity: 1;
 }
 
-.hub-bag.has-sticker,
-.hub-bag.has-illus {
+.hub-bag.has-sticker {
   width: 82px;
   min-width: 82px;
   height: 96px;
@@ -2653,6 +2652,25 @@ a {
     0 5px 14px rgba(34, 24, 16, 0.08);
   justify-content: center;
   gap: 2px;
+}
+
+.hub-bag.has-illus {
+  width: 82px;
+  min-width: 82px;
+  height: 100px;
+  min-height: 100px;
+  padding: 10px 6px 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 0, rgba(255, 255, 255, 0.05) 2px, transparent 2px, transparent 7px),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.2) 100%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 6px 14px rgba(34, 24, 16, 0.16);
+  justify-content: center;
+  gap: 4px;
 }
 
 .hub-bag.bag-coffee.has-sticker,
@@ -2684,10 +2702,10 @@ a {
   white-space: nowrap;
   font-size: 9.5px;
   font-style: normal;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--ink-soft);
-  opacity: 0.82;
+  color: inherit;
+  opacity: 0.92;
 }
 
 .row-sticker-thumb.is-illus {
@@ -2733,16 +2751,187 @@ a {
   transition: opacity 0.2s var(--ease-out);
 }
 
-:root[data-theme="dark"] .hub-bag.has-sticker,
-:root[data-theme="dark"] .hub-bag.has-illus {
+:root[data-theme="dark"] .hub-bag.has-sticker {
   background-image: linear-gradient(155deg, rgba(255, 240, 224, 0.14) 0%, rgba(255, 240, 224, 0.02) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 224, 0.18),
     0 6px 16px rgba(0, 0, 0, 0.24);
 }
 
+:root[data-theme="dark"] .hub-bag.has-illus {
+  border-color: rgba(255, 240, 224, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 224, 0.22),
+    0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
 :root[data-theme="dark"] .hub-bag.has-illus .bag-illus-cap {
-  color: rgba(244, 236, 226, 0.78);
+  color: inherit;
+  opacity: 0.92;
+}
+
+/* ---------- v2.2：首页建档双排按钮、表单品类置顶与 PK 对比增强 ---------- */
+.hero-actions-quad {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.category-fields-top {
+  margin: 4px 0 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.category-fields-top .fields-section-title {
+  margin-top: 0;
+}
+
+:root[data-theme="dark"] .category-fields-top {
+  background: rgba(255, 238, 220, 0.045);
+  border-color: rgba(255, 238, 220, 0.12);
+}
+
+.pk-row.is-diff {
+  background: rgba(198, 74, 46, 0.055);
+  border-radius: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+}
+
+:root[data-theme="dark"] .pk-row.is-diff {
+  background: rgba(232, 106, 77, 0.1);
+}
+
+.pk-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pk-bar-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+}
+
+.pk-bar-val {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pk-bar-val.is-win {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.pk-bar-center small {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.pk-bar-tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.pk-bar-half {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+  display: flex;
+}
+
+.pk-bar-half.is-left {
+  justify-content: flex-end;
+}
+
+.pk-bar-half span {
+  height: 100%;
+  border-radius: 999px;
+  display: block;
+}
+
+.pk-ing-group {
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+
+.pk-ing-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pk-ing-col {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+:root[data-theme="dark"] .pk-ing-col {
+  background: rgba(255, 238, 220, 0.045);
+  border-color: rgba(255, 238, 220, 0.1);
+}
+
+.pk-ing-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.tag.tag-ingredient {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.pk-ing-group .tag.tag-common {
+  background: rgba(46, 111, 64, 0.14);
+  color: #1f542d;
+}
+
+.pk-ing-col .tag.tag-diff-a {
+  background: rgba(198, 74, 46, 0.14);
+  color: #8f2d18;
+}
+
+.pk-ing-col .tag.tag-diff-b {
+  background: rgba(100, 127, 156, 0.18);
+  color: #2c4a6b;
+}
+
+:root[data-theme="dark"] .pk-ing-group .tag.tag-common {
+  background: rgba(58, 176, 118, 0.22);
+  color: #9ae6ba;
+}
+
+:root[data-theme="dark"] .pk-ing-col .tag.tag-diff-a {
+  background: rgba(232, 106, 77, 0.24);
+  color: #ffb4a3;
+}
+
+:root[data-theme="dark"] .pk-ing-col .tag.tag-diff-b {
+  background: rgba(120, 165, 210, 0.24);
+  color: #b7d7f5;
 }
 
 :root[data-theme="dark"] .row-sticker-thumb {

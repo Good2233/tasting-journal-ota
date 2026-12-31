@@ -90,7 +90,7 @@ window.TJ = window.TJ || {};
     if (kind === 'record') {
       return JSON.stringify([d.productId, d.quickName, d.quickBrand, d.score, d.repurchase, d.feel, d.taste, d.aroma, d.price, d.channel, d.fields, d.photos]);
     }
-    return JSON.stringify([d.categoryId, d.brand, d.name, d.intent, d.tags, d.designer, d.origin, d.harvest, d.packaging, d.spec, d.description, d.scenario, d.tradeoff, d.sourceType, d.sourceNote, d.price, d.channel, d.coverPhotoId, d.coverMode, d.fields]);
+    return JSON.stringify([d.categoryId, d.brand, d.name, d.ingredients, d.intent, d.tags, d.designer, d.origin, d.harvest, d.packaging, d.spec, d.description, d.scenario, d.tradeoff, d.sourceType, d.sourceNote, d.price, d.channel, d.coverPhotoId, d.coverMode, d.addWish, d.fields]);
   }
 
   function isCurrentFormDirty() {
@@ -231,17 +231,12 @@ window.TJ = window.TJ || {};
   function makeProductDraft(id) {
     const existing = id ? store.product(id) : null;
     const defaultCat = state.library.categoryId !== 'all' ? state.library.categoryId : 'coffee';
-    const hasExtra = existing && Boolean(
-      existing.designer || existing.origin || existing.harvest || existing.packaging
-      || existing.spec || existing.description || existing.scenario || existing.tradeoff
-      || existing.sourceNote || existing.price !== null && existing.price !== undefined
-      || existing.channel || (existing.fields && Object.keys(existing.fields).length)
-    );
     return {
       id: existing ? existing.id : '',
       categoryId: existing ? existing.categoryId : defaultCat,
       brand: existing ? (existing.brand || '') : '',
       name: existing ? (existing.name || '') : '',
+      ingredients: existing ? (existing.ingredients || '') : '',
       intent: existing ? (existing.intent || '') : '',
       tags: existing ? (existing.tags || []).join('，') : '',
       designer: existing ? (existing.designer || '') : '',
@@ -265,8 +260,9 @@ window.TJ = window.TJ || {};
       color: existing ? (existing.color || store.categoryColor(existing.categoryId)) : store.categoryColor(defaultCat),
       coverPhotoId: existing ? (existing.coverPhotoId || '') : '',
       coverMode: existing ? (existing.coverMode || 'photo') : 'photo',
+      addWish: false,
       fields: existing && existing.fields ? Object.assign({}, existing.fields) : {},
-      more: Boolean(hasExtra)
+      more: false
     };
   }
 
@@ -277,6 +273,7 @@ window.TJ = window.TJ || {};
       ['p-category', 'categoryId'],
       ['p-brand', 'brand'],
       ['p-name', 'name'],
+      ['p-ingredients', 'ingredients'],
       ['p-intent', 'intent'],
       ['p-tags', 'tags'],
       ['p-designer', 'designer'],
@@ -303,6 +300,8 @@ window.TJ = window.TJ || {};
       const el = document.getElementById(pair[0]);
       if (el) d[pair[1]] = el.value;
     });
+    const addWishEl = document.getElementById('p-add-wish');
+    if (addWishEl) d.addWish = addWishEl.checked;
     const holder = document.getElementById('category-fields');
     if (holder) {
       const nextFields = Object.assign({}, d.fields);
@@ -883,6 +882,7 @@ window.TJ = window.TJ || {};
       name: name,
       brand: brand,
       categoryId: categoryId,
+      ingredients: String(d.ingredients || '').trim(),
       intent: String(d.intent || '').trim(),
       tags: TJ.splitTags(d.tags),
       designer: String(d.designer || '').trim(),
@@ -913,8 +913,22 @@ window.TJ = window.TJ || {};
     if (existing && existing.legacyId) item.legacyId = existing.legacyId;
 
     if (!store.saveProduct(item)) return;
+    const alsoWish = !existing && Boolean(d.addWish);
+    if (alsoWish) {
+      store.saveWish({
+        id: TJ.uid('wish'),
+        productId: item.id,
+        name: item.name,
+        brand: item.brand,
+        categoryId: item.categoryId,
+        priority: 2,
+        targetPrice: item.price !== null && item.price !== undefined ? item.price : null,
+        note: '',
+        createdAt: now
+      });
+    }
     state.productDraft = null;
-    TJ.toast(existing ? '档案已更新' : '档案已创建');
+    TJ.toast(existing ? '档案已更新' : (alsoWish ? '已建档并加入想尝' : '档案已创建'));
     navigate('#product/' + item.id, true);
   }
 
@@ -1444,6 +1458,14 @@ window.TJ = window.TJ || {};
         if (state.currentHead === 'record-edit' && state.recordDraft) {
           captureRecordDraft();
           schedulePersistDraft();
+        }
+        if (state.currentHead === 'product-edit' && state.productDraft && targetId === 'pf_form') {
+          captureProductDraft();
+          const holder = document.getElementById('category-fields');
+          if (holder) {
+            holder.innerHTML = views.productCategoryFieldsHtml(state.productDraft.categoryId, state.productDraft.fields);
+            ui.enhanceSelects(holder);
+          }
         }
         return;
       }
@@ -2515,6 +2537,10 @@ window.TJ = window.TJ || {};
     } else if (target.id === 'p-category' && state.productDraft) {
       captureProductDraft();
       state.productDraft.categoryId = target.value;
+      const cat = store.category(target.value);
+      const prof = (cat && TJ.PROFILES[cat.profile]) || TJ.PROFILES.generic;
+      const ingEl = document.getElementById('p-ingredients');
+      if (ingEl) ingEl.placeholder = prof.ingredientsPlaceholder || '用顿号或逗号分隔，方便后续 PK 对比配料表';
       const holder = document.getElementById('category-fields');
       if (holder) { holder.innerHTML = views.productCategoryFieldsHtml(target.value, state.productDraft.fields); ui.enhanceSelects(holder); }
     } else if (target.id === 'qc-category' && state.recordDraft) {
@@ -2524,6 +2550,11 @@ window.TJ = window.TJ || {};
       if (holder) { holder.innerHTML = views.recordCategoryFieldsHtml(state.recordDraft); ui.enhanceSelects(holder); }
       const qn = document.getElementById('quick-notes-wrap');
       if (qn) qn.innerHTML = views.quickNotesHtml(state.recordDraft);
+      const tWrap = document.getElementById('timer-strip-wrap');
+      const tLbl = document.getElementById('brew-timer-label');
+      const nextTimer = views.recordTimerLabel(state.recordDraft);
+      if (tWrap) tWrap.classList.toggle('is-hidden', !nextTimer);
+      if (tLbl && nextTimer) tLbl.textContent = nextTimer;
     } else if (target.id === 'w-product') {
       const prod = target.value ? store.product(target.value) : null;
       if (prod) {

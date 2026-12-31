@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.1.3-local';
+  TJ.APP_VERSION = '2.2.0-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }
@@ -57,13 +57,19 @@ window.TJ = window.TJ || {};
     generic: { label: '通用', productFields: [], recordFields: [] },
     noodle: {
       label: '泡面',
+      ingredientsPlaceholder: '例：小麦粉、棕榈油、食盐、脱水蔬菜、香辛料…（用顿号或逗号分隔）',
+      timerLabel: '泡 / 煮计时',
       productFields: [
-        { key: 'form', label: '形态', type: 'select', options: ['杯面', '袋面', '拌面'] },
-        { key: 'soupType', label: '汤型', type: 'text' },
+        { key: 'form', label: '形态', type: 'select', options: ['袋面', '杯面', '碗面', '拌面', '桶面'] },
+        { key: 'noodleTech', label: '面饼工艺', type: 'select', options: ['油炸面饼', '非油炸热风', '非油炸蒸煮', 'FD 冻干面', '半干鲜面', '乌冬湿面'] },
+        { key: 'soupType', label: '汤型 / 味型', type: 'text' },
         { key: 'spice', label: '辣度 0-5', type: 'select', options: ['0', '1', '2', '3', '4', '5'] },
-        { key: 'salt', label: '咸度 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] }
+        { key: 'salt', label: '咸度 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'seasoning', label: '料包配置', type: 'text' }
       ],
       recordFields: [
+        { key: 'cookMethod', label: '做法', type: 'select', options: ['煮', '泡', '拌'] },
+        { key: 'time', label: '泡 / 煮时间', type: 'text' },
         { key: 'soup', label: '汤底 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
         { key: 'noodle', label: '面条 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
         { key: 'topping', label: '配料 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] }
@@ -71,17 +77,23 @@ window.TJ = window.TJ || {};
     },
     coffee: {
       label: '咖啡',
+      ingredientsPlaceholder: '例：阿拉比卡咖啡豆 / 咖啡粉、水、生牛乳…',
+      timerLabel: '萃取 / 冲煮计时',
       productFields: [
-        { key: 'form', label: '形态', type: 'select', options: ['豆', '挂耳', '胶囊', '即饮'] },
-        { key: 'process', label: '处理法', type: 'text' },
-        { key: 'variety', label: '品种', type: 'text' },
-        { key: 'roast', label: '烘焙度', type: 'select', options: ['极浅烘', '浅烘', '中浅烘', '中烘', '中深烘', '深烘'] }
+        { key: 'form', label: '形态', type: 'select', options: ['咖啡豆', '咖啡粉', '挂耳', '冻干 / 速溶', '胶囊', '即饮'] },
+        { key: 'roast', label: '烘焙度', type: 'select', options: ['极浅烘', '浅烘', '中浅烘', '中烘', '中深烘', '深烘'], when: { excludeForm: ['即饮'] } },
+        { key: 'process', label: '处理法', type: 'text', when: { form: ['咖啡豆', '豆', '咖啡粉', '挂耳', '胶囊'] } },
+        { key: 'variety', label: '豆种', type: 'text', when: { form: ['咖啡豆', '豆', '咖啡粉', '挂耳'] } },
+        { key: 'extractTech', label: '提取 / 干燥工艺', type: 'select', options: ['冻干工艺', '喷雾干燥', '冷萃提取', '闪萃浓缩', '超高压提取'], when: { form: ['冻干 / 速溶', '即饮', '胶囊'] } },
+        { key: 'caffeine', label: '咖啡因', type: 'select', options: ['含咖啡因', '低因', '无因'] }
       ],
       recordFields: [
-        { key: 'brew', label: '冲煮方式', type: 'select', options: ['手冲', '爱乐压', '法压', '摩卡壶', '意式', '冷萃', '即饮'] },
-        { key: 'dose', label: '粉量 g', type: 'number' },
-        { key: 'water', label: '水量 g', type: 'number' },
-        { key: 'temp', label: '水温 ℃', type: 'number' },
+        { key: 'brew', label: '冲煮 / 冲调', type: 'select', options: ['手冲', '意式', '爱乐压', '法压', '摩卡壶', '冷萃', '热水冲调', '冰水直溶', '即饮'] },
+        { key: 'grind', label: '研磨粗细', type: 'select', options: ['极细', '细', '中细', '中', '中粗', '粗'], when: { form: ['咖啡豆', '豆'] } },
+        { key: 'dose', label: '粉量 g', type: 'number', when: { excludeForm: ['即饮'] } },
+        { key: 'water', label: '水量 / 奶量 ml', type: 'number', when: { excludeForm: ['即饮'] } },
+        { key: 'temp', label: '水温 ℃', type: 'number', when: { excludeForm: ['即饮'] } },
+        { key: 'time', label: '萃取 / 冲煮时间', type: 'text', when: { form: ['咖啡豆', '豆', '咖啡粉', '挂耳', '胶囊'] } },
         { key: 'aroma', label: '香气 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
         { key: 'acidity', label: '酸质 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
         { key: 'sweetness', label: '甜感 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
@@ -91,37 +103,142 @@ window.TJ = window.TJ || {};
     },
     tea: {
       label: '茶',
+      ingredientsPlaceholder: '例：水、乌龙茶、维生素 C、碳酸氢钠…',
+      timerLabel: '浸泡计时',
       productFields: [
+        { key: 'form', label: '形态', type: 'select', options: ['散茶', '茶包', '冷泡包', '原叶瓶装', '奶茶'] },
         { key: 'teaType', label: '茶类', type: 'select', options: ['绿茶', '红茶', '乌龙', '白茶', '黑茶', '花草茶', '奶茶'] },
-        { key: 'ferment', label: '发酵度', type: 'select', options: ['不发酵', '轻发酵', '半发酵', '全发酵', '后发酵'] }
+        { key: 'ferment', label: '发酵度', type: 'select', options: ['不发酵', '轻发酵', '半发酵', '全发酵', '后发酵'], when: { excludeForm: ['奶茶'] } },
+        { key: 'teaCraft', label: '制茶 / 灌装工艺', type: 'select', options: ['炒青', '蒸青', '轻焙火', '炭焙 / 足火', '晒青', '拼配', '无菌冷灌'] },
+        { key: 'sugar', label: '含糖', type: 'select', options: ['无糖', '低糖', '含糖'], when: { form: ['原叶瓶装', '奶茶'] } }
       ],
       recordFields: [
-        { key: 'temp', label: '水温 ℃', type: 'number' },
-        { key: 'time', label: '浸泡时间', type: 'text' },
-        { key: 'vessel', label: '器皿', type: 'text' }
+        { key: 'temp', label: '水温 ℃', type: 'number', when: { excludeForm: ['原叶瓶装'] } },
+        { key: 'time', label: '浸泡时间', type: 'text', when: { excludeForm: ['原叶瓶装'] } },
+        { key: 'vessel', label: '器皿', type: 'text', when: { excludeForm: ['原叶瓶装'] } },
+        { key: 'aroma', label: '香气 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'aftertaste', label: '回甘 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'body', label: '醇厚 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] }
       ]
     },
     dairy: {
       label: '乳品',
+      ingredientsPlaceholder: '例：生牛乳（纯牛奶配料越短越干净）',
+      timerLabel: '',
       productFields: [
-        { key: 'sterilize', label: '杀菌方式', type: 'select', options: ['巴氏', 'UHT', 'ESL', '其他'] },
-        { key: 'protein', label: '蛋白质', type: 'text' },
-        { key: 'fat', label: '乳脂', type: 'text' }
+        { key: 'form', label: '形态', type: 'select', options: ['鲜牛奶', '纯牛奶', '酸奶', '调制乳', '厚乳 / 奶油', '奶酪'] },
+        { key: 'sterilize', label: '杀菌工艺', type: 'select', options: ['巴氏杀菌', 'ESL 超巴氏', 'UHT 超高温灭菌', '低温发酵', '其他'] },
+        { key: 'milkTech', label: '浓缩 / 过滤工艺', type: 'select', options: ['常规工艺', 'RO 反渗透浓缩', 'UF 超滤提纯', 'NF 纳滤浓缩', '膜过滤锁鲜', '闪蒸脱气', '脱乳糖水解'] },
+        { key: 'milkSource', label: '奶源 / 牛种', type: 'text' },
+        { key: 'protein', label: '蛋白质 (g/100ml)', type: 'text' },
+        { key: 'fat', label: '乳脂 (g/100ml)', type: 'text' },
+        { key: 'lactose', label: '乳糖', type: 'select', options: ['常规', '0 乳糖', '低乳糖'] }
       ],
       recordFields: [
-        { key: 'temp', label: '饮用温度', type: 'select', options: ['冰', '常温', '温热'] }
+        { key: 'temp', label: '饮用温度', type: 'select', options: ['冷藏冰饮', '常温', '温热'] },
+        { key: 'aroma', label: '奶香 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'smooth', label: '顺滑 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'sweetness', label: '清甜 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'freshness', label: '清爽 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] }
       ]
     },
     soda: {
       label: '碳酸饮料',
+      ingredientsPlaceholder: '例：水、二氧化碳、柠檬酸、赤藓糖醇…',
+      timerLabel: '',
       productFields: [
-        { key: 'sugar', label: '含糖', type: 'select', options: ['含糖', '无糖', '低糖'] }
+        { key: 'form', label: '包装形态', type: 'select', options: ['易拉罐', '塑料瓶', '玻璃瓶'] },
+        { key: 'sugar', label: '含糖', type: 'select', options: ['含糖', '无糖', '低糖'] },
+        { key: 'sweetener', label: '代糖 / 甜味剂', type: 'text' },
+        { key: 'fizzType', label: '气泡工艺', type: 'select', options: ['强气碳酸', '细密微泡', '充氮绵密', '含气苏打'] }
       ],
       recordFields: [
+        { key: 'temp', label: '饮用温度', type: 'select', options: ['冰镇', '加冰', '常温'] },
         { key: 'fizz', label: '气泡强度 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
-        { key: 'sweet', label: '甜度 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] }
+        { key: 'sweet', label: '甜度 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] },
+        { key: 'freshness', label: '清爽 1-5', type: 'select', options: ['1', '2', '3', '4', '5'] }
       ]
     }
+  };
+
+  function normFormAlias(v) {
+    const s = String(v || '').trim();
+    if (s === '豆') return '咖啡豆';
+    return s;
+  }
+
+  TJ.matchesFieldWhen = function (field, values) {
+    const rule = field && field.when;
+    if (!rule) return true;
+    const rawForm = values && values.form ? String(values.form).trim() : '';
+    const normForm = normFormAlias(rawForm);
+    // 尚未选择形态时，默认展示通用字段，避免刚进表单看不见关键项
+    if (!rawForm) return true;
+    if (Array.isArray(rule.form) && rule.form.length) {
+      const ok = rule.form.some(function (f) {
+        return f === rawForm || normFormAlias(f) === normForm;
+      });
+      if (!ok) return false;
+    }
+    if (Array.isArray(rule.excludeForm) && rule.excludeForm.length) {
+      const blocked = rule.excludeForm.some(function (f) {
+        return f === rawForm || normFormAlias(f) === normForm;
+      });
+      if (blocked) return false;
+    }
+    return true;
+  };
+
+  TJ.timerLabelFor = function (profileKey, form) {
+    const prof = TJ.PROFILES[profileKey] || TJ.PROFILES.generic;
+    if (!prof || !prof.timerLabel) return '';
+    const f = normFormAlias(form);
+    if (profileKey === 'coffee' && (f === '即饮' || f === '冻干 / 速溶')) return '';
+    if (profileKey === 'tea' && f === '原叶瓶装') return '';
+    return prof.timerLabel;
+  };
+
+  TJ.parseIngredients = function (text) {
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+    // 切分顶层顿号/逗号/分号/换行，保留括号内部的说明不被拆碎
+    const out = [];
+    let cur = '';
+    let depth = 0;
+    for (let i = 0; i < raw.length; i += 1) {
+      const ch = raw[i];
+      if (ch === '(' || ch === '（' || ch === '[') depth += 1;
+      else if ((ch === ')' || ch === '）' || ch === ']') && depth > 0) depth -= 1;
+      if (depth === 0 && (ch === '、' || ch === '，' || ch === ',' || ch === '；' || ch === ';' || ch === '\n')) {
+        const token = cur.replace(/^[·•\-\s]+/, '').replace(/[。；;，,、\s]+$/, '').trim();
+        if (token && out.indexOf(token) === -1) out.push(token);
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    const last = cur.replace(/^[·•\-\s]+/, '').replace(/[。；;，,、\s]+$/, '').trim();
+    if (last && out.indexOf(last) === -1) out.push(last);
+    return out;
+  };
+
+  TJ.unitPriceLabel = function (price, currency, specText) {
+    const p = Number(price);
+    if (!Number.isFinite(p) || p <= 0 || !specText) return '';
+    const s = String(specText).replace(/×/g, '*').replace(/\s+/g, '');
+    let m = s.match(/(\d+(?:\.\d+)?)\s*(kg|l|g|ml)/i);
+    if (!m) return '';
+    let qty = Number(m[1]);
+    const unit = m[2].toLowerCase();
+    // 支持如 5*76g 或 12x250ml 乘积规格
+    const mul = s.match(/(\d+)\*(\d+(?:\.\d+)?)(kg|l|g|ml)/i);
+    if (mul) qty = Number(mul[1]) * Number(mul[2]);
+    if (unit === 'kg' || unit === 'l') qty *= 1000;
+    if (!Number.isFinite(qty) || qty <= 0) return '';
+    const baseUnit = (unit === 'ml' || unit === 'l') ? '100ml' : '100g';
+    const per100 = (p / qty) * 100;
+    const sym = TJ.CURRENCY_SYMBOLS[String(currency || 'CNY').toUpperCase()] || '¥';
+    return sym + (per100 >= 10 ? per100.toFixed(1) : per100.toFixed(2)) + ' / ' + baseUnit;
   };
 
   TJ.SOURCE_TYPES = ['官方', '访谈', '包装文案', '自己推测'];
