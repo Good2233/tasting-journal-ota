@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.4-local",
+  "version": "2.9.5-local",
   "minNativeVersion": 25,
-  "notes": "v2.9.4 智能折算单价：支持中文数字（一排/两排/十二盒/五百毫升/一斤）、多级嵌套包装（一列4罐/2排每排4杯/1排6盒/4联包/一打/半打/2排×1排6罐）与纯件数折算；编辑产品页新增实时折算预览与模糊单位补全提示",
-  "publishedAt": "2026-12-31T09:29:55.801Z",
+  "notes": "v2.9.5 流畅度修复：固定底部导航栏防切换下沉（overflow-x:clip + min-height:100dvh + GPU 合成层锁定 + 柔和按压弹动）；首页 4 项统计数字改为单节点 rAF 缓动递增，消除 40 节点 mask 滚轮卡顿与中途截断跳数",
+  "publishedAt": "2026-12-31T09:40:16.263Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "ff1d51c342fcad341f59b70cc3d5120e2de65f2ae165b7c13263a85370bd7c21",
+      "sha256": "9883f1aae319532a7e59390656f0ab04d6e9973324fc96c1871db4761d2410e1",
       "size": 27977
     },
     {
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "2476ae5f616b7a450d128c1c40b069fb8d9ff21dcc22f3f1ccb1302e2d50f2da",
-      "size": 67846
+      "sha256": "c1b952e1bd174199cfcae2457da2bb027a4d2470dfe1f84ea26d049ceb74216c",
+      "size": 67736
     },
     {
       "path": "js/utils.js",
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "ba72fb496c36b3ffb27521c258c97b3e2e3ebdd13bf56a86a582d67c4a6d7d10",
-      "size": 119640
+      "sha256": "247ea51fb5e258f3c5245e4aa21a0f8cb3dfb47a9a0828458c6c21f0567071b0",
+      "size": 119825
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.9.2-local/tasting-journal-2.9.2-local-debug.apk",

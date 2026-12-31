@@ -944,44 +944,40 @@ window.TJ = window.TJ || {};
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const nodes = root.querySelectorAll('.hub-metrics strong, .spend-summary strong');
     if (!nodes.length) return;
+    const DURATION = 380;
     nodes.forEach(function (el) {
       const raw = String(el.textContent || '').trim();
-      if (!/\d/.test(raw)) return;
-      if (el.querySelector('.odo-num')) return;
-      el.setAttribute('aria-label', raw);
-      let dIdx = 0;
-      const html = ['<span class="odo-num" aria-hidden="true">'];
-      for (let i = 0; i < raw.length; i += 1) {
-        const ch = raw.charAt(i);
-        if (ch >= '0' && ch <= '9') {
-          const digit = Number(ch);
-          const delay = Math.min(280, dIdx * 48);
-          dIdx += 1;
-          const reel = '0123456789'.split('').map(function (n) { return '<span>' + n + '</span>'; }).join('');
-          html.push('<span class="odo-digit"><span class="odo-reel" data-to="' + digit + '" style="transition-delay:' + delay + 'ms">' + reel + '</span></span>');
-        } else {
-          html.push('<span class="odo-sep">' + esc(ch) + '</span>');
+      const match = raw.match(/^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/);
+      if (!match) return;
+      const prefix = match[1];
+      const numStr = match[2];
+      const suffix = match[3];
+      const target = Number(numStr);
+      if (!Number.isFinite(target) || target === 0) return;
+      const dotIdx = numStr.indexOf('.');
+      const decimals = dotIdx >= 0 ? (numStr.length - dotIdx - 1) : 0;
+      const token = Math.random().toString(36).slice(2, 10);
+      let startAt = null;
+      el.dataset.countToken = token;
+      // 用单节点 rAF 缓动递增替代 40 个带 mask-image 的 DOM 滚轮，首帧起算避免时钟源偏差与卡顿
+      const tick = function (now) {
+        if (!el.isConnected || el.dataset.countToken !== token) return;
+        const ts = typeof now === 'number' ? now : Date.now();
+        if (startAt === null) startAt = ts;
+        const elapsed = Math.max(0, ts - startAt);
+        const t = Math.min(1, elapsed / DURATION);
+        const eased = 1 - Math.pow(1 - t, 4);
+        if (t >= 1) {
+          el.textContent = raw;
+          delete el.dataset.countToken;
+          return;
         }
-      }
-      html.push('</span>');
-      el.innerHTML = html.join('');
-      const reels = el.querySelectorAll('.odo-reel');
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          if (!el.isConnected) return;
-          for (let r = 0; r < reels.length; r += 1) {
-            const to = Number(reels[r].getAttribute('data-to') || 0);
-            reels[r].style.transform = 'translate3d(0, -' + (to * 10) + '%, 0)';
-          }
-          // 动画结束后还原纯文本，避免复杂 DOM 影响后续局部复制或读屏
-          setTimeout(function () {
-            if (el.isConnected) {
-              el.textContent = raw;
-              el.removeAttribute('aria-label');
-            }
-          }, 860);
-        });
-      });
+        const cur = target * eased;
+        el.textContent = prefix + (decimals > 0 ? cur.toFixed(decimals) : String(Math.round(cur))) + suffix;
+        requestAnimationFrame(tick);
+      };
+      el.textContent = prefix + (decimals > 0 ? (0).toFixed(decimals) : '0') + suffix;
+      requestAnimationFrame(tick);
     });
   }
 
