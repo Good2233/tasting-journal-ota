@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.9.5-local",
+  "version": "2.9.6-local",
   "minNativeVersion": 25,
-  "notes": "v2.9.5 流畅度修复：固定底部导航栏防切换下沉（overflow-x:clip + min-height:100dvh + GPU 合成层锁定 + 柔和按压弹动）；首页 4 项统计数字改为单节点 rAF 缓动递增，消除 40 节点 mask 滚轮卡顿与中途截断跳数",
-  "publishedAt": "2026-12-31T09:40:16.263Z",
+  "notes": "v2.9.6 修复底栏切换瞬间下沉：为 html 补充 overflow-x:clip 阻止横移入场撑宽移动端视口，底栏改 margin:0 auto + top:auto，移除水滴垂直压扁 dropletSquash 与弹簧过冲，tab 横移切换收敛为 12px/0.26s",
+  "publishedAt": "2026-12-31T10:11:50.680Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "d2330a7cee2398a4e324ef929d79e2c7e979b80ec3a923f07e5fdae09aa0bc0f",
-      "size": 157410
+      "sha256": "101a31b06727aad9bafc1a8cf0a4e380587c0909d3cb025d90d30cf0946abd68",
+      "size": 157124
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "9883f1aae319532a7e59390656f0ab04d6e9973324fc96c1871db4761d2410e1",
+      "sha256": "3e8ba49f0c8d81cb041f6b32c0a21edc07b20bc91c4326fb10be49bb43413a40",
       "size": 27977
     },
     {
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "247ea51fb5e258f3c5245e4aa21a0f8cb3dfb47a9a0828458c6c21f0567071b0",
-      "size": 119825
+      "sha256": "4ec912e21ef7c2d1c2e5d9acec621a2f404213f5bcb3e40fab3346bb6f86eb50",
+      "size": 119657
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.9.2-local/tasting-journal-2.9.2-local-debug.apk",

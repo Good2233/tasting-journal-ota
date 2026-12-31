@@ -40,7 +40,6 @@ window.TJ = window.TJ || {};
   let isComposing = false;
   const bootAt = Date.now();
   let lastTabIdx = 0;
-  let dropletTimer = null;
   let pendingVtProductId = '';
   let pendingVtRecordId = '';
   let suppressNavClickUntil = 0;
@@ -1375,13 +1374,8 @@ window.TJ = window.TJ || {};
     const idx = TJ.TABS.findIndex(function (tab) { return tab.id === activeId; });
     const droplet = nav.querySelector('.nav-droplet');
     if (droplet && idx >= 0) {
-      if (idx !== lastTabIdx) {
-        droplet.classList.remove('is-moving');
-        void droplet.offsetWidth;
-        droplet.classList.add('is-moving');
-        clearTimeout(dropletTimer);
-        dropletTimer = setTimeout(function () { droplet.classList.remove('is-moving'); }, 320);
-        if (TJ.haptic) TJ.haptic(6);
+      if (idx !== lastTabIdx && TJ.haptic) {
+        TJ.haptic(6);
       }
       droplet.style.transform = 'translateX(' + (idx * 100) + '%)';
       lastTabIdx = idx;
