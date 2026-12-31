@@ -384,8 +384,8 @@ window.TJ = window.TJ || {};
       card.classList.toggle('is-photo', isPhoto);
       card.classList.toggle('is-sticker', !isPhoto);
       const ct = TJ.colorTheme(coverStudio.color || '#8A5A3C', '#8A5A3C');
-      card.style.backgroundColor = isPhoto ? ct.base : ct.softBg;
-      card.style.borderColor = isPhoto ? 'transparent' : ct.softBorder;
+      card.style.background = isPhoto ? ct.base : ct.gradient;
+      card.style.borderColor = isPhoto ? 'transparent' : 'rgba(255, 255, 255, 0.28)';
     }
     const hint = document.getElementById('cover-studio-hint');
     if (hint) {

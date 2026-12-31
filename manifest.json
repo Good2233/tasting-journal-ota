@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.2.0-local",
+  "version": "2.2.1-local",
   "minNativeVersion": 19,
-  "notes": "v2.2.0 全面回应7项体验反馈：扩展PK对比（工艺/折合单价/配料表差异/感官条形图）、新增配料表、首页直达建档案、精简档案表单与详情、品类专属动态字段与工艺（咖啡豆vs冻干、牛奶RO浓缩/杀菌、泡面面饼工艺等）、恢复图鉴多彩底色配白边贴纸",
-  "publishedAt": "2026-12-31T02:19:20.999Z",
+  "notes": "v2.2.1 全部上传贴纸、缩略图、详情预览与默认贴纸统一恢复饱满多彩渐变底色（保留紧凑方框尺寸），并移除插画背后多余细横线",
+  "publishedAt": "2026-12-31T03:20:47.968Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,12 +27,12 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "f49730a30cf82661d39f6e0ea7fc53c5438d9669b514a2d8d1d81b9332858e85",
-      "size": 120780
+      "sha256": "91c205d641370ff48e555e11c61b9c4c0a6082cfeb3abce2aa929fe2999eaf8a",
+      "size": 120791
     },
     {
       "path": "js/constants.js",
-      "sha256": "845a96516f43d759b00cea1cfff93b2ec246b6ae0ca3306321faf2186153e8cc",
+      "sha256": "6e337760e894a804515bd870060b0b82777268de98cedfda9d759d19658fd623",
       "size": 15640
     },
     {
@@ -57,8 +57,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "4753176ca70b853b39b357c2669f9ba236f1c242c204f5ad22ab8b9bcbddced5",
-      "size": 54023
+      "sha256": "a3ccfd64c03cdac7bc1b2f38f64add2b4e0ffdbc45ce24f507a46523af3b62d0",
+      "size": 53694
     },
     {
       "path": "js/utils.js",
@@ -67,13 +67,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "12df76ab1ff574186ea68e429987d09ef0ef1beed94e1f3fb3976a04a66e2a1d",
-      "size": 111190
+      "sha256": "a74040260f44a2426f542704074eec915dff5cdb44ffc2106163561838753809",
+      "size": 110991
     },
     {
       "path": "styles.css",
-      "sha256": "d9c6e781f473c2d922acede635abbdce0371fb1570c43c42b27fbf64513ce942",
-      "size": 105981
+      "sha256": "42b1f4a574a3f08a6a9ec3bc9b29b9600732144d97a85bd7ec44e82c4cf28a92",
+      "size": 106201
     }
   ]
 }

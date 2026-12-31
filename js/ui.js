@@ -605,7 +605,7 @@ window.TJ = window.TJ || {};
       thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(firstPhoto) + '" alt="">';
     } else if (fallbackCover && fallbackIsSticker) {
       const ct = TJ.colorTheme(store.productColor(target), '#8A5A3C');
-      thumbHtml = '<span class="row-sticker-thumb" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+      thumbHtml = '<span class="row-sticker-thumb" style="background:' + esc(ct.gradient) + '">'
         + '<img data-photo-thumb="' + esc(fallbackCover) + '" alt=""></span>';
     } else if (fallbackCover) {
       thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(fallbackCover) + '" alt="">';
@@ -615,7 +615,7 @@ window.TJ = window.TJ || {};
       const color = store.productColor(target);
       const ct = TJ.colorTheme(color, '#8A5A3C');
       const form = (target.fields && target.fields.form) || target.packaging || '';
-      thumbHtml = '<span class="row-sticker-thumb is-illus" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+      thumbHtml = '<span class="row-sticker-thumb is-illus" style="background:' + esc(ct.gradient) + '">'
         + coverIcon(profile, color, form, 36) + '</span>';
     }
     return '<div class="card hub-row is-clickable" data-nav="#record/' + esc(item.id) + '">'
@@ -648,7 +648,7 @@ window.TJ = window.TJ || {};
     if (target && target.coverPhotoId) {
       if (target.coverMode === 'sticker') {
         const ct = TJ.colorTheme(store.productColor(target), '#8A5A3C');
-        thumbHtml = '<span class="row-sticker-thumb" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+        thumbHtml = '<span class="row-sticker-thumb" style="background:' + esc(ct.gradient) + '">'
           + '<img data-photo-thumb="' + esc(target.coverPhotoId) + '" alt=""></span>';
       } else {
         thumbHtml = '<img class="row-thumb" data-photo-thumb="' + esc(target.coverPhotoId) + '" alt="">';
@@ -659,7 +659,7 @@ window.TJ = window.TJ || {};
       const color = target ? store.productColor(target) : (cat ? cat.color : '#8A5A3C');
       const ct = TJ.colorTheme(color, '#8A5A3C');
       const form = target ? ((target.fields && target.fields.form) || target.packaging || '') : '';
-      thumbHtml = '<span class="row-sticker-thumb is-illus" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+      thumbHtml = '<span class="row-sticker-thumb is-illus" style="background:' + esc(ct.gradient) + '">'
         + coverIcon(profile, color, form, 36) + '</span>';
     }
     return '<div class="card hub-row is-clickable" data-nav="' + navHash + '">'
@@ -697,11 +697,9 @@ window.TJ = window.TJ || {};
     const hasPhotoCover = Boolean(item.coverPhotoId && !isSticker);
     const isIllus = !hasPhotoCover && !isSticker;
     const form = (item.fields && item.fields.form) || item.packaging || '';
-    const bagStyle = isSticker
-      ? 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder)
-      : (hasPhotoCover
-        ? 'background-color:' + esc(ct.base)
-        : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink));
+    const bagStyle = hasPhotoCover
+      ? 'background-color:' + esc(ct.base)
+      : 'background:' + esc(ct.gradient) + ';color:' + esc(ct.ink);
     const bagInk = isIllus && ct.isLight ? ' data-ink="dark"' : '';
     const bagClass = 'hub-bag bag-' + esc(profile)
       + (hasPhotoCover ? ' has-cover' : '')
@@ -915,7 +913,7 @@ window.TJ = window.TJ || {};
       : '复杂图推荐在手机相册（如 ColorOS）长按提取主体存 PNG 后导入，会自动加白边。';
     const previewStyle = mode === 'photo'
       ? 'background-color:' + esc(ct.base)
-      : 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder);
+      : 'background:' + esc(ct.gradient);
     showModal(
       '<div class="modal-sheet cover-studio-sheet" role="dialog" aria-modal="true">'
       + '<div class="sheet-handle"></div>'

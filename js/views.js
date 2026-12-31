@@ -1036,7 +1036,7 @@ window.TJ = window.TJ || {};
         ? (function () {
           const ct = TJ.colorTheme(d.color || store.categoryColor(d.categoryId));
           const st = d.coverMode === 'sticker'
-            ? 'background-color:' + esc(ct.softBg) + ';border:1px solid ' + esc(ct.softBorder)
+            ? 'background:' + esc(ct.gradient)
             : 'background:' + esc(ct.gradient);
           return '<span class="draft-cover-preview' + (d.coverMode === 'sticker' ? ' is-sticker' : '') + '" style="' + st + '">'
             + '<img data-photo-thumb="' + esc(d.coverPhotoId) + '" alt=""></span>';
@@ -1118,9 +1118,7 @@ window.TJ = window.TJ || {};
       const ct = TJ.colorTheme(store.productColor(selected), '#8A5A3C');
       const hasCover = Boolean(selected.coverPhotoId);
       const isSticker = hasCover && selected.coverMode === 'sticker';
-      const thumbStyle = isSticker
-        ? 'background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder)
-        : 'background:' + esc(ct.gradient);
+      const thumbStyle = 'background:' + esc(ct.gradient);
       return '<div class="selected-product" style="border-left-color:' + esc(store.productColor(selected)) + '">'
         + (hasCover
           ? '<span class="selected-product-thumb' + (isSticker ? ' is-sticker' : '') + '" style="' + thumbStyle + '">'
@@ -1362,7 +1360,7 @@ window.TJ = window.TJ || {};
     if (target && target.coverPhotoId) {
       const ct = TJ.colorTheme(store.productColor(target), '#8A5A3C');
       if (target.coverMode === 'sticker') {
-        targetThumbHtml = '<span class="record-sticker-thumb" style="background-color:' + esc(ct.softBg) + ';border-color:' + esc(ct.softBorder) + '">'
+        targetThumbHtml = '<span class="record-sticker-thumb" style="background:' + esc(ct.gradient) + '">'
           + '<img data-photo-thumb="' + esc(target.coverPhotoId) + '" alt=""></span>';
       } else {
         targetThumbHtml = '<img class="record-cover-thumb" data-photo-thumb="' + esc(target.coverPhotoId) + '" alt="">';
