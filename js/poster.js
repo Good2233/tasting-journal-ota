@@ -4,6 +4,41 @@ window.TJ = window.TJ || {};
 (function (TJ) {
   const store = TJ.store;
   const ui = TJ.ui;
+  const SERIF = '"Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "Georgia", serif';
+  const PAPER_POSTER = {
+    amber: { stops: ['#f8f2e8', '#f2e8d9', '#ebe0d0'], ink: '#221d18', muted: '#73685c', orb2: 'rgba(236,184,88,0.26)', orb3: 'rgba(114,160,180,0.20)' },
+    matcha: { stops: ['#f3f7ee', '#ebf1e5', '#e4ece0'], ink: '#1b241e', muted: '#5f6f63', orb2: 'rgba(144,192,152,0.30)', orb3: 'rgba(212,206,144,0.24)' },
+    seasalt: { stops: ['#f1f6fa', '#e8f0f6', '#e0eaf2'], ink: '#18232d', muted: '#5a6d7e', orb2: 'rgba(132,186,222,0.30)', orb3: 'rgba(164,174,212,0.22)' }
+  };
+
+  function currentPaperSpec() {
+    const p = store.getPaper ? store.getPaper() : 'amber';
+    return PAPER_POSTER[p] || PAPER_POSTER.amber;
+  }
+
+  function drawScoreSeal(ctx, cx, cy, label, dark) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.11);
+    const w = 66;
+    const h = 32;
+    roundRect(ctx, -w / 2, -h / 2, w, h, 5);
+    ctx.fillStyle = dark ? 'rgba(62, 28, 22, 0.88)' : 'rgba(255, 248, 242, 0.94)';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = dark ? '#f07e66' : '#b83724';
+    ctx.stroke();
+    roundRect(ctx, -w / 2 + 3.5, -h / 2 + 3.5, w - 7, h - 7, 3);
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = dark ? 'rgba(240,126,102,0.45)' : 'rgba(184,55,36,0.38)';
+    ctx.stroke();
+    ctx.fillStyle = dark ? '#ffbeb0' : '#b83724';
+    ctx.font = '700 17px ' + SERIF;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label || '极佳', 0, 1);
+    ctx.restore();
+  }
 
   function roundRect(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
@@ -113,14 +148,15 @@ window.TJ = window.TJ || {};
 
   function drawBackground(ctx, w, h, dark, accentHex) {
     const base = ctx.createLinearGradient(0, 0, 0, h);
+    const paper = currentPaperSpec();
     if (dark) {
       base.addColorStop(0, '#181410');
       base.addColorStop(0.55, '#120f0c');
       base.addColorStop(1, '#1a1410');
     } else {
-      base.addColorStop(0, '#f8f2e8');
-      base.addColorStop(0.55, '#f2e8d9');
-      base.addColorStop(1, '#ebe0d0');
+      base.addColorStop(0, paper.stops[0]);
+      base.addColorStop(0.55, paper.stops[1]);
+      base.addColorStop(1, paper.stops[2]);
     }
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
@@ -133,14 +169,14 @@ window.TJ = window.TJ || {};
     ctx.fillRect(0, 0, w, h);
 
     const g2 = ctx.createRadialGradient(w * 0.1, h * 0.55, 20, w * 0.1, h * 0.55, 380);
-    g2.addColorStop(0, dark ? 'rgba(218,158,64,0.20)' : 'rgba(236,184,88,0.26)');
+    g2.addColorStop(0, dark ? 'rgba(218,158,64,0.20)' : paper.orb2);
     g2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
 
     if (accentHex) {
       const g3 = ctx.createRadialGradient(w * 0.82, h * 0.88, 20, w * 0.82, h * 0.88, 340);
-      g3.addColorStop(0, dark ? 'rgba(104,152,174,0.18)' : 'rgba(114,160,180,0.20)');
+      g3.addColorStop(0, dark ? 'rgba(104,152,174,0.18)' : paper.orb3);
       g3.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g3;
       ctx.fillRect(0, 0, w, h);
@@ -230,8 +266,9 @@ window.TJ = window.TJ || {};
     const dark = resolveDark(opts);
     const color = store.productColor(prod);
     const pa = posterAccentFor(color, dark);
-    const ink = dark ? '#f4ede4' : '#221d18';
-    const muted = dark ? '#a89c8e' : '#73685c';
+    const paper = currentPaperSpec();
+    const ink = dark ? '#f4ede4' : paper.ink;
+    const muted = dark ? '#a89c8e' : paper.muted;
     const accent = pa.fg;
     const plaque = recordPlaqueText(rec, prod);
 
@@ -313,28 +350,31 @@ window.TJ = window.TJ || {};
       }
       ctx.restore();
 
-      // 拍立得下留白：标题 + 大评分 + 一句感受 + 日期印章
+      // 拍立得下留白：衬线标题 + 大评分 + 高分印章 + 一句感受 + 日期印章
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = ink;
-      ctx.font = '800 32px sans-serif';
+      ctx.font = '700 32px ' + SERIF;
       wrapCjk(ctx, store.productTitle(prod), 380, 2).forEach(function (ln, idx) {
         ctx.fillText(ln, -266, 158 + idx * 42);
       });
       ctx.textAlign = 'right';
       ctx.fillStyle = accent;
-      ctx.font = '800 64px sans-serif';
-      ctx.fillText(String(rec.score || '-'), 224, 152);
+      ctx.font = '700 64px ' + SERIF;
+      ctx.fillText(String(rec.score || '-'), 224, 150);
       ctx.fillStyle = muted;
       ctx.font = '600 22px sans-serif';
       ctx.fillText('/10', 266, 188);
+      if (Number(rec.score) >= 9) {
+        drawScoreSeal(ctx, 228, 240, '极佳', dark);
+      }
 
       if (rec.feel) {
         ctx.textAlign = 'left';
         ctx.fillStyle = dark ? '#dfd4c7' : '#4a4138';
-        ctx.font = '500 23px sans-serif';
-        wrapCjk(ctx, rec.feel, 530, 3).forEach(function (ln, idx) {
-          ctx.fillText(ln, -266, 258 + idx * 34);
+        ctx.font = '500 23px ' + SERIF;
+        wrapCjk(ctx, rec.feel, 440, 3).forEach(function (ln, idx) {
+          ctx.fillText(ln, -266, 260 + idx * 36);
         });
       }
 
@@ -456,6 +496,9 @@ window.TJ = window.TJ || {};
     ctx.fillStyle = muted;
     ctx.font = '600 24px sans-serif';
     ctx.fillText('/10', w - 96, 514);
+    if (Number(rec.score) >= 9) {
+      drawScoreSeal(ctx, w - 134, 570, '极佳', dark);
+    }
 
     // 再购标签
     const repText = TJ.REPURCHASE[rec.repurchase] || '';
@@ -505,20 +548,23 @@ window.TJ = window.TJ || {};
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = dark ? '#dfd4c7' : '#3e362e';
-        ctx.font = '500 23px sans-serif';
+        ctx.font = '500 23px ' + SERIF;
         wrapCjk(ctx, '“' + rec.feel + '”', w - 192, maxFeelLines).forEach(function (ln, idx) {
-          ctx.fillText(ln, 96, cursorY + idx * 34);
+          ctx.fillText(ln, 96, cursorY + idx * 35);
         });
       }
     }
 
-    // 页脚
-    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.12)' : 'rgba(132,118,98,0.2)';
+    // 票据虚线页脚
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.18)' : 'rgba(132,118,98,0.28)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(96, h - 134);
     ctx.lineTo(w - 96, h - 134);
     ctx.stroke();
+    ctx.restore();
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -567,8 +613,9 @@ window.TJ = window.TJ || {};
     const dark = resolveDark(opts);
     const baseHueHex = topCatId ? store.categoryColor(topCatId) : '#9E3E2E';
     const pa = posterAccentFor(baseHueHex, dark);
-    const ink = dark ? '#f4ede4' : '#221d18';
-    const muted = dark ? '#a89c8e' : '#73685c';
+    const paper = currentPaperSpec();
+    const ink = dark ? '#f4ede4' : paper.ink;
+    const muted = dark ? '#a89c8e' : paper.muted;
     const accent = pa.fg;
 
     const w = 750;
@@ -589,8 +636,11 @@ window.TJ = window.TJ || {};
     ctx.fillText('MONTHLY SUMMARY · 月度小结', 96, 108);
 
     ctx.fillStyle = ink;
-    ctx.font = '800 56px sans-serif';
+    ctx.font = '700 54px ' + SERIF;
     ctx.fillText(month, 96, 148);
+    if (Number(avg) >= 9) {
+      drawScoreSeal(ctx, w - 132, 168, '典藏', dark);
+    }
 
     // 四宫格指标
     const boxes = [
@@ -764,8 +814,11 @@ window.TJ = window.TJ || {};
     ctx.font = '800 20px sans-serif';
     ctx.fillText('ANNUAL TASTING REPORT', 96, 98);
     ctx.fillStyle = ink;
-    ctx.font = '800 52px sans-serif';
+    ctx.font = '700 50px ' + SERIF;
     ctx.fillText(y + ' 年度食饮手账', 96, 132);
+    if (Number(avg) >= 9) {
+      drawScoreSeal(ctx, w - 136, 152, '典藏', dark);
+    }
     ctx.fillStyle = muted;
     ctx.font = '500 22px sans-serif';
     ctx.fillText('这一年尝过的每一口，都有迹可循。', 96, 200);

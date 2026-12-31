@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.8.0-local",
+  "version": "2.9.0-local",
   "minNativeVersion": 24,
-  "notes": "v2.8.0 杂志级美术全面升级：精绘 8 款立体光影包装 SVG 插画、衬线标题/评分/金句混排、同心圆角秩序、高分朱砂印章（典藏/极佳）、详情页风味色卡条与虚线分割、新增「宣纸抹茶」「海盐青雾」两套纸张色系",
-  "publishedAt": "2026-12-31T08:55:25.905Z",
+  "notes": "v2.9.0 杂志级收官版：海报同步衬线排版/高分朱砂印章（极佳/典藏）/三套纸张色系与票据虚线、长列表离屏 content-visibility: auto 性能优化、OTA 产物无损 CSS 瘦身（省 27 KB）",
+  "publishedAt": "2026-12-31T09:04:27.483Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "af815ad6d8fc15841d0b80f4451571e7f25948db0c79b73c7cd4408127a9ec2e",
+      "sha256": "94d868c4f64bdd4563443eea4dae1a771437bc1101e8c19fd4efd5141cdb712b",
       "size": 17668
     },
     {
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "a8a01cd18111c0f529cc500d302083989c2d195831864f0fd44536a1e92a6b4d",
-      "size": 39174
+      "sha256": "0c195742c8e65586c6b86c9852287d99fe400bab1ff1c5d7cfe8f89f04662a94",
+      "size": 41283
     },
     {
       "path": "js/store.js",
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "bcf45473589f4387fab3af143373fae67783ea239f93b456288851541e67744d",
-      "size": 148735
+      "sha256": "0fe06eedb634f6d719ed86b75fdab548a39a1bf67838dba4811bdaf0ef706be4",
+      "size": 121225
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",
