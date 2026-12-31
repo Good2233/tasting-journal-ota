@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.10.1-local",
-  "minNativeVersion": 27,
-  "notes": "v2.10.1 坚果云每日自动轮转备份：每日首启且文字数据有变动时静默备份（不含照片），自动保留最近 7 份自动快照，绝不触碰手动或完整备份",
-  "publishedAt": "2026-12-31T13:17:29.823Z",
+  "version": "2.11.0-local",
+  "minNativeVersion": 28,
+  "notes": "v2.11.0 全面体检打磨版：PK 杂志风海报、深色置灰纸张按钮、精简备份层级、首页去冗余 blur 降压、15 条过滤版系统退出诊断、全局速搜、去重本月高分精选与同品类一键 PK",
+  "publishedAt": "2026-12-31T13:27:15.667Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "703c14dcfab6d8791908eec780ae951e59e83686a6d94a045a436f502f939bde",
-      "size": 167104
+      "sha256": "f8967ba8270465b4b9014f507c48fac181ebfd19edd641c98eaf8f7e71c82dad",
+      "size": 170500
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "285cedd1b5d9a05012e80e40b599174dc558d36812f34c0f98ffeb14727df3ee",
+      "sha256": "8f9218b954c2e59179525fc0faf67100022adefaca79ce42f828b65f06a0d5f8",
       "size": 27978
     },
     {
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "0c195742c8e65586c6b86c9852287d99fe400bab1ff1c5d7cfe8f89f04662a94",
-      "size": 41283
+      "sha256": "36eb94f1573bc50cdc6dea7306192d5cf5d3b85e03a49fddb549f04959a3b301",
+      "size": 42095
     },
     {
       "path": "js/store.js",
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "c1b952e1bd174199cfcae2457da2bb027a4d2470dfe1f84ea26d049ceb74216c",
-      "size": 67736
+      "sha256": "1df0f2bac2908293f235f2dff5ffb8bd3228aead045677602166640a5a2a0ea8",
+      "size": 68594
     },
     {
       "path": "js/utils.js",
@@ -77,16 +77,16 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "cc0d5370381d6fc8f8f3c55f57c5c94568b5e5722090dd5b9430c43a1b8f87ff",
-      "size": 126497
+      "sha256": "837249a3f1e7bd04506ceab5cbbdd9b037f940be6fb7d52b33c59e5d8c992f07",
+      "size": 129815
     },
     {
       "path": "styles.css",
-      "sha256": "5632f3a108633c1710977e73c4f8b42641462d4a24dbe9846beee415526d0050",
-      "size": 120419
+      "sha256": "940601e34fcbeac83f17533b1524a1a7215b7bad56781ab1da7fa25e7f83c298",
+      "size": 122206
     }
   ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.10.1-local/tasting-journal-2.10.1-local-debug.apk",
-  "apkSha256": "6ef886d44e22360b486a3b4405a911600a685fdbc2d5775f2d3d01d6141ac68d",
-  "apkSize": 372082
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.11.0-local/tasting-journal-2.11.0-local-debug.apk",
+  "apkSha256": "bc06f5d199c8bc5ccff34b9d1d084843e53cf68593f31c7b334348d03aa5c46f",
+  "apkSize": 415764
 }

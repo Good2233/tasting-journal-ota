@@ -70,7 +70,10 @@ window.TJ = window.TJ || {};
       '品鉴手记',
       'TASTING NOTES',
       '记下味道，也记下设计它的人在想什么。',
-      '<button type="button" class="icon-btn" data-act="open-settings" aria-label="设置、分类与备份">⚙</button>'
+      '<div class="header-icon-row">'
+      + '<button type="button" class="icon-btn" data-act="quick-search" aria-label="全局搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>'
+      + '<button type="button" class="icon-btn" data-act="open-settings" aria-label="设置、分类与备份">⚙</button>'
+      + '</div>'
     )
       + '<section class="t-quick">'
       + '<h2>记下这一口</h2>'
@@ -144,6 +147,39 @@ window.TJ = window.TJ || {};
       + (recent.length
         ? recent.map(function (item, idx) { return ui.recordRow(item, { showAgain: idx === 0 }); }).join('')
         : '<div class="card empty-inline">还没有品鉴记录，点上面「记一笔」直接开始。</div>')
+      + (function () {
+        const dedupBest = function (list) {
+          const seen = Object.create(null);
+          const out = [];
+          list.slice().sort(function (x, y) { return Number(y.score) - Number(x.score); }).forEach(function (r) {
+            const key = r.productId || r.id;
+            if (seen[key]) return;
+            seen[key] = true;
+            out.push(r);
+          });
+          return out.slice(0, 3);
+        };
+        const monthHigh = dedupBest(scored.filter(function (r) {
+          return String(r.at || '').slice(0, 7) === curMonth && Number(r.score) >= 8;
+        }));
+        const picks = monthHigh.length ? monthHigh : dedupBest(scored.filter(function (r) { return Number(r.score) >= 8; }));
+        if (!picks.length) return '';
+        const heading = monthHigh.length ? '本月高分精选' : '历来高分精选';
+        return '<div class="section-head"><span class="section-title">' + heading + '</span><span class="muted">≥ 8 分</span></div>'
+          + '<div class="home-picks-strip">'
+          + picks.map(function (r) {
+            const p = store.product(r.productId);
+            const title = p ? (p.name || p.brand || '未命名') : '已删除产品';
+            const sub = p ? (p.brand || store.categoryName(p.categoryId)) : '';
+            const isTop = Number(r.score) >= 9;
+            return '<button type="button" class="card home-pick-card" data-nav="#record/' + esc(r.id) + '">'
+              + '<div class="home-pick-score">' + esc(r.score) + '<small>分</small>' + (isTop ? '<em>典藏</em>' : '') + '</div>'
+              + '<b>' + esc(title) + '</b>'
+              + '<span>' + esc(sub) + '</span>'
+              + '</button>';
+          }).join('')
+          + '</div>';
+      })()
       + '<div class="section-head"><span class="section-title">想尝提醒</span>'
       + '<a class="section-link" href="#wishlist">' + (allWishes.length ? '全部' : '去添加') + '</a></div>'
       + (wishTop.length
@@ -852,7 +888,23 @@ window.TJ = window.TJ || {};
       + '<div class="action-grid">'
       + '<button type="button" class="btn btn-primary" data-act="compare-poster" data-id-a="' + esc(a.id) + '" data-id-b="' + esc(b.id) + '">生成 PK 海报</button>'
       + '<button type="button" class="btn btn-ghost" data-act="restart-pk">换一组对比</button>'
-      + '</div>';
+      + '</div>'
+      + (function () {
+        const peers = store.products().filter(function (p) {
+          return p.id !== a.id && p.id !== b.id && p.categoryId === a.categoryId;
+        }).sort(function (x, y) {
+          const sx = stats[x.id] ? stats[x.id].count : 0;
+          const sy = stats[y.id] ? stats[y.id].count : 0;
+          return sy - sx;
+        }).slice(0, 3);
+        if (!peers.length) return '';
+        return '<div class="section-head"><span class="section-title">同品类一键换对手</span></div>'
+          + '<div class="pk-suggest-row">'
+          + peers.map(function (p) {
+            return '<button type="button" class="mini-pill" data-nav="#compare/' + esc(a.id) + '/' + esc(p.id) + '">VS ' + esc(p.name || p.brand) + '</button>';
+          }).join('')
+          + '</div>';
+      })();
   }
 
   function recordComparisonHtml(own, fields) {
@@ -996,6 +1048,7 @@ window.TJ = window.TJ || {};
         ? '<button type="button" class="link-btn danger" data-act="clear-product-cover" data-id="' + esc(id) + '">移除</button>'
         : '')
       + '<button type="button" class="link-btn" data-act="duplicate-product" data-id="' + esc(id) + '">复制为新产品</button>'
+      + '<button type="button" class="link-btn" data-act="quick-pk" data-id="' + esc(id) + '">同品类 PK</button>'
       + '</div>'
       + '<div class="action-grid action-three">'
       + '<button type="button" class="btn btn-primary" data-act="record-product" data-id="' + esc(id) + '">记一次品鉴</button>'
@@ -1656,6 +1709,7 @@ window.TJ = window.TJ || {};
 
     const themeMode = store.getTheme();
     const paperMode = store.getPaper ? store.getPaper() : 'amber';
+    const isDarkActive = document.documentElement.getAttribute('data-theme') === 'dark';
     return ui.backButton()
       + ui.header('设置与分类', 'SETTINGS', '管理外观主题、数据备份、本机照片、品类树和专属字段。')
       + '<div id="form-error"></div>'
@@ -1666,7 +1720,7 @@ window.TJ = window.TJ || {};
         return '<button type="button" class="seg-btn' + (themeMode === pair[0] ? ' active' : '') + '" data-act="set-theme" data-value="' + pair[0] + '">' + pair[1] + '</button>';
       }).join('')
       + '</div>'
-      + '<div class="paper-palette-row" role="radiogroup" aria-label="纸张色系">'
+      + '<div class="paper-palette-row' + (isDarkActive ? ' is-dim' : '') + '" role="radiogroup" aria-label="纸张色系">'
       + [
         ['amber', '暖纸琥珀', '#f6efe4', '#c64a2e'],
         ['matcha', '宣纸抹茶', '#eff3ea', '#3b6b4f'],
@@ -1677,26 +1731,24 @@ window.TJ = window.TJ || {};
           + '<span>' + p[1] + '</span></button>';
       }).join('')
       + '</div>'
-      + '<p class="hint">浅色下可自由切换三种编辑部纸张色系；深色模式采用暖碳黑底与熏黑液态玻璃。</p>'
+      + '<p class="hint">' + (isDarkActive ? '当前为深色暗调（熏黑液态玻璃）；切回「浅色纸感」后上方三种纸张色系生效。' : '浅色下可自由切换三种编辑部纸张色系；深色模式采用暖碳黑底与熏黑液态玻璃。') + '</p>'
       + '</section>'
       + '<div class="section-head"><span class="section-title">数据备份与恢复</span></div>'
       + '<section class="card form-card">'
       + '<p class="section-note">' + (canShare
         ? '已接入系统分享，导出时可直接发送到微信、文件管理器或网盘保存。换机或重装前建议做一次备份。'
         : '全部数据保存在本机浏览器/应用存储中，无网络也能用。换机或重装前建议导出备份 JSON。') + '</p>'
-      + '<div class="action-grid">'
-      + '<button type="button" class="btn btn-primary" data-act="download-backup">' + (canShare ? '分享文字备份' : '导出文字备份') + '</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="copy-backup">复制备份 JSON</button>'
-      + '</div>'
-      + '<button type="button" class="btn btn-dark full btn-small import-toggle" data-act="export-full-backup">'
+      + '<button type="button" class="btn btn-primary full" data-act="export-full-backup">'
       + (canShare ? '分享完整备份（含照片）' : '导出完整备份（含照片）') + '</button>'
       + '<div class="action-grid export-extra">'
-      + '<button type="button" class="btn btn-ghost btn-small" data-act="export-markdown">导出 Markdown 手记</button>'
-      + '<button type="button" class="btn btn-ghost btn-small" data-act="export-csv">导出 CSV 表格</button>'
+      + '<button type="button" class="btn btn-ghost btn-small" data-act="download-backup">' + (canShare ? '文字备份' : '导出文字备份') + '</button>'
+      + '<button type="button" class="btn btn-ghost btn-small" data-act="copy-backup">复制 JSON</button>'
       + '</div>'
-      + '<button type="button" class="btn btn-ghost full btn-small import-toggle" data-act="toggle-import">'
-      + (state.showImport ? '收起导入面板 ▲' : '从备份恢复数据 ▼')
-      + '</button>'
+      + '<div class="export-utility-row">'
+      + '<button type="button" class="mini-pill" data-act="export-markdown">Markdown 手记</button>'
+      + '<button type="button" class="mini-pill" data-act="export-csv">CSV 表格</button>'
+      + '<button type="button" class="mini-pill" data-act="toggle-import">' + (state.showImport ? '收起恢复 ▲' : '从备份恢复 ▼') + '</button>'
+      + '</div>'
       + (state.showImport
         ? '<div class="import-box">'
           + '<div class="seg-group import-mode-seg" role="radiogroup" aria-label="导入方式">'
@@ -1938,7 +1990,8 @@ window.TJ = window.TJ || {};
           lines.push('', '[系统退出原因（近 ' + exits.length + ' 次）]');
           exits.forEach(function (ex, idx) {
             const mem = (ex.pssMb || ex.rssMb) ? (' · 内存 PSS ' + (ex.pssMb || 0) + 'MB / RSS ' + (ex.rssMb || 0) + 'MB') : '';
-            lines.push((idx + 1) + '. ' + (ex.time || '') + ' · ' + (ex.reasonLabel || ex.reason) + ' (status ' + ex.status + ')' + mem);
+            const proc = ex.process ? (' [' + ex.process + ']') : '';
+            lines.push((idx + 1) + '. ' + (ex.time || '') + ' · ' + (ex.reasonLabel || ex.reason) + proc + ' (status ' + ex.status + ')' + mem);
             if (ex.description) lines.push('   ' + ex.description);
           });
           if (headline === '暂未捕获到异常崩溃记录' && exits[0].reasonLabel) {

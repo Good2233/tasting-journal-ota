@@ -948,12 +948,13 @@ window.TJ = window.TJ || {};
     };
   }
 
-  // 双款 PK 对比海报（900×1240）
+  // 双款 PK 对比海报（900×1240，同步杂志衬线/纸张色系/朱砂印章/票据虚线）
   async function renderComparePoster(idA, idB, opts) {
     const a = store.product(idA);
     const b = store.product(idB);
     if (!a || !b) return null;
     const dark = resolveDark(opts);
+    const paper = currentPaperSpec();
     const w = 900;
     const h = 1240;
     const canvas = document.createElement('canvas');
@@ -968,32 +969,35 @@ window.TJ = window.TJ || {};
     const winA = sa.avg !== null && (sb.avg === null || Number(sa.avg) > Number(sb.avg));
     const winB = sb.avg !== null && (sa.avg === null || Number(sb.avg) > Number(sa.avg));
     const leadColor = winB ? store.productColor(b) : store.productColor(a);
-    const accent = posterAccentFor(leadColor, dark).fg;
-    const ink = dark ? '#f4ede2' : '#241d17';
-    const muted = dark ? '#a69888' : '#7a6f62';
+    const accent = dark ? posterAccentFor(leadColor, true).fg : (paper.accent || posterAccentFor(leadColor, false).fg);
+    const ink = dark ? '#f4ede2' : (paper.ink || '#241d17');
+    const muted = dark ? '#a69888' : (paper.muted || '#7a6f62');
 
     drawBackground(ctx, w, h, dark, accent);
     ctx.save();
     roundRect(ctx, 48, 48, w - 96, h - 96, 36);
-    ctx.fillStyle = dark ? 'rgba(34,28,23,0.9)' : 'rgba(255,253,248,0.92)';
+    ctx.fillStyle = dark ? 'rgba(34,28,23,0.92)' : (paper.card || 'rgba(255,253,248,0.95)');
     ctx.fill();
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.14)' : 'rgba(132,118,98,0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = accent;
-    ctx.font = '800 20px sans-serif';
-    ctx.fillText('TASTING VS DUEL', w / 2, 96);
+    ctx.font = '800 18px sans-serif';
+    ctx.fillText('TASTING VS DUEL', w / 2, 92);
     ctx.fillStyle = ink;
-    ctx.font = '800 44px sans-serif';
-    ctx.fillText('横向风味对决', w / 2, 130);
+    ctx.font = '700 48px ' + SERIF;
+    ctx.fillText('横向风味对决', w / 2, 124);
 
     const colW = (w - 192 - 36) / 2;
     async function drawCol(prod, stat, isWin, x) {
       const ct = TJ.colorTheme(store.productColor(prod), '#8A5A3C');
       ctx.save();
-      roundRect(ctx, x, 214, colW, 330, 26);
-      const cg = ctx.createLinearGradient(x, 214, x + colW, 544);
+      roundRect(ctx, x, 214, colW, 332, 26);
+      const cg = ctx.createLinearGradient(x, 214, x + colW, 546);
       cg.addColorStop(0, ct.stopA);
       cg.addColorStop(0.55, ct.base);
       cg.addColorStop(1, ct.stopB);
@@ -1027,24 +1031,26 @@ window.TJ = window.TJ || {};
         roundRect(ctx, x + colW / 2 - 58, 250, 116, 148, 20);
         ctx.fill();
         ctx.fillStyle = ct.ink;
-        ctx.font = '800 54px sans-serif';
+        ctx.font = '700 58px ' + SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(prod.brand || prod.name || '品').slice(0, 1), x + colW / 2, 324);
+        ctx.fillText(String(prod.brand || prod.name || '品').slice(0, 1), x + colW / 2, 326);
         ctx.textBaseline = 'top';
       }
       ctx.textAlign = 'center';
       ctx.fillStyle = ct.ink;
-      ctx.font = '800 44px sans-serif';
-      ctx.fillText(stat.avg ? stat.avg + ' 分' : '未评分', x + colW / 2, 444);
+      ctx.font = '700 46px ' + SERIF;
+      ctx.fillText(stat.avg ? stat.avg + ' 分' : '未评分', x + colW / 2, 442);
       ctx.fillStyle = ct.isLight ? 'rgba(36,29,23,0.82)' : 'rgba(255,255,255,0.88)';
-      ctx.font = '700 18px sans-serif';
-      ctx.fillText(isWin ? '★ 本场胜出' : (stat.count + ' 次记录'), x + colW / 2, 502);
+      ctx.font = '700 17px sans-serif';
+      ctx.fillText(isWin ? '本场胜出' : (stat.count + ' 次记录'), x + colW / 2, 504);
+
+      if (isWin) drawScoreSeal(ctx, x + colW - 50, 250, '胜出', dark);
 
       ctx.fillStyle = ink;
-      ctx.font = '800 24px sans-serif';
+      ctx.font = '700 26px ' + SERIF;
       wrapCjk(ctx, store.productTitle(prod), colW - 12, 2).forEach(function (ln, idx) {
-        ctx.fillText(ln, x + colW / 2, 568 + idx * 32);
+        ctx.fillText(ln, x + colW / 2, 570 + idx * 34);
       });
     }
 
@@ -1053,13 +1059,16 @@ window.TJ = window.TJ || {};
 
     ctx.fillStyle = dark ? '#322820' : '#f2e8da';
     ctx.beginPath();
-    ctx.arc(w / 2, 379, 28, 0, Math.PI * 2);
+    ctx.arc(w / 2, 380, 28, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.22)' : 'rgba(132,118,98,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.fillStyle = accent;
-    ctx.font = '800 20px sans-serif';
+    ctx.font = '700 20px ' + SERIF;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('VS', w / 2, 380);
+    ctx.fillText('VS', w / 2, 381);
     ctx.textBaseline = 'top';
 
     const rows = [
@@ -1071,34 +1080,45 @@ window.TJ = window.TJ || {};
     ];
     let ry = 678;
     rows.forEach(function (row) {
-      ctx.strokeStyle = dark ? 'rgba(255,238,220,0.08)' : 'rgba(132,118,98,0.14)';
+      ctx.strokeStyle = dark ? 'rgba(255,238,220,0.1)' : 'rgba(132,118,98,0.18)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(96, ry);
       ctx.lineTo(w - 96, ry);
       ctx.stroke();
       ctx.fillStyle = muted;
-      ctx.font = '600 18px sans-serif';
+      ctx.font = '600 17px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(row[0], w / 2, ry + 20);
+      ctx.fillText(row[0], w / 2, ry + 18);
       ctx.fillStyle = ink;
-      ctx.font = '700 22px sans-serif';
+      ctx.font = '700 23px ' + SERIF;
       ctx.textAlign = 'left';
-      ctx.fillText(wrapCjk(ctx, row[1], 240, 1)[0] || '—', 96, ry + 52);
+      ctx.fillText(wrapCjk(ctx, row[1], 240, 1)[0] || '—', 96, ry + 50);
       ctx.textAlign = 'right';
-      ctx.fillText(wrapCjk(ctx, row[2], 240, 1)[0] || '—', w - 96, ry + 52);
-      ry += 92;
+      ctx.fillText(wrapCjk(ctx, row[2], 240, 1)[0] || '—', w - 96, ry + 50);
+      ry += 90;
     });
+
+    // 票据虚线底栏
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.18)' : 'rgba(132,118,98,0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(96, h - 122);
+    ctx.lineTo(w - 96, h - 122);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = muted;
     ctx.font = '500 18px sans-serif';
-    ctx.fillText('品鉴手记 · 本地离线生成', 96, h - 86);
+    ctx.fillText('品鉴手记 · 本地离线生成', 96, h - 82);
     ctx.textAlign = 'right';
     ctx.fillStyle = accent;
-    ctx.font = '700 18px sans-serif';
-    ctx.fillText(TJ.today(), w - 96, h - 86);
+    ctx.font = '700 18px ' + SERIF;
+    ctx.fillText(TJ.today(), w - 96, h - 82);
 
     return {
       filename: 'tasting-pk-' + TJ.today() + '.png',

@@ -907,6 +907,21 @@ window.TJ = window.TJ || {};
     );
   }
 
+  function quickSearchSheet() {
+    showModal(
+      '<div class="modal-sheet qs-sheet" role="dialog" aria-modal="true" aria-label="全局搜索">'
+      + '<div class="sheet-handle"></div>'
+      + '<h3>全局速搜</h3>'
+      + '<input id="qs-input" class="search qs-search-input" type="search" placeholder="搜产品、品牌、配料、风味词或想尝…" autocomplete="off">'
+      + '<div id="qs-results" class="qs-results"><p class="hint">输入关键词即可同时检索图鉴、品鉴记录与想尝清单。</p></div>'
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel">关闭</button>'
+      + '</div></div>'
+    );
+    const inp = document.getElementById('qs-input');
+    if (inp) setTimeout(function () { inp.focus(); }, 60);
+  }
+
   function closeModal() {
     if (window.TJ_STOP_SCANNER) window.TJ_STOP_SCANNER();
     const root = document.getElementById('modal-root');
@@ -1245,6 +1260,7 @@ window.TJ = window.TJ || {};
     productCard: productCard,
     confirmSheet: confirmSheet,
     posterSheet: posterSheet,
+    quickSearchSheet: quickSearchSheet,
     closeModal: closeModal,
     runModalConfirm: runModalConfirm
   };

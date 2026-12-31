@@ -2140,6 +2140,28 @@ window.TJ = window.TJ || {};
       if (act === 'back') return goBack();
       if (act === 'tab') return navigate('#' + (el.dataset.tab || 'home'));
       if (act === 'open-settings' || act === 'open-categories') return navigate('#settings');
+      if (act === 'quick-search') return ui.quickSearchSheet();
+      if (act === 'quick-search-jump') {
+        const href = el.dataset.href || '';
+        ui.closeModal();
+        if (href) navigate(href);
+        return;
+      }
+      if (act === 'quick-pk') {
+        const self = store.product(id);
+        if (!self) return;
+        const stats = store.recordStatsMap();
+        const peers = store.products().filter(function (p) { return p.id !== self.id; });
+        const sameCat = peers.filter(function (p) { return p.categoryId === self.categoryId; });
+        const pool = sameCat.length ? sameCat : peers;
+        if (!pool.length) return TJ.toast('至少需要 2 款产品才能发起对比');
+        pool.sort(function (a, b) {
+          const sa = stats[a.id] ? stats[a.id].count : 0;
+          const sb = stats[b.id] ? stats[b.id].count : 0;
+          return sb - sa;
+        });
+        return navigate('#compare/' + self.id + '/' + pool[0].id);
+      }
       if (act === 'footprint-day') {
         const dateKey = el.dataset.date || '';
         if (!dateKey) return;
@@ -3474,7 +3496,67 @@ window.TJ = window.TJ || {};
     searchTimers[key] = setTimeout(fn, 100);
   }
 
+  function renderQuickSearchResults(rawQuery) {
+    const box = document.getElementById('qs-results');
+    if (!box) return;
+    const q = String(rawQuery || '').trim();
+    if (!q) {
+      box.innerHTML = '<p class="hint">输入关键词即可同时检索图鉴、品鉴记录与想尝清单。</p>';
+      return;
+    }
+    const rows = [];
+    store.products().forEach(function (p) {
+      const hay = [store.productTitle(p), p.origin, p.ingredients, (p.tags || []).join(' '), p.intent, p.description].join(' ');
+      if (TJ.matchKeywords(hay, q)) {
+        rows.push({
+          kind: '图鉴',
+          title: store.productTitle(p),
+          sub: [store.categoryName(p.categoryId), p.spec, p.origin].filter(Boolean).join(' · '),
+          href: '#product/' + p.id
+        });
+      }
+    });
+    store.records().forEach(function (r) {
+      const p = store.product(r.productId);
+      const pTitle = p ? store.productTitle(p) : '已删除产品';
+      const hay = [pTitle, r.feel, r.tags ? r.tags.join(' ') : ''].join(' ');
+      if (TJ.matchKeywords(hay, q)) {
+        rows.push({
+          kind: r.score ? (r.score + '分') : '记录',
+          title: pTitle,
+          sub: [TJ.formatDateTime(r.at).slice(0, 10), String(r.feel || '').slice(0, 28)].filter(Boolean).join(' · '),
+          href: '#record/' + r.id
+        });
+      }
+    });
+    store.wishes().forEach(function (w) {
+      const hay = [w.brand, w.name, w.note].join(' ');
+      if (TJ.matchKeywords(hay, q)) {
+        rows.push({
+          kind: '想尝',
+          title: [w.brand, w.name].filter(Boolean).join(' · ') || '未命名想尝',
+          sub: w.note || store.categoryName(w.categoryId),
+          href: '#wishlist'
+        });
+      }
+    });
+    if (!rows.length) {
+      box.innerHTML = '<p class="hint">没有找到匹配「' + TJ.esc(q) + '」的条目。</p>';
+      return;
+    }
+    box.innerHTML = rows.slice(0, 24).map(function (it) {
+      return '<button type="button" class="qs-row" data-act="quick-search-jump" data-href="' + TJ.esc(it.href) + '">'
+        + '<span class="qs-row-main"><b>' + TJ.esc(it.title) + '</b><span>' + TJ.esc(it.sub) + '</span></span>'
+        + '<span class="qs-kind">' + TJ.esc(it.kind) + '</span>'
+        + '</button>';
+    }).join('');
+  }
+
   function applySearchInput(id, value) {
+    if (id === 'qs-input') {
+      runDebounced('qs', function () { renderQuickSearchResults(value); });
+      return;
+    }
     if (id === 'record-search') {
       state.records.keyword = value;
       state.records.limit = 30;
@@ -3509,7 +3591,7 @@ window.TJ = window.TJ || {};
 
   document.addEventListener('input', function (event) {
     const id = event.target.id;
-    if (id === 'record-search' || id === 'library-search' || id === 'record-product-search') {
+    if (id === 'record-search' || id === 'library-search' || id === 'record-product-search' || id === 'qs-input') {
       if (id === 'record-search') syncClearButton('clear-record-search', event.target.value);
       if (id === 'library-search') syncClearButton('clear-library-search', event.target.value);
       if (id === 'record-product-search') syncClearButton('clear-picker-search', event.target.value);
