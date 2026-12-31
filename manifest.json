@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.6.2-local",
-  "minNativeVersion": 23,
-  "notes": "v2.6.2 含完整原生更新修复与液态玻璃/Fluid 动效（2.4.1 可一键下载安装 APK 直升）",
-  "publishedAt": "2026-12-31T08:32:35.966Z",
+  "version": "2.6.3-local",
+  "minNativeVersion": 24,
+  "notes": "v2.6.3 全面防闪退加固（渲染进程回收自动恢复、返回键状态安全、大图降采样防 OOM、configChanges 补全与 largeHeap），含液态玻璃与全部动效",
+  "publishedAt": "2026-12-31T08:39:00.304Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "284cf80f839b8bc0203935c095ffd76ca5fde1e5ff71f7cd83f5c5518879fd9b",
+      "sha256": "202cadb7f691a7e8d333260a78590e7eee601306f637f037c05cda72d3899dd6",
       "size": 17668
     },
     {
@@ -86,7 +86,7 @@
       "size": 134594
     }
   ],
-  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.2-local/tasting-journal-2.6.2-local-debug.apk",
-  "apkSha256": "02beb4cdca17dded13afdfa861a60dea12070a2eb1ed2be90241597ddaf965ac",
-  "apkSize": 334693
+  "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.6.3-local/tasting-journal-2.6.3-local-debug.apk",
+  "apkSha256": "17bfe1d8b83c321f25a8bf3e987f5bc00fb50b68682da1345df14286f19dcd49",
+  "apkSize": 336568
 }
