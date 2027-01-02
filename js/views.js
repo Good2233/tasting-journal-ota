@@ -679,7 +679,7 @@ window.TJ = window.TJ || {};
       'ARCHIVE',
       '按品类收录形态、工艺、配料与价格。',
       '<div class="card-actions">'
-      + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings">分类</button>'
+      + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings" data-tab="schema">分类</button>'
       + '<button type="button" class="btn btn-primary btn-small" data-act="new-product" data-agent-id="library-new-product">＋ 新建</button>'
       + '</div>'
     )
@@ -1416,7 +1416,7 @@ window.TJ = window.TJ || {};
           + '</select></div>'
           + '<div class="field"><label for="p-source-note">来源说明</label><input id="p-source-note" value="' + esc(d.sourceNote) + '"></div>'
           + '</div>'
-          + '<div class="manage-links"><button type="button" class="link-btn" data-act="open-settings">管理分类与自定义字段</button></div>'
+          + '<div class="manage-links"><button type="button" class="link-btn" data-act="open-settings" data-tab="schema">管理分类与自定义字段</button></div>'
           + '</section>'
         : '')
       + '<button type="button" class="btn btn-primary full save-btn" data-act="save-product">保存档案</button>';
@@ -1918,10 +1918,22 @@ window.TJ = window.TJ || {};
     const themeMode = store.getTheme();
     const paperMode = store.getPaper ? store.getPaper() : 'amber';
     const isDarkActive = document.documentElement.getAttribute('data-theme') === 'dark';
-    return ui.backButton()
-      + ui.header('设置与分类', 'SETTINGS', '管理外观主题、数据备份、本机照片、品类树和专属字段。')
-      + '<div id="form-error"></div>'
-      + '<div class="section-head"><span class="section-title">外观与纸张色系</span></div>'
+    const activeTab = ['general', 'data', 'schema', 'advanced'].indexOf(state.settingsTab) >= 0 ? state.settingsTab : 'general';
+    const tabBar = '<div class="seg-group settings-tab-bar" role="tablist" aria-label="设置分组">'
+      + [
+        ['general', '外观'],
+        ['data', '数据备份'],
+        ['schema', '分类字段'],
+        ['advanced', '高级更新']
+      ].map(function (pair) {
+        const on = activeTab === pair[0];
+        return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" class="seg-btn' + (on ? ' active' : '') + '" data-act="settings-tab" data-value="' + pair[0] + '" data-agent-id="settings-tab-' + pair[0] + '">' + pair[1] + '</button>';
+      }).join('')
+      + '</div>';
+
+    let tabBody = '';
+    if (activeTab === 'general') {
+      tabBody = '<div class="section-head"><span class="section-title">外观与纸张色系</span></div>'
       + '<section class="card form-card">'
       + '<div class="seg-group" role="radiogroup" aria-label="明暗模式">'
       + [['auto', '跟随系统'], ['light', '浅色纸感'], ['dark', '深色暗调']].map(function (pair) {
@@ -1941,7 +1953,28 @@ window.TJ = window.TJ || {};
       + '</div>'
       + '<p class="hint">' + (isDarkActive ? '当前为深色暗调（熏黑液态玻璃）；切回「浅色纸感」后上方三种纸张色系生效。' : '浅色下可自由切换三种编辑部纸张色系；深色模式采用暖碳黑底与熏黑液态玻璃。') + '</p>'
       + '</section>'
-      + '<div class="section-head"><span class="section-title">数据备份与恢复</span></div>'
+        + '<div class="section-head"><span class="section-title">本机数据概览</span></div>'
+      + '<section class="card form-card about-card">'
+      + '<div class="specs">'
+      + ui.spec('版本', TJ.APP_VERSION)
+      + ui.spec('产品档案', allProducts.length + ' 款')
+      + ui.spec('品鉴记录', store.records().length + ' 条')
+      + ui.spec('想尝清单', store.wishes().length + ' 条')
+      + ui.spec('购买记录', store.purchases().length + ' 条')
+      + ui.spec('自定义字段', custom.length + ' 个')
+      + '</div>'
+      + '<p class="hint">包名沿用原本地版，覆盖安装不会清除旧记录。系统返回键已与页内导航同步；外链只复制不跳转。</p>'
+      + '</section>'
+        + (function () { const speculative = store.speculativeCount(); const enrichOn = store.getIntentEnrichment(); return '<div class="section-head"><span class="section-title">设计理念来源</span></div>'
+          + '<section class="card form-card">'
+          + '<p class="section-note">内置产品若未填理念，会被自动补全一段「自己推测」的注记。当前共 ' + speculative + ' 款仍是原始推测文案；你改写过的理念不会被清空。自动补全' + (enrichOn ? '已开启' : '已关闭') + '。</p>'
+          + '<div class="action-grid">'
+          + '<button type="button" class="btn btn-ghost btn-small"' + (speculative ? '' : ' disabled') + ' data-act="clear-speculative-intents">清空原始推测文案</button>'
+          + '<button type="button" class="btn btn-ghost btn-small" data-act="toggle-intent-enrich">' + (enrichOn ? '关闭自动补全' : '开启自动补全') + '</button>'
+          + '</div>'
+          + '</section>'; })();
+    } else if (activeTab === 'data') {
+      tabBody = '<div class="section-head"><span class="section-title">数据备份与恢复</span></div>'
       + '<section class="card form-card">'
       + '<p class="section-note">' + (canShare
         ? '已接入系统分享，导出时可直接发送到微信、文件管理器或网盘保存。换机或重装前建议做一次备份。'
@@ -1977,7 +2010,7 @@ window.TJ = window.TJ || {};
           + '</div>'
         : '')
       + '</section>'
-      + '<div class="section-head"><span class="section-title">坚果云 WebDAV 云备份</span></div>'
+        + '<div class="section-head"><span class="section-title">坚果云 WebDAV 云备份</span></div>'
       + (function () {
         const native = window.TastingNative;
         const hasWd = Boolean(native && native.webdavGetState);
@@ -2026,13 +2059,7 @@ window.TJ = window.TJ || {};
             : '')
           + '</section>';
       })()
-      + (function () {
-        const snap = store.snapshotInfo();
-        const auto = store.autoBackupInfo();
-        const speculative = store.speculativeCount();
-        const enrichOn = store.getIntentEnrichment();
-        const usage = store.storageUsage();
-        return '<div class="section-head"><span class="section-title">恢复保护与自动备份</span></div>'
+        + (function () { const snap = store.snapshotInfo(); const auto = store.autoBackupInfo(); const usage = store.storageUsage(); return '<div class="section-head"><span class="section-title">恢复保护与自动备份</span></div>'
           + '<section class="card form-card">'
           + '<p class="section-note">每次导入或恢复前会自动保存一份本机快照；启动时若文字数据有变化，会自动更新一份不含照片的备份。</p>'
           + '<div class="specs">'
@@ -2046,20 +2073,12 @@ window.TJ = window.TJ || {};
           + '<button type="button" class="btn btn-ghost btn-small"' + (snap ? '' : ' disabled') + ' data-act="undo-restore">撤销上次恢复</button>'
           + '<button type="button" class="btn btn-ghost btn-small"' + (auto ? '' : ' disabled') + ' data-act="restore-auto-backup">从自动备份恢复</button>'
           + '</div>'
-          + '</section>'
-          + '<div class="section-head"><span class="section-title">设计理念来源</span></div>'
-          + '<section class="card form-card">'
-          + '<p class="section-note">内置产品若未填理念，会被自动补全一段「自己推测」的注记。当前共 ' + speculative + ' 款仍是原始推测文案；你改写过的理念不会被清空。自动补全' + (enrichOn ? '已开启' : '已关闭') + '。</p>'
-          + '<div class="action-grid">'
-          + '<button type="button" class="btn btn-ghost btn-small"' + (speculative ? '' : ' disabled') + ' data-act="clear-speculative-intents">清空原始推测文案</button>'
-          + '<button type="button" class="btn btn-ghost btn-small" data-act="toggle-intent-enrich">' + (enrichOn ? '关闭自动补全' : '开启自动补全') + '</button>'
-          + '</div>'
-          + '</section>';
-      })()
-      + '<div class="section-head"><span class="section-title">本机照片存储</span>'
+          + '</section>'; })()
+        + '<div class="section-head"><span class="section-title">本机照片存储</span>'
       + '<button type="button" class="section-link link-btn" data-act="refresh-photo-stats">刷新</button></div>'
-      + '<section class="card form-card" id="photo-stats-box">' + ui.loadingInline('正在统计本机照片…') + '</section>'
-      + '<div class="section-head"><span class="section-title">品类管理</span></div>'
+      + '<section class="card form-card" id="photo-stats-box">' + ui.loadingInline('正在统计本机照片…') + '</section>';
+    } else if (activeTab === 'schema') {
+      tabBody = '<div class="section-head"><span class="section-title">品类管理</span></div>'
       + '<section class="card form-card">'
       + ordered.map(function (entry) {
         const item = entry.item;
@@ -2095,7 +2114,7 @@ window.TJ = window.TJ || {};
           + '<button type="button" class="btn btn-ghost" data-act="cancel-edit-category">取消编辑</button></div>'
         : '<button type="button" class="btn btn-ghost full" data-act="save-category">添加分类</button>')
       + '</section>'
-      + '<div class="section-head"><span class="section-title">自定义字段</span></div>'
+        + '<div class="section-head"><span class="section-title">自定义字段</span></div>'
       + '<section class="card form-card">'
       + (custom.length
         ? custom.map(function (field) {
@@ -2132,8 +2151,9 @@ window.TJ = window.TJ || {};
         ? '<div class="action-grid"><button type="button" class="btn btn-primary" data-act="save-field">保存修改</button>'
           + '<button type="button" class="btn btn-ghost" data-act="cancel-edit-field">取消编辑</button></div>'
         : '<button type="button" class="btn btn-ghost full" data-act="save-field">添加字段</button>')
-      + '</section>'
-      + (function () {
+      + '</section>';
+    } else {
+      tabBody = (function () {
         if (!TJ.agent) return '';
         const mode = TJ.agent.getMode();
         const logs = TJ.agent.getLog().slice(0, 5);
@@ -2163,7 +2183,7 @@ window.TJ = window.TJ || {};
             : '<p class="hint">暂无 AI 操作记录。点击「复制 AI 说明」发给豆包/DeepSeek/Claude，再把生成的 JSON 贴进工作台即可批量整理数据。</p>')
           + '</section>';
       })()
-      + '<div class="section-head"><span class="section-title">远程更新（GitHub / HTTPS）</span></div>'
+        + '<div class="section-head"><span class="section-title">远程更新（GitHub / HTTPS）</span></div>'
       + (function () {
         const hasNativeOta = Boolean(window.TastingNative && window.TastingNative.checkOtaUpdate);
         let otaState = { activeVersion: '', nativeCode: 0, nativeName: TJ.APP_VERSION, manifestUrl: '' };
@@ -2202,7 +2222,7 @@ window.TJ = window.TJ || {};
           + '</div>'
           + '</section>';
       })()
-      + (function () {
+        + (function () {
         if (!(window.TastingNative && window.TastingNative.getCrashDiagnostics)) return '';
         let diag = null;
         try { diag = JSON.parse(window.TastingNative.getCrashDiagnostics() || 'null'); } catch (err) { diag = null; }
@@ -2247,19 +2267,14 @@ window.TJ = window.TJ || {};
           + '<button type="button" class="btn btn-ghost btn-small" data-act="clear-diag">清除本地记录</button>'
           + '</div>'
           + '</section>';
-      })()
-      + '<div class="section-head"><span class="section-title">本机数据概览</span></div>'
-      + '<section class="card form-card about-card">'
-      + '<div class="specs">'
-      + ui.spec('版本', TJ.APP_VERSION)
-      + ui.spec('产品档案', allProducts.length + ' 款')
-      + ui.spec('品鉴记录', store.records().length + ' 条')
-      + ui.spec('想尝清单', store.wishes().length + ' 条')
-      + ui.spec('购买记录', store.purchases().length + ' 条')
-      + ui.spec('自定义字段', custom.length + ' 个')
-      + '</div>'
-      + '<p class="hint">包名沿用原本地版，覆盖安装不会清除旧记录。系统返回键已与页内导航同步；外链只复制不跳转。</p>'
-      + '</section>';
+      })();
+    }
+
+    return ui.backButton()
+      + ui.header('设置与分类', 'SETTINGS', '按分组管理外观、备份、分类字段与高级功能。')
+      + '<div id="form-error"></div>'
+      + tabBar
+      + tabBody;
   }
 
   TJ.views = {

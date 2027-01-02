@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.15.1-local",
+  "version": "2.15.2-local",
   "minNativeVersion": 29,
-  "notes": "v2.15.1-local: 统一品鉴/图鉴海报版式与拍立得切换、自动补齐参数消灭留白、选项收拢为单行",
-  "publishedAt": "2027-01-02T09:20:05.001Z",
+  "notes": "v2.15.2-local: 设置页 12 块卡片收敛为 4 分组切换条（外观/数据备份/分类字段/高级更新），图鉴分类直达品类管理",
+  "publishedAt": "2027-01-02T09:25:30.955Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -32,8 +32,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "e3737b3f5f0d62a41c19933a425cbafeef262671da29f3033d5404e08372cb5d",
-      "size": 179544
+      "sha256": "c4c03c87478bea27fef0954d76f19bf2cd23be0d687d9cb15bff2e9d6ddb8b7e",
+      "size": 179906
     },
     {
       "path": "js/barcode.js",
@@ -42,7 +42,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "ba64b5700b39b8f8ff7b9460348ec51ce748687657bcbe8c596c38129528f706",
+      "sha256": "ddc04aaae246224f9e3574870a22de39bbf245806b8f292a9130004ea24c97c0",
       "size": 29247
     },
     {
@@ -82,13 +82,13 @@
     },
     {
       "path": "js/views.js",
-      "sha256": "bcf498cab4df11c8597f0e61614e1f749e3a47f5a8a111678fdd78179ce31e7d",
-      "size": 144096
+      "sha256": "423fde27c86a4820e4bb98adca9bb57f4aca50a3b63da867e4686b3e3ca05c73",
+      "size": 145083
     },
     {
       "path": "styles.css",
-      "sha256": "898ed7847b7de2f85108f1cd16ccd3ff074a5012c9d5d91ba7645f7386c4e02c",
-      "size": 131772
+      "sha256": "0ffec81de7eaf19663f65300313eb4d68c668d65286915beda5eb91c2e4cb5f6",
+      "size": 131905
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",

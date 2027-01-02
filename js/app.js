@@ -17,6 +17,7 @@ window.TJ = window.TJ || {};
     pkMode: false,
     pkIds: [],
     showImport: false,
+    settingsTab: 'general',
     importMode: 'merge',
     editingCategoryId: '',
     editingFieldId: '',
@@ -1707,7 +1708,7 @@ window.TJ = window.TJ || {};
         if (tbtn) tbtn.textContent = timerInterval ? '暂停' : '开始';
         syncTimerRing(curSec);
       }
-      if (head === 'settings' || head === 'categories') refreshPhotoStats();
+      if (head === 'settings' && state.settingsTab === 'data') refreshPhotoStats();
       hydratePhotos();
       updateScrollChrome();
     }
@@ -2200,7 +2201,16 @@ window.TJ = window.TJ || {};
       }
       if (act === 'back') return goBack();
       if (act === 'tab') return navigate('#' + (el.dataset.tab || 'home'));
-      if (act === 'open-settings' || act === 'open-categories') return navigate('#settings');
+      if (act === 'settings-tab') {
+        state.settingsTab = el.dataset.value || 'general';
+        renderCurrentOnly();
+        if (state.settingsTab === 'data') refreshPhotoStats();
+        return;
+      }
+      if (act === 'open-settings' || act === 'open-categories') {
+        state.settingsTab = el.dataset.tab || (act === 'open-categories' ? 'schema' : 'general');
+        return navigate('#settings');
+      }
       if (act === 'quick-search') return ui.quickSearchSheet();
       if (act === 'quick-search-jump') {
         const href = el.dataset.href || '';
