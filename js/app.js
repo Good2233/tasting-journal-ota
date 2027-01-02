@@ -2813,23 +2813,28 @@ window.TJ = window.TJ || {};
             box.innerHTML = '<div class="agent-diff-row is-error">! ' + TJ.esc(preview.error || '解析失败') + '</div>';
           } else {
             box.innerHTML = '<div class="hint" style="margin-bottom:6px">共 ' + preview.items.length + ' 条：新增 ' + preview.counts.add + ' · 修改 ' + preview.counts.update + ' · 删除 ' + preview.counts.delete + (preview.counts.error ? ' · 拦截/报错 ' + preview.counts.error : '') + '</div>'
+              + (preview.counts.error ? '<div class="hint warn-hint" style="margin-bottom:6px">存在校验未通过或未授权条目，修正后才可执行（避免只写一半）。</div>' : '')
               + preview.items.map(function (it) {
                 const sym = it.kind === 'add' ? '＋' : (it.kind === 'update' ? '～' : (it.kind === 'delete' ? '－' : '!'));
                 return '<div class="agent-diff-row is-' + TJ.esc(it.kind) + '"><b>' + sym + '</b><span>' + TJ.esc(it.summary) + (it.error ? '（' + TJ.esc(it.error) + '）' : '') + '</span></div>';
               }).join('');
           }
         }
-        if (applyBtn) applyBtn.disabled = !preview.hasValid;
+        if (applyBtn) applyBtn.disabled = !preview.canApply;
         return;
       }
       if (act === 'agent-apply-ops') {
         if (!TJ.agent) return;
         const input = document.getElementById('agent-ops-input');
+        const applyBtn = document.getElementById('agent-apply-btn');
+        if (applyBtn) applyBtn.disabled = true;
         TJ.agent.applyOps(input ? input.value : '').then(function (res) {
           ui.closeModal();
-          TJ.toast('已执行 ' + res.applied + ' 条操作' + (res.failed ? '，跳过/失败 ' + res.failed + ' 条' : '') + '（已自动留快照）');
+          const photoMsg = res.photosDeletedTotal ? '，含 ' + res.photosDeletedTotal + ' 张照片（照片不可通过快照恢复）' : '';
+          TJ.toast('已执行 ' + res.applied + ' 条操作' + (res.failed ? '，跳过/失败 ' + res.failed + ' 条' : '') + '（文字已留快照' + photoMsg + '）');
           renderCurrentOnly();
         }).catch(function (err) {
+          if (applyBtn) applyBtn.disabled = true;
           TJ.toast((err && err.message) || '执行失败');
         });
         return;
@@ -3794,6 +3799,13 @@ window.TJ = window.TJ || {};
       if (id === 'library-search') syncClearButton('clear-library-search', event.target.value);
       if (id === 'record-product-search') syncClearButton('clear-picker-search', event.target.value);
       if (!isComposing) applySearchInput(id, event.target.value);
+    } else if (id === 'agent-ops-input') {
+      const applyBtn = document.getElementById('agent-apply-btn');
+      if (applyBtn) applyBtn.disabled = true;
+      const box = document.getElementById('agent-ops-preview');
+      if (box && box.innerHTML.trim()) {
+        box.innerHTML = '<div class="hint" style="margin:0">指令已修改，请重新点击「预览变更」。</div>';
+      }
     } else if (id === 'r-feel' && state.recordDraft) {
       state.recordDraft.feel = event.target.value;
       const wrap = document.getElementById('quick-notes-wrap');
@@ -3935,10 +3947,24 @@ window.TJ = window.TJ || {};
 
   window.TJ_AGENT_REFRESH = function (route) {
     if (route && route.charAt(0) === '#') {
-      location.hash = route;
+      navigate(route, false);
       return;
     }
     renderCurrentOnly();
+  };
+
+  window.TJ_AGENT_NAVIGATE = function (target) {
+    const hash = String(target || '').charAt(0) === '#' ? String(target) : ('#' + String(target || 'home'));
+    if (location.hash === hash) {
+      route();
+      return;
+    }
+    try {
+      history.pushState(null, '', hash);
+      route();
+    } catch (err) {
+      location.hash = hash;
+    }
   };
 
   // Android 系统返回键与原生分享回调桥接

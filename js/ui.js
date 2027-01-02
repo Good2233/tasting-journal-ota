@@ -767,7 +767,7 @@ window.TJ = window.TJ || {};
       thumbHtml = '<span class="row-sticker-thumb is-illus" style="background:' + esc(ct.gradient) + '">'
         + coverIcon(profile, color, form, 36) + '</span>';
     }
-    return '<div class="card hub-row is-clickable" data-nav="#record/' + esc(item.id) + '">'
+    return '<div class="card hub-row is-clickable" data-nav="#record/' + esc(item.id) + '" data-agent-id="record-row-' + esc(item.id) + '">'
       + '<div class="hub-row-main">'
       + '<div class="hub-overline">' + badge(target ? target.categoryId : '')
       + '<span>' + esc(TJ.formatDateTime(item.at)) + esc(photoCountText) + '</span></div>'
@@ -811,7 +811,7 @@ window.TJ = window.TJ || {};
       thumbHtml = '<span class="row-sticker-thumb is-illus" style="background:' + esc(ct.gradient) + '">'
         + coverIcon(profile, color, form, 36) + '</span>';
     }
-    return '<div class="card hub-row is-clickable" data-nav="' + navHash + '">'
+    return '<div class="card hub-row is-clickable" data-nav="' + navHash + '" data-agent-id="wish-row-' + esc(item.id) + '">'
       + thumbHtml
       + '<div class="hub-row-main">'
       + '<div class="hub-overline">' + badge(target ? target.categoryId : item.categoryId)
@@ -1013,12 +1013,12 @@ window.TJ = window.TJ || {};
       '<div class="modal-sheet agent-sheet" role="dialog" aria-modal="true" aria-label="AI 指令工作台">'
       + '<div class="sheet-handle"></div>'
       + '<h3>AI 指令工作台</h3>'
-      + '<p class="hint">当前权限：<b>' + esc(label) + '</b>。粘贴 AI 返回的 JSON 数组或包含 ```json 的回复，先预览变更再确认执行（写前自动留快照）。</p>'
-      + '<textarea id="agent-ops-input" class="agent-console-textarea" placeholder=\'[{"op":"addProduct","data":{"name":"示例咖啡","categoryId":"coffee","origin":"云南","price":48}}]\'></textarea>'
-      + '<div id="agent-ops-preview" class="agent-preview-list"></div>'
+      + '<p class="hint">当前权限：<b>' + esc(label) + '</b>。粘贴 AI 返回的 JSON 数组或包含 ```json 的回复，全部校验通过后才可确认执行（写前仅自动留文字快照，删除照片不可通过快照恢复）。</p>'
+      + '<textarea id="agent-ops-input" data-agent-id="agent-ops-input" class="agent-console-textarea" placeholder=\'[{"op":"addProduct","data":{"name":"示例咖啡","categoryId":"coffee","origin":"云南","price":48}}]\'></textarea>'
+      + '<div id="agent-ops-preview" class="agent-preview-list" aria-live="polite"></div>'
       + '<div class="action-grid" style="margin-top:10px">'
-      + '<button type="button" class="btn btn-ghost" data-act="agent-preview-ops">预览变更</button>'
-      + '<button type="button" id="agent-apply-btn" class="btn btn-primary" data-act="agent-apply-ops" disabled>确认执行</button>'
+      + '<button type="button" class="btn btn-ghost" data-act="agent-preview-ops" data-agent-id="agent-preview-btn">预览变更</button>'
+      + '<button type="button" id="agent-apply-btn" class="btn btn-primary" data-act="agent-apply-ops" data-agent-id="agent-apply-btn" disabled>确认执行</button>'
       + '</div>'
       + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel" style="margin-top:8px">关闭</button>'
       + '</div>'
@@ -1036,15 +1036,15 @@ window.TJ = window.TJ || {};
     modalPendingRestore = restoreEl;
     root.classList.remove('is-open');
     root.classList.add('is-closing');
+    root.setAttribute('aria-hidden', 'true');
+    setBackgroundInert(false);
     modalConfirmHandler = null;
     activeSelectEl = null;
     modalCloseTimer = setTimeout(function () {
       const targetFocus = modalPendingRestore;
       modalPendingRestore = null;
       root.classList.remove('show', 'is-open', 'is-closing');
-      root.setAttribute('aria-hidden', 'true');
       root.innerHTML = '';
-      setBackgroundInert(false);
       if (targetFocus && targetFocus.isConnected && typeof targetFocus.focus === 'function') {
         try { targetFocus.focus({ preventScroll: true }); } catch (err) { try { targetFocus.focus(); } catch (e2) {} }
       }

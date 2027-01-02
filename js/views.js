@@ -71,21 +71,21 @@ window.TJ = window.TJ || {};
       'TASTING NOTES',
       '记下味道，也记下设计它的人在想什么。',
       '<div class="header-icon-row">'
-      + '<button type="button" class="icon-btn" data-act="quick-search" aria-label="全局搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>'
-      + '<button type="button" class="icon-btn" data-act="open-settings" aria-label="设置、分类与备份">⚙</button>'
+      + '<button type="button" class="icon-btn" data-act="quick-search" data-agent-id="home-quick-search" aria-label="全局搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>'
+      + '<button type="button" class="icon-btn" data-act="open-settings" data-agent-id="home-open-settings" aria-label="设置、分类与备份">⚙</button>'
       + '</div>'
     )
       + '<section class="t-quick">'
       + '<h2>记下这一口</h2>'
       + '<p>任何饮品或食物，点「记一笔」都能直接记。</p>'
       + '<div class="hero-actions hero-actions-duo">'
-      + '<button type="button" class="btn btn-primary" data-act="new-record">＋ 记一笔</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="new-product">'
+      + '<button type="button" class="btn btn-primary" data-act="new-record" data-agent-id="home-new-record">＋ 记一笔</button>'
+      + '<button type="button" class="btn btn-ghost" data-act="new-product" data-agent-id="home-new-product">'
       + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h9l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M14 4v5h5"/><path d="M12 12v6M9 15h6"/></svg>'
       + '<span>收进图鉴</span></button>'
       + '</div>'
       + (allProducts.length >= 2
-        ? '<button type="button" class="hero-draw-link" data-act="open-draw-picker">选择困难？按库存 / 未尝 / 高分随机抽一款 ›</button>'
+        ? '<button type="button" class="hero-draw-link" data-act="open-draw-picker" data-agent-id="home-draw-picker">选择困难？按库存 / 未尝 / 高分随机抽一款 ›</button>'
         : '')
       + '</section>'
       + '<section class="hub-metrics">'
@@ -98,7 +98,7 @@ window.TJ = window.TJ || {};
         ? '<section class="card draft-banner">'
           + '<div class="draft-banner-main"><b>有未保存的品鉴草稿</b><span>' + esc(draftLabel) + (savedDraft.score ? ' · ' + esc(savedDraft.score) + '分' : '') + '</span></div>'
           + '<div class="draft-banner-actions">'
-          + '<button type="button" class="mini-pill primary" data-act="resume-draft">继续写</button>'
+          + '<button type="button" class="mini-pill primary" data-act="resume-draft" data-agent-id="home-resume-draft">继续写</button>'
           + '<button type="button" class="link-btn" data-act="discard-draft">丢弃</button>'
           + '</div></section>'
         : '')
@@ -106,7 +106,7 @@ window.TJ = window.TJ || {};
         ? '<section class="card draft-banner">'
           + '<div class="draft-banner-main"><b>' + (savedProdDraft.id ? '有未保存的档案修改' : '有未保存的新产品草稿') + '</b><span>' + esc(prodDraftLabel) + '</span></div>'
           + '<div class="draft-banner-actions">'
-          + '<button type="button" class="mini-pill primary" data-act="resume-product-draft">继续编辑</button>'
+          + '<button type="button" class="mini-pill primary" data-act="resume-product-draft" data-agent-id="home-resume-product-draft">继续编辑</button>'
           + '<button type="button" class="link-btn" data-act="discard-product-draft">丢弃</button>'
           + '</div></section>'
         : '')
@@ -195,18 +195,18 @@ window.TJ = window.TJ || {};
       '品鉴',
       'RECORDS',
       '每一次入口，都值得留下当时的判断。',
-      '<button type="button" class="btn btn-primary btn-small" data-act="new-record">＋ 记一笔</button>'
+      '<button type="button" class="btn btn-primary btn-small" data-act="new-record" data-agent-id="records-new-record">＋ 记一笔</button>'
     )
       + '<div class="tabs">'
-      + '<button type="button" class="' + (state.recordView === 'timeline' ? 'active' : '') + '" data-act="record-view" data-value="timeline">时间线</button>'
-      + '<button type="button" class="' + (state.recordView === 'insights' ? 'active' : '') + '" data-act="record-view" data-value="insights">洞察</button>'
+      + '<button type="button" class="' + (state.recordView === 'timeline' ? 'active' : '') + '" data-act="record-view" data-value="timeline" data-agent-id="records-tab-timeline">时间线</button>'
+      + '<button type="button" class="' + (state.recordView === 'insights' ? 'active' : '') + '" data-act="record-view" data-value="insights" data-agent-id="records-tab-insights">洞察</button>'
       + '</div>' + body;
   }
 
   function timelineView(state) {
     const mode = state.records.mode || 'all';
     return '<div class="search"><span>⌕</span>'
-      + '<input id="record-search" enterkeyhint="search" value="' + esc(state.records.keyword) + '" placeholder="搜产品、感受、口味或标签">'
+      + '<input id="record-search" data-agent-id="records-search" enterkeyhint="search" value="' + esc(state.records.keyword) + '" placeholder="搜产品、感受、口味或标签">'
       + '<button type="button" id="clear-record-search" class="link-btn' + (state.records.keyword ? '' : ' is-hidden') + '" data-act="clear-record-search">清除</button>'
       + '</div>'
       + ui.categoryChips(state.records.categoryId, 'record-category')
@@ -679,7 +679,7 @@ window.TJ = window.TJ || {};
       'ARCHIVE',
       '按品类收录形态、工艺、配料与价格。',
       '<div class="card-actions">'
-      + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings" data-tab="schema">分类</button>'
+      + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings" data-tab="schema" data-agent-id="library-categories-btn">分类</button>'
       + '<button type="button" class="btn btn-primary btn-small" data-act="new-product" data-agent-id="library-new-product">＋ 新建</button>'
       + '</div>'
     )
@@ -1830,13 +1830,13 @@ window.TJ = window.TJ || {};
       '想尝',
       'WISHLIST',
       '面、豆、茶、奶、气泡水，先收进这里。',
-      '<button type="button" class="btn btn-primary btn-small" data-act="new-wish">＋ 新增</button>'
+      '<button type="button" class="btn btn-primary btn-small" data-act="new-wish" data-agent-id="wishlist-new-wish">＋ 新增</button>'
     )
       + summaryBar
       + (catIds.length > 1 ? ui.categoryChips(filter, 'wishlist-category', { onlyIds: catIds }) : '')
       + (all.length
         ? '<div class="result-meta"><span>' + filtered.length + ' 条想尝</span>'
-          + '<select id="wishlist-sort">'
+          + '<select id="wishlist-sort" data-agent-id="wishlist-sort">'
           + '<option value="priority"' + (sort === 'priority' ? ' selected' : '') + '>按优先级</option>'
           + '<option value="price"' + (sort === 'price' ? ' selected' : '') + '>按目标价</option>'
           + '<option value="recent"' + (sort === 'recent' ? ' selected' : '') + '>最新添加</option>'
@@ -2157,19 +2157,21 @@ window.TJ = window.TJ || {};
         if (!TJ.agent) return '';
         const mode = TJ.agent.getMode();
         const logs = TJ.agent.getLog().slice(0, 5);
-        const webMcp = TJ.agent.hasWebMcp() ? '已自动注册' : '当前容器未内置（仍支持 TJ_AGENT）';
+        const webMcp = !TJ.agent.hasWebMcp()
+          ? '容器未内置（仍支持 TJ_AGENT）'
+          : (mode === 'off' ? '已关闭（未注册工具）' : (TJ.agent.isWebMcpRegistered && TJ.agent.isWebMcpRegistered() ? '已按当前权限自动注册' : '待启用'));
         return '<div class="section-head"><span class="section-title">AI Agent 操作接口</span>'
           + (logs.length ? '<button type="button" class="section-link link-btn" data-act="agent-clear-log">清空日志</button>' : '')
           + '</div>'
           + '<section class="card form-card">'
-          + '<p class="section-note">向外部 AI Agent 开放语义节点树（<code>data-agent-id</code>）与受控接口 <code>window.TJ_AGENT</code>（默认只读，写操作自动留快照可撤销）。</p>'
+          + '<p class="section-note">向同页浏览器 Agent 开放语义节点树（<code>data-agent-id</code>）与受控接口 <code>window.TJ_AGENT</code>；手机外部对话 AI 可用下方工作台复制/粘贴执行。默认只读；写前仅留文字快照，删除照片不可通过快照恢复。</p>'
           + '<div class="seg-group" role="radiogroup" aria-label="AI Agent 权限" data-agent-id="settings-agent-mode">'
           + [['off', '关闭'], ['read', '只读'], ['write', '增改'], ['full', '含删除']].map(function (pair) {
             return '<button type="button" class="seg-btn' + (mode === pair[0] ? ' active' : '') + '" data-act="set-agent-mode" data-value="' + pair[0] + '">' + pair[1] + '</button>';
           }).join('')
           + '</div>'
           + '<div class="specs" style="margin-top:10px">'
-          + ui.spec('接口版本', 'TJ_AGENT v1.0.0（' + TJ.agent.modeLabel(mode) + '）')
+          + ui.spec('接口版本', 'v1.0.0 · ' + TJ.agent.modeLabel(mode))
           + ui.spec('WebMCP', webMcp)
           + '</div>'
           + '<div class="action-grid" style="margin-top:10px">'

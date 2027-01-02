@@ -8,6 +8,7 @@ window.TJ = window.TJ || {};
   const MODES = ['off', 'read', 'write', 'full'];
   const MAX_LOG = 30;
   let lastAutoSnapAt = 0;
+  let webMcpRegistered = false;
 
   function readStorage(key, fallback) {
     try {
@@ -38,6 +39,7 @@ window.TJ = window.TJ || {};
     const next = MODES.indexOf(mode) >= 0 ? mode : 'read';
     writeStorage(MODE_KEY, next);
     appendLog('mode', '权限切换为：' + modeLabel(next));
+    syncWebMcpRegistration();
     return next;
   }
 
@@ -286,24 +288,49 @@ window.TJ = window.TJ || {};
     });
   }
 
-  function getSemanticTree(scope) {
+  function isNodeHiddenOrInert(el) {
+    if (!el) return true;
+    const inOpeningModal = Boolean(el.closest && el.closest('#modal-root.show:not(.is-closing)'));
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      if (cur.hasAttribute && cur.hasAttribute('inert')) return true;
+      if (cur.getAttribute && cur.getAttribute('aria-hidden') === 'true') return true;
+      const st = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+      if (st) {
+        if (st.display === 'none') return true;
+        if (st.visibility === 'hidden' && !inOpeningModal) return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function getSemanticTree(scope, opts) {
     ensurePerm('read');
+    const o = opts || {};
+    const limit = Math.max(1, Math.min(500, Number(o.limit || 200)));
+    const modalRoot = document.getElementById('modal-root');
+    const modalOpen = Boolean(modalRoot && modalRoot.classList && modalRoot.classList.contains('show'));
     const root = (typeof scope === 'string' && scope) ? document.querySelector(scope) : document;
-    if (!root) return { route: location.hash || '#home', headings: [], controls: [] };
-    const headings = Array.prototype.slice.call(root.querySelectorAll('h1, h2, h3')).slice(0, 20).map(function (h) {
+    if (!root) return { route: location.hash || '#home', modalOpen: modalOpen, headings: [], controls: [], totalMatched: 0, truncated: false };
+    const headings = Array.prototype.slice.call(root.querySelectorAll('h1, h2, h3')).filter(function (h) {
+      return !isNodeHiddenOrInert(h);
+    }).slice(0, 20).map(function (h) {
       return cleanStr(h.textContent, 80);
     }).filter(Boolean);
     const controls = [];
     const seen = [];
+    let totalMatched = 0;
     const els = root.querySelectorAll('[data-agent-id], [data-act], [data-nav], #bottom-nav a, input, textarea, select');
-    for (let i = 0; i < els.length && controls.length < 160; i += 1) {
+    for (let i = 0; i < els.length; i += 1) {
       const el = els[i];
       if (!el || seen.indexOf(el) >= 0) continue;
       if (el.classList && el.classList.contains('sr-file-input')) continue;
       if (el.classList && el.classList.contains('native-select-hidden')) continue;
-      const st = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (st && (st.display === 'none' || st.visibility === 'hidden')) continue;
+      if (isNodeHiddenOrInert(el)) continue;
       seen.push(el);
+      totalMatched += 1;
+      if (controls.length >= limit) continue;
       const label = cleanStr(el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.id || '', 60);
       const node = {
         agentId: el.getAttribute('data-agent-id') || '',
@@ -325,8 +352,11 @@ window.TJ = window.TJ || {};
       route: location.hash || '#home',
       title: document.title || '品鉴手记',
       mode: getMode(),
+      modalOpen: modalOpen,
       headings: headings,
-      controls: controls
+      controls: controls,
+      totalMatched: totalMatched,
+      truncated: totalMatched > controls.length
     };
   }
 
@@ -340,6 +370,7 @@ window.TJ = window.TJ || {};
       try { el = document.querySelector(key); } catch (err) { el = null; }
     }
     if (!el) throw new Error('未找到可点击节点：' + key);
+    if (isNodeHiddenOrInert(el)) throw new Error('目标节点当前不可交互（被弹窗遮挡或已隐藏）：' + key);
     if (el.disabled) throw new Error('目标节点当前不可用：' + key);
     el.click();
     return { clicked: true, label: cleanStr(el.getAttribute('aria-label') || el.textContent, 60) };
@@ -349,8 +380,12 @@ window.TJ = window.TJ || {};
     ensurePerm('read');
     const target = cleanStr(route, 120);
     if (!target || target.charAt(0) !== '#') throw new Error('路由须以 # 开头，例如 #library');
+    if (typeof window.TJ_AGENT_NAVIGATE === 'function') {
+      window.TJ_AGENT_NAVIGATE(target);
+      return { route: target, synced: true };
+    }
     location.hash = target;
-    return { route: target };
+    return { route: target, synced: false };
   }
 
   // ---------- 受控写操作（带校验、快照与日志） ----------
@@ -427,11 +462,23 @@ window.TJ = window.TJ || {};
     const pid = cleanStr(id, 120);
     const existing = store.product(pid);
     if (!existing) throw new Error('未找到产品：' + id);
+    const coverCnt = existing.coverPhotoId && String(existing.coverPhotoId).indexOf('cover_') === 0 ? 1 : 0;
+    const recPhotoCnt = store.recordsOf(pid).reduce(function (sum, rec) {
+      return sum + (Array.isArray(rec.photos) ? rec.photos.length : 0);
+    }, 0);
+    const photosDeletedCount = coverCnt + recPhotoCnt;
     await ensureSnapshot(false);
     if (!store.deleteProduct(pid)) throw new Error('删除产品失败');
-    appendLog('deleteProduct', '删除产品：' + store.productTitle(existing), { id: pid });
+    const photoNote = photosDeletedCount ? '（含 ' + photosDeletedCount + ' 张照片，快照不恢复照片）' : '';
+    appendLog('deleteProduct', '删除产品：' + store.productTitle(existing) + photoNote, { id: pid, photosDeletedCount: photosDeletedCount });
     notifyRender();
-    return { deleted: true, id: pid, title: store.productTitle(existing) };
+    return {
+      deleted: true,
+      id: pid,
+      title: store.productTitle(existing),
+      photosDeletedCount: photosDeletedCount,
+      snapshotNote: photosDeletedCount ? '文字数据已留快照；关联照片删除后无法通过快照恢复' : ''
+    };
   }
 
   function buildRecordObject(input, existing) {
@@ -496,11 +543,18 @@ window.TJ = window.TJ || {};
     const rid = cleanStr(id, 120);
     const existing = store.record(rid);
     if (!existing) throw new Error('未找到品鉴记录：' + id);
+    const photosDeletedCount = Array.isArray(existing.photos) ? existing.photos.length : 0;
     await ensureSnapshot(false);
     if (!store.deleteRecord(rid)) throw new Error('删除品鉴记录失败');
-    appendLog('deleteRecord', '删除品鉴记录：' + rid, { id: rid });
+    const photoNote = photosDeletedCount ? '（含 ' + photosDeletedCount + ' 张照片，快照不恢复照片）' : '';
+    appendLog('deleteRecord', '删除品鉴记录：' + rid + photoNote, { id: rid, photosDeletedCount: photosDeletedCount });
     notifyRender();
-    return { deleted: true, id: rid };
+    return {
+      deleted: true,
+      id: rid,
+      photosDeletedCount: photosDeletedCount,
+      snapshotNote: photosDeletedCount ? '文字数据已留快照；关联照片删除后无法通过快照恢复' : ''
+    };
   }
 
   async function addWish(input) {
@@ -540,16 +594,44 @@ window.TJ = window.TJ || {};
     return { deleted: true, id: hit.id };
   }
 
+  function parseStockInput(val, hasKey) {
+    if (!hasKey || val === undefined) {
+      throw new Error('缺少 stockCount（须为 0–9999 的数字，或显式传 null 清空库存）');
+    }
+    if (val === null || val === '') return null;
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0 || n > 9999) {
+      throw new Error('stockCount 须为 0–9999 的数字，或传 null 清空库存');
+    }
+    return Math.round(n * 100) / 100;
+  }
+
+  function parseOpenedDateInput(val) {
+    if (val === undefined) return TJ.today();
+    if (val === null || val === '') return '';
+    const s = cleanStr(val, 20);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      throw new Error('date 须为 YYYY-MM-DD 格式，或传 null / "" 清除开封日期');
+    }
+    return s;
+  }
+
+  function resolveOpTargetId(entry, kind) {
+    if (kind === 'record') return cleanStr(entry.id || entry.recordId, 120);
+    if (kind === 'wish') return cleanStr(entry.id || entry.wishId || entry.productId, 120);
+    return cleanStr(entry.id || entry.productId, 120);
+  }
+
   async function setStock(productId, stockCount) {
     ensurePerm('write');
     const prod = store.product(cleanStr(productId, 120));
     if (!prod) throw new Error('未找到产品：' + productId);
-    const next = stockCount === null || stockCount === '' ? null : toNumberOrNull(stockCount, 0, 9999);
+    const next = parseStockInput(stockCount, arguments.length >= 2);
     await ensureSnapshot(false);
     prod.stockCount = next;
     prod.updatedAt = new Date().toISOString();
     if (!store.saveProduct(prod)) throw new Error('更新库存失败');
-    appendLog('setStock', '调整库存：' + store.productTitle(prod) + ' → ' + (next === null ? '未设' : next + '份'), { id: prod.id });
+    appendLog('setStock', '调整库存：' + store.productTitle(prod) + ' → ' + (next === null ? '清空' : next + '份'), { id: prod.id });
     notifyRender();
     return compactProduct(prod);
   }
@@ -558,7 +640,7 @@ window.TJ = window.TJ || {};
     ensurePerm('write');
     const prod = store.product(cleanStr(productId, 120));
     if (!prod) throw new Error('未找到产品：' + productId);
-    const val = dateStr === '' || dateStr === null ? '' : (cleanStr(dateStr, 20) || TJ.today());
+    const val = parseOpenedDateInput(dateStr);
     await ensureSnapshot(false);
     prod.openedAt = val;
     prod.updatedAt = new Date().toISOString();
@@ -599,15 +681,22 @@ window.TJ = window.TJ || {};
         return { ok: true, kind: 'add', op: op, summary: '新增产品：' + store.productTitle(built) + '（' + store.categoryName(built.categoryId) + '）' };
       }
       if (op === 'updateProduct') {
-        const prod = store.product(cleanStr(entry.id, 120));
-        if (!prod) throw new Error('产品不存在：' + entry.id);
+        const pid = resolveOpTargetId(entry, 'product');
+        const prod = store.product(pid);
+        if (!prod) throw new Error('产品不存在：' + (pid || '（缺少 id / productId）'));
         const built = buildProductObject(entry.patch || entry.data || {}, prod);
         return { ok: true, kind: 'update', op: op, summary: '修改产品：' + store.productTitle(built) };
       }
       if (op === 'deleteProduct') {
-        const prod = store.product(cleanStr(entry.id, 120));
-        if (!prod) throw new Error('产品不存在：' + entry.id);
-        return { ok: true, kind: 'delete', op: op, summary: '删除产品：' + store.productTitle(prod) };
+        const pid = resolveOpTargetId(entry, 'product');
+        const prod = store.product(pid);
+        if (!prod) throw new Error('产品不存在：' + (pid || '（缺少 id / productId）'));
+        const coverCnt = prod.coverPhotoId && String(prod.coverPhotoId).indexOf('cover_') === 0 ? 1 : 0;
+        const recPhotoCnt = store.recordsOf(pid).reduce(function (sum, rec) {
+          return sum + (Array.isArray(rec.photos) ? rec.photos.length : 0);
+        }, 0);
+        const totalPhotos = coverCnt + recPhotoCnt;
+        return { ok: true, kind: 'delete', op: op, summary: '删除产品：' + store.productTitle(prod) + (totalPhotos ? '（含 ' + totalPhotos + ' 张照片，删后快照无法恢复图片）' : '') };
       }
       if (op === 'addRecord') {
         const built = buildRecordObject(entry.data || entry, null);
@@ -615,15 +704,18 @@ window.TJ = window.TJ || {};
         return { ok: true, kind: 'add', op: op, summary: '新增品鉴：' + (p ? store.productTitle(p) : built.productId) + '（' + built.score + '分）' };
       }
       if (op === 'updateRecord') {
-        const rec = store.record(cleanStr(entry.id, 120));
-        if (!rec) throw new Error('记录不存在：' + entry.id);
+        const rid = resolveOpTargetId(entry, 'record');
+        const rec = store.record(rid);
+        if (!rec) throw new Error('记录不存在：' + (rid || '（缺少 id / recordId）'));
         buildRecordObject(entry.patch || entry.data || {}, rec);
         return { ok: true, kind: 'update', op: op, summary: '修改品鉴记录：' + rec.id };
       }
       if (op === 'deleteRecord') {
-        const rec = store.record(cleanStr(entry.id, 120));
-        if (!rec) throw new Error('记录不存在：' + entry.id);
-        return { ok: true, kind: 'delete', op: op, summary: '删除品鉴记录：' + rec.id };
+        const rid = resolveOpTargetId(entry, 'record');
+        const rec = store.record(rid);
+        if (!rec) throw new Error('记录不存在：' + (rid || '（缺少 id / recordId）'));
+        const pCnt = Array.isArray(rec.photos) ? rec.photos.length : 0;
+        return { ok: true, kind: 'delete', op: op, summary: '删除品鉴记录：' + rec.id + (pCnt ? '（含 ' + pCnt + ' 张照片，删后快照无法恢复图片）' : '') };
       }
       if (op === 'addWish') {
         const src = entry.data || entry;
@@ -632,20 +724,26 @@ window.TJ = window.TJ || {};
         return { ok: true, kind: 'add', op: op, summary: '加入想尝：' + label };
       }
       if (op === 'removeWish') {
-        const key = cleanStr(entry.id || entry.productId, 120);
+        const key = resolveOpTargetId(entry, 'wish');
         const hit = store.wishes().find(function (w) { return w.id === key || w.productId === key; });
-        if (!hit) throw new Error('想尝不存在：' + key);
+        if (!hit) throw new Error('想尝不存在：' + (key || '（缺少 id / productId）'));
         return { ok: true, kind: 'delete', op: op, summary: '移除想尝：' + (hit.name || hit.id) };
       }
       if (op === 'setStock') {
-        const prod = store.product(cleanStr(entry.id || entry.productId, 120));
-        if (!prod) throw new Error('产品不存在：' + (entry.id || entry.productId));
-        return { ok: true, kind: 'update', op: op, summary: '调整库存：' + store.productTitle(prod) + ' → ' + (entry.stockCount === null ? '未设' : entry.stockCount + ' 份') };
+        const pid = resolveOpTargetId(entry, 'product');
+        const prod = store.product(pid);
+        if (!prod) throw new Error('产品不存在：' + (pid || '（缺少 id / productId）'));
+        const hasKey = Object.prototype.hasOwnProperty.call(entry, 'stockCount') || Object.prototype.hasOwnProperty.call(entry, 'count');
+        const rawStock = Object.prototype.hasOwnProperty.call(entry, 'stockCount') ? entry.stockCount : entry.count;
+        const next = parseStockInput(rawStock, hasKey);
+        return { ok: true, kind: 'update', op: op, summary: '调整库存：' + store.productTitle(prod) + ' → ' + (next === null ? '清空库存' : next + ' 份') };
       }
       if (op === 'markOpened') {
-        const prod = store.product(cleanStr(entry.id || entry.productId, 120));
-        if (!prod) throw new Error('产品不存在：' + (entry.id || entry.productId));
-        return { ok: true, kind: 'update', op: op, summary: '开封状态：' + store.productTitle(prod) + ' → ' + (entry.date || TJ.today()) };
+        const pid = resolveOpTargetId(entry, 'product');
+        const prod = store.product(pid);
+        if (!prod) throw new Error('产品不存在：' + (pid || '（缺少 id / productId）'));
+        const dateVal = parseOpenedDateInput(entry.date);
+        return { ok: true, kind: 'update', op: op, summary: '开封状态：' + store.productTitle(prod) + ' → ' + (dateVal || '清除开封日期') };
       }
       return { ok: false, kind: 'error', op: op, summary: '不支持的指令：' + op, error: '不在允许列表内' };
     } catch (err) {
@@ -679,13 +777,21 @@ window.TJ = window.TJ || {};
     };
   }
 
-  async function applyOps(opsOrJson) {
+  async function applyOps(opsOrJson, opts) {
     ensurePerm('write');
     const ops = extractOpsArray(opsOrJson);
     if (!ops.length) throw new Error('指令列表为空');
+    const allowPartial = Boolean(opts && opts.allowPartial);
+    const preview = previewOps(ops);
+    if (!preview.canApply && !allowPartial) {
+      const firstErr = preview.items.find(function (it) { return !it.ok; });
+      throw new Error('存在 ' + preview.counts.error + ' 条校验未通过或未授权指令，已取消整批执行' + (firstErr ? '（#' + firstErr.index + ' ' + firstErr.op + '：' + firstErr.error + '）' : ''));
+    }
+    if (!preview.hasValid) throw new Error('没有可执行的有效指令');
     await ensureSnapshot(true);
     let applied = 0;
     let failed = 0;
+    let photosDeletedTotal = 0;
     const results = [];
     for (let i = 0; i < ops.length; i += 1) {
       const entry = ops[i];
@@ -693,16 +799,19 @@ window.TJ = window.TJ || {};
       try {
         let out = null;
         if (op === 'addProduct') out = await addProduct(entry.data || entry);
-        else if (op === 'updateProduct') out = await updateProduct(entry.id, entry.patch || entry.data || {});
-        else if (op === 'deleteProduct') out = await deleteProduct(entry.id);
+        else if (op === 'updateProduct') out = await updateProduct(resolveOpTargetId(entry, 'product'), entry.patch || entry.data || {});
+        else if (op === 'deleteProduct') out = await deleteProduct(resolveOpTargetId(entry, 'product'));
         else if (op === 'addRecord') out = await addRecord(entry.data || entry);
-        else if (op === 'updateRecord') out = await updateRecord(entry.id, entry.patch || entry.data || {});
-        else if (op === 'deleteRecord') out = await deleteRecord(entry.id);
+        else if (op === 'updateRecord') out = await updateRecord(resolveOpTargetId(entry, 'record'), entry.patch || entry.data || {});
+        else if (op === 'deleteRecord') out = await deleteRecord(resolveOpTargetId(entry, 'record'));
         else if (op === 'addWish') out = await addWish(entry.data || entry);
-        else if (op === 'removeWish') out = await removeWish(entry.id || entry.productId);
-        else if (op === 'setStock') out = await setStock(entry.id || entry.productId, entry.stockCount);
-        else if (op === 'markOpened') out = await markOpened(entry.id || entry.productId, entry.date);
+        else if (op === 'removeWish') out = await removeWish(resolveOpTargetId(entry, 'wish'));
+        else if (op === 'setStock') {
+          const rawStock = Object.prototype.hasOwnProperty.call(entry, 'stockCount') ? entry.stockCount : entry.count;
+          out = await setStock(resolveOpTargetId(entry, 'product'), rawStock);
+        } else if (op === 'markOpened') out = await markOpened(resolveOpTargetId(entry, 'product'), entry.date);
         else throw new Error('不支持的指令：' + op);
+        if (out && out.photosDeletedCount) photosDeletedTotal += Number(out.photosDeletedCount || 0);
         applied += 1;
         results.push({ index: i + 1, ok: true, op: op, result: out });
       } catch (err) {
@@ -711,16 +820,23 @@ window.TJ = window.TJ || {};
       }
     }
     notifyRender();
-    return { ok: failed === 0, applied: applied, failed: failed, results: results };
+    return { ok: failed === 0, applied: applied, failed: failed, photosDeletedTotal: photosDeletedTotal, results: results };
   }
 
   function buildPromptTemplate() {
     const cats = store.categories().map(function (c) { return c.id + '(' + c.name + ')'; }).join('、');
-    const prods = store.products().slice(0, 12).map(function (p) { return p.id + ':' + store.productTitle(p); }).join('；');
+    const allProds = store.products();
+    const maxList = 200;
+    const shownProds = allProds.slice(0, maxList).map(function (p) { return p.id + ':' + store.productTitle(p); }).join('；');
+    const prodHeader = allProds.length > maxList
+      ? '已有产品（仅列出前 ' + maxList + ' / 共 ' + allProds.length + ' 款，供引用 id）：'
+      : '全部已有产品（共 ' + allProds.length + ' 款，供修改/记录/库存引用 id）：';
     return [
       '你是「品鉴手记」的数据助手。请根据我的要求，只输出一个 ```json 代码块，内容为操作数组（支持：addProduct / updateProduct / deleteProduct / addRecord / updateRecord / deleteRecord / addWish / removeWish / setStock / markOpened）。',
       '可用分类 categoryId：' + cats,
-      '当前部分已有产品（供修改/记录/库存引用 id）：' + (prods || '暂无'),
+      prodHeader + (shownProds || '暂无'),
+      '字段约定：updateProduct / deleteProduct / setStock / markOpened 支持 id 或 productId；updateRecord / deleteRecord 支持 id 或 recordId；setStock 必传 stockCount（数字 0–9999 或 null 清空）；markOpened 的 date 须为 YYYY-MM-DD 或 null 清除；addRecord 的 score 须为 1–10。',
+      '安全提示：写前仅自动快照文字数据，deleteProduct / deleteRecord 删除关联照片后无法通过快照恢复。',
       '示例格式：',
       '```json',
       '[',
@@ -737,14 +853,16 @@ window.TJ = window.TJ || {};
     return Boolean(typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function');
   }
 
-  function registerWebMcpTools() {
+  function syncWebMcpRegistration() {
     if (!hasWebMcp()) return false;
+    if (getMode() === 'off') return false;
+    if (webMcpRegistered) return true;
     const tools = [
       {
         name: 'tasting_get_semantic_tree',
-        description: '读取「品鉴手记」当前页面的语义节点树（标题、可操作控件与 data-agent-id）',
-        inputSchema: { type: 'object', properties: { scope: { type: 'string' } } },
-        execute: function (args) { return getSemanticTree(args && args.scope); }
+        description: '读取「品鉴手记」当前可见页面的语义节点树（自动过滤隐藏与 inert 背景节点）',
+        inputSchema: { type: 'object', properties: { scope: { type: 'string' }, limit: { type: 'number' } } },
+        execute: function (args) { return getSemanticTree(args && args.scope, args || {}); }
       },
       {
         name: 'tasting_list_products',
@@ -753,10 +871,34 @@ window.TJ = window.TJ || {};
         execute: function (args) { return listProducts(args || {}); }
       },
       {
-        name: 'tasting_apply_ops',
-        description: '按当前授权级别批量执行增删改 JSON 指令（写前自动拍快照）',
+        name: 'tasting_get_product',
+        description: '读取单款产品完整档案与品鉴记录',
+        inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+        execute: function (args) { return getProduct(args && args.id); }
+      },
+      {
+        name: 'tasting_list_records',
+        description: '按关键词或产品 ID 查询品鉴记录',
+        inputSchema: { type: 'object', properties: { productId: { type: 'string' }, keyword: { type: 'string' }, limit: { type: 'number' } } },
+        execute: function (args) { return listRecords(args || {}); }
+      },
+      {
+        name: 'tasting_list_wishes',
+        description: '查询想尝清单',
+        inputSchema: { type: 'object', properties: { keyword: { type: 'string' } } },
+        execute: function (args) { return listWishes(args || {}); }
+      },
+      {
+        name: 'tasting_preview_ops',
+        description: '预览并校验批量 JSON 指令（不写入数据）',
         inputSchema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } } }, required: ['ops'] },
-        execute: function (args) { return applyOps(args && args.ops); }
+        execute: function (args) { return previewOps(args && args.ops); }
+      },
+      {
+        name: 'tasting_apply_ops',
+        description: '按当前授权级别批量执行增删改 JSON 指令（默认整批全过才写入；文字数据写前留快照，照片删除不可通过快照恢复）',
+        inputSchema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } }, allowPartial: { type: 'boolean' } }, required: ['ops'] },
+        execute: function (args) { return applyOps(args && args.ops, args || {}); }
       }
     ];
     let count = 0;
@@ -766,7 +908,8 @@ window.TJ = window.TJ || {};
         count += 1;
       } catch (err) { /* ignore unsupported registration */ }
     });
-    return count > 0;
+    if (count > 0) webMcpRegistered = true;
+    return webMcpRegistered;
   }
 
   TJ.agent = {
@@ -778,7 +921,8 @@ window.TJ = window.TJ || {};
     previewOps: previewOps,
     applyOps: applyOps,
     buildPromptTemplate: buildPromptTemplate,
-    hasWebMcp: hasWebMcp
+    hasWebMcp: hasWebMcp,
+    isWebMcpRegistered: function () { return webMcpRegistered; }
   };
 
   window.TJ_AGENT = {
@@ -809,5 +953,5 @@ window.TJ = window.TJ || {};
     buildPromptTemplate: buildPromptTemplate
   };
 
-  registerWebMcpTools();
+  syncWebMcpRegistration();
 })(window.TJ);

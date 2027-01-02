@@ -146,6 +146,7 @@ window.TJ = window.TJ || {};
       applyImage(url, 0);
       syncControls();
       viewer.classList.add('show');
+      viewer.setAttribute('aria-hidden', 'false');
       if (document.body) document.body.classList.add('has-modal');
       if (img && thumbRect && thumbRect.width > 12 && !reducedMotion()) {
         viewer.style.transition = 'none';
@@ -226,6 +227,7 @@ window.TJ = window.TJ || {};
     const img = document.getElementById('photo-viewer-img');
     if (viewer) {
       viewer.classList.remove('show', 'is-closing');
+      viewer.setAttribute('aria-hidden', 'true');
       viewer.style.transition = '';
       viewer.style.backgroundColor = '';
     }
