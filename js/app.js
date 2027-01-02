@@ -1491,7 +1491,7 @@ window.TJ = window.TJ || {};
       nav.innerHTML = '<div class="nav-track">'
         + '<span class="nav-droplet" aria-hidden="true"></span>'
         + TJ.TABS.map(function (tab) {
-          return '<a href="#' + tab.id + '" data-nav-tab="' + tab.id + '">'
+          return '<a href="#' + tab.id + '" data-nav-tab="' + tab.id + '" data-agent-id="nav-' + tab.id + '">'
             + '<span class="nav-symbol">' + ui.navIcon(tab.id) + '</span>'
             + '<span>' + tab.label + '</span></a>';
         }).join('')
@@ -2779,6 +2779,57 @@ window.TJ = window.TJ || {};
         TJ.toast('已丢弃产品草稿');
         return renderCurrentOnly();
       }
+      if (act === 'set-agent-mode') {
+        if (!TJ.agent) return;
+        const nextMode = TJ.agent.setModeInternal(el.dataset.value || 'read');
+        TJ.toast('AI Agent 权限已设为：' + TJ.agent.modeLabel(nextMode));
+        return renderCurrentOnly();
+      }
+      if (act === 'open-agent-console') {
+        return ui.openAgentConsoleSheet();
+      }
+      if (act === 'copy-agent-prompt') {
+        if (!TJ.agent) return;
+        return TJ.copyText(TJ.agent.buildPromptTemplate(), 'AI 指令说明已复制，可粘贴给任意对话 AI');
+      }
+      if (act === 'agent-preview-ops') {
+        if (!TJ.agent) return;
+        const input = document.getElementById('agent-ops-input');
+        const box = document.getElementById('agent-ops-preview');
+        const applyBtn = document.getElementById('agent-apply-btn');
+        const preview = TJ.agent.previewOps(input ? input.value : '');
+        if (box) {
+          if (!preview.items.length) {
+            box.innerHTML = '<div class="agent-diff-row is-error">! ' + TJ.esc(preview.error || '解析失败') + '</div>';
+          } else {
+            box.innerHTML = '<div class="hint" style="margin-bottom:6px">共 ' + preview.items.length + ' 条：新增 ' + preview.counts.add + ' · 修改 ' + preview.counts.update + ' · 删除 ' + preview.counts.delete + (preview.counts.error ? ' · 拦截/报错 ' + preview.counts.error : '') + '</div>'
+              + preview.items.map(function (it) {
+                const sym = it.kind === 'add' ? '＋' : (it.kind === 'update' ? '～' : (it.kind === 'delete' ? '－' : '!'));
+                return '<div class="agent-diff-row is-' + TJ.esc(it.kind) + '"><b>' + sym + '</b><span>' + TJ.esc(it.summary) + (it.error ? '（' + TJ.esc(it.error) + '）' : '') + '</span></div>';
+              }).join('');
+          }
+        }
+        if (applyBtn) applyBtn.disabled = !preview.hasValid;
+        return;
+      }
+      if (act === 'agent-apply-ops') {
+        if (!TJ.agent) return;
+        const input = document.getElementById('agent-ops-input');
+        TJ.agent.applyOps(input ? input.value : '').then(function (res) {
+          ui.closeModal();
+          TJ.toast('已执行 ' + res.applied + ' 条操作' + (res.failed ? '，跳过/失败 ' + res.failed + ' 条' : '') + '（已自动留快照）');
+          renderCurrentOnly();
+        }).catch(function (err) {
+          TJ.toast((err && err.message) || '执行失败');
+        });
+        return;
+      }
+      if (act === 'agent-clear-log') {
+        if (!TJ.agent) return;
+        TJ.agent.clearLog();
+        TJ.toast('已清空 AI 操作日志');
+        return renderCurrentOnly();
+      }
       if (act === 'set-import-mode') {
         state.importMode = el.dataset.value === 'replace' ? 'replace' : 'merge';
         return renderCurrentOnly();
@@ -3871,6 +3922,14 @@ window.TJ = window.TJ || {};
       TJ.photoViewer.step(1);
     }
   });
+
+  window.TJ_AGENT_REFRESH = function (route) {
+    if (route && route.charAt(0) === '#') {
+      location.hash = route;
+      return;
+    }
+    renderCurrentOnly();
+  };
 
   // Android 系统返回键与原生分享回调桥接
   window.TJ_HANDLE_BACK = function () {

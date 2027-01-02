@@ -680,11 +680,11 @@ window.TJ = window.TJ || {};
       '按品类收录形态、工艺、配料与价格。',
       '<div class="card-actions">'
       + '<button type="button" class="btn btn-ghost btn-small" data-act="open-settings">分类</button>'
-      + '<button type="button" class="btn btn-primary btn-small" data-act="new-product">＋ 新建</button>'
+      + '<button type="button" class="btn btn-primary btn-small" data-act="new-product" data-agent-id="library-new-product">＋ 新建</button>'
       + '</div>'
     )
       + '<div class="search"><span>⌕</span>'
-      + '<input id="library-search" enterkeyhint="search" value="' + esc(state.library.keyword) + '" placeholder="搜品牌、产品、配料、工艺或标签">'
+      + '<input id="library-search" data-agent-id="library-search" enterkeyhint="search" value="' + esc(state.library.keyword) + '" placeholder="搜品牌、产品、配料、工艺或标签">'
       + '<button type="button" id="clear-library-search" class="link-btn' + (state.library.keyword ? '' : ' is-hidden') + '" data-act="clear-library-search">清除</button>'
       + '</div>'
       + ui.categoryChips(state.library.categoryId, 'library-category')
@@ -698,7 +698,7 @@ window.TJ = window.TJ || {};
         const topOrigins = Object.keys(originCounts);
         const activeOrig = state.library.origin || '';
         const originBtn = topOrigins.length >= 2
-          ? '<button type="button" class="mini-pill' + (activeOrig ? ' active-accent' : '') + '" data-act="open-origin-sheet">'
+          ? '<button type="button" class="mini-pill' + (activeOrig ? ' active-accent' : '') + '" data-act="open-origin-sheet" data-agent-id="library-origin-btn">'
             + (activeOrig ? esc(activeOrig.slice(0, 6)) + ' ▾' : '产地 ▾') + '</button>'
           : '';
         return '<div class="tasted-bar tasted-bar-spread" role="group" aria-label="品鉴状态与工具">'
@@ -709,8 +709,8 @@ window.TJ = window.TJ || {};
           + '</div>'
           + '<div class="lib-tools-group">'
           + originBtn
-          + '<button type="button" class="mini-pill' + (pkMode ? ' active-accent' : '') + '" data-act="toggle-pk">' + (pkMode ? 'PK ' + pkCount + '/2' : 'PK') + '</button>'
-          + '<button type="button" class="mini-pill" data-act="open-barcode">扫码</button>'
+          + '<button type="button" class="mini-pill' + (pkMode ? ' active-accent' : '') + '" data-act="toggle-pk" data-agent-id="library-pk-btn">' + (pkMode ? 'PK ' + pkCount + '/2' : 'PK') + '</button>'
+          + '<button type="button" class="mini-pill" data-act="open-barcode" data-agent-id="library-scan-btn">扫码</button>'
           + '</div></div>';
       })()
       + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较工艺、参数、配料表与风味。</div>' : '')
@@ -1213,14 +1213,14 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="link-btn" data-act="quick-pk" data-id="' + esc(id) + '">同品类 PK</button>'
       + '</div>'
       + '<div class="action-grid action-two-primary">'
-      + '<button type="button" class="btn btn-primary" data-act="record-product" data-id="' + esc(id) + '">记一次品鉴</button>'
-      + '<button type="button" class="btn btn-ghost' + (wished ? ' is-wished' : '') + '" data-act="toggle-wish" data-id="' + esc(id) + '">' + (wished ? '已在想尝' : '＋ 想尝') + '</button>'
-      + '<button type="button" class="btn btn-dark" data-act="product-poster" data-id="' + esc(id) + '">生成海报</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="edit-product" data-id="' + esc(id) + '">编辑档案</button>'
+      + '<button type="button" class="btn btn-primary" data-act="record-product" data-id="' + esc(id) + '" data-agent-id="product-record-btn">记一次品鉴</button>'
+      + '<button type="button" class="btn btn-ghost' + (wished ? ' is-wished' : '') + '" data-act="toggle-wish" data-id="' + esc(id) + '" data-agent-id="product-wish-btn">' + (wished ? '已在想尝' : '＋ 想尝') + '</button>'
+      + '<button type="button" class="btn btn-dark" data-act="product-poster" data-id="' + esc(id) + '" data-agent-id="product-poster-btn">生成海报</button>'
+      + '<button type="button" class="btn btn-ghost" data-act="edit-product" data-id="' + esc(id) + '" data-agent-id="product-edit-btn">编辑档案</button>'
       + '</div>'
       + (function () {
         const sct = TJ.colorTheme(store.productColor(item), '#8A5A3C');
-        return '<button type="button" class="swatch-ribbon is-interactive" data-act="open-product-style-sheet" data-id="' + esc(id) + '" aria-label="更换封面或调整卡片主色">'
+        return '<button type="button" class="swatch-ribbon is-interactive" data-act="open-product-style-sheet" data-id="' + esc(id) + '" data-agent-id="product-style-btn" aria-label="更换封面或调整卡片主色">'
           + '<i style="background:' + esc(sct.stopA) + '"></i>'
           + '<i style="background:' + esc(sct.base) + '"></i>'
           + '<i style="background:' + esc(sct.stopB) + '"></i>'
@@ -2133,6 +2133,36 @@ window.TJ = window.TJ || {};
           + '<button type="button" class="btn btn-ghost" data-act="cancel-edit-field">取消编辑</button></div>'
         : '<button type="button" class="btn btn-ghost full" data-act="save-field">添加字段</button>')
       + '</section>'
+      + (function () {
+        if (!TJ.agent) return '';
+        const mode = TJ.agent.getMode();
+        const logs = TJ.agent.getLog().slice(0, 5);
+        const webMcp = TJ.agent.hasWebMcp() ? '已自动注册' : '当前容器未内置（仍支持 TJ_AGENT）';
+        return '<div class="section-head"><span class="section-title">AI Agent 操作接口</span>'
+          + (logs.length ? '<button type="button" class="section-link link-btn" data-act="agent-clear-log">清空日志</button>' : '')
+          + '</div>'
+          + '<section class="card form-card">'
+          + '<p class="section-note">向外部 AI Agent 开放语义节点树（<code>data-agent-id</code>）与受控接口 <code>window.TJ_AGENT</code>（默认只读，写操作自动留快照可撤销）。</p>'
+          + '<div class="seg-group" role="radiogroup" aria-label="AI Agent 权限" data-agent-id="settings-agent-mode">'
+          + [['off', '关闭'], ['read', '只读'], ['write', '增改'], ['full', '含删除']].map(function (pair) {
+            return '<button type="button" class="seg-btn' + (mode === pair[0] ? ' active' : '') + '" data-act="set-agent-mode" data-value="' + pair[0] + '">' + pair[1] + '</button>';
+          }).join('')
+          + '</div>'
+          + '<div class="specs" style="margin-top:10px">'
+          + ui.spec('接口版本', 'TJ_AGENT v1.0.0（' + TJ.agent.modeLabel(mode) + '）')
+          + ui.spec('WebMCP', webMcp)
+          + '</div>'
+          + '<div class="action-grid" style="margin-top:10px">'
+          + '<button type="button" class="btn btn-dark btn-small" data-act="open-agent-console" data-agent-id="settings-agent-console-btn">AI 指令工作台</button>'
+          + '<button type="button" class="btn btn-ghost btn-small" data-act="copy-agent-prompt" data-agent-id="settings-agent-prompt-btn">复制 AI 说明</button>'
+          + '</div>'
+          + (logs.length
+            ? '<div class="agent-log-list">' + logs.map(function (entry) {
+              return '<div class="agent-log-row"><span>' + esc(entry.summary) + '</span><time>' + esc(TJ.formatDateTime(entry.at).slice(5, 16)) + '</time></div>';
+            }).join('') + '</div>'
+            : '<p class="hint">暂无 AI 操作记录。点击「复制 AI 说明」发给豆包/DeepSeek/Claude，再把生成的 JSON 贴进工作台即可批量整理数据。</p>')
+          + '</section>';
+      })()
       + '<div class="section-head"><span class="section-title">远程更新（GitHub / HTTPS）</span></div>'
       + (function () {
         const hasNativeOta = Boolean(window.TastingNative && window.TastingNative.checkOtaUpdate);

@@ -859,8 +859,8 @@ window.TJ = window.TJ || {};
     const pkMode = Boolean(o.pkMode);
     const pkIdx = o.pkIndex || 0;
     const cardAttrs = pkMode
-      ? 'class="card hub-card is-clickable' + (pkIdx ? ' is-pk-selected' : '') + '" data-act="pk-toggle" data-id="' + esc(item.id) + '"'
-      : 'class="card hub-card is-clickable" data-nav="#product/' + esc(item.id) + '"';
+      ? 'class="card hub-card is-clickable' + (pkIdx ? ' is-pk-selected' : '') + '" data-act="pk-toggle" data-id="' + esc(item.id) + '" data-agent-id="product-card-' + esc(item.id) + '"'
+      : 'class="card hub-card is-clickable" data-nav="#product/' + esc(item.id) + '" data-agent-id="product-card-' + esc(item.id) + '"';
     return '<article ' + cardAttrs + '>'
       + '<div class="' + bagClass + '" style="' + bagStyle + '"' + bagInk + '>'
       + (hasPhotoCover ? '<img class="bag-cover-img" data-photo-thumb="' + esc(item.coverPhotoId) + '" alt="">' : '')
@@ -999,6 +999,25 @@ window.TJ = window.TJ || {};
       + (item.coverPhotoId
         ? '<button type="button" class="btn btn-ghost danger full" data-act="clear-product-cover" data-id="' + esc(item.id) + '" data-close-modal="1">移除封面图</button>'
         : '')
+      + '</div>'
+      + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel" style="margin-top:8px">关闭</button>'
+      + '</div>'
+    );
+  }
+
+  function openAgentConsoleSheet() {
+    const mode = TJ.agent ? TJ.agent.getMode() : 'read';
+    const label = TJ.agent ? TJ.agent.modeLabel(mode) : '仅只读';
+    showModal(
+      '<div class="modal-sheet agent-sheet" role="dialog" aria-modal="true" aria-label="AI 指令工作台">'
+      + '<div class="sheet-handle"></div>'
+      + '<h3>AI 指令工作台</h3>'
+      + '<p class="hint">当前权限：<b>' + esc(label) + '</b>。粘贴 AI 返回的 JSON 数组或包含 ```json 的回复，先预览变更再确认执行（写前自动留快照）。</p>'
+      + '<textarea id="agent-ops-input" class="agent-console-textarea" placeholder=\'[{"op":"addProduct","data":{"name":"示例咖啡","categoryId":"coffee","origin":"云南","price":48}}]\'></textarea>'
+      + '<div id="agent-ops-preview" class="agent-preview-list"></div>'
+      + '<div class="action-grid" style="margin-top:10px">'
+      + '<button type="button" class="btn btn-ghost" data-act="agent-preview-ops">预览变更</button>'
+      + '<button type="button" id="agent-apply-btn" class="btn btn-primary" data-act="agent-apply-ops" disabled>确认执行</button>'
       + '</div>'
       + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel" style="margin-top:8px">关闭</button>'
       + '</div>'
@@ -1342,6 +1361,7 @@ window.TJ = window.TJ || {};
     openColorSheet: openColorSheet,
     openOriginSheet: openOriginSheet,
     openProductStyleSheet: openProductStyleSheet,
+    openAgentConsoleSheet: openAgentConsoleSheet,
     applyColorSheetValue: applyColorSheetValue,
     hslToHex: hslToHex,
     openSelectSheet: openSelectSheet,
