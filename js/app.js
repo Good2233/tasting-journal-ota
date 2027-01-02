@@ -1845,7 +1845,24 @@ window.TJ = window.TJ || {};
       const clampedY = Math.round(Math.min(240, Math.max(0, y)));
       if (clampedY !== lastScrollY && app) {
         lastScrollY = clampedY;
-        app.style.setProperty('--scroll-y', String(clampedY));
+        // 直接写到顶部 1–2 个元素而非父级 --scroll-y，避免滚动时整棵 DOM 子树重算样式
+        const headEl = app.querySelector(':scope > .page-head');
+        if (headEl) {
+          const headOp = 1 - Math.min(1, Math.max(0, (clampedY - 8) / 86)) * 0.45;
+          const headTy = Math.min(1, clampedY / 140) * -8;
+          headEl.style.opacity = headOp.toFixed(3);
+          headEl.style.transform = 'translate3d(0, ' + headTy.toFixed(2) + 'px, 0)';
+        }
+        const quickEl = app.querySelector(':scope > .t-quick');
+        if (quickEl) {
+          const qy = Math.min(180, clampedY);
+          quickEl.style.transform = 'translate3d(0, ' + (qy * 0.08).toFixed(2) + 'px, 0) scale(' + (1 - qy * 0.00018).toFixed(5) + ')';
+        }
+        const heroEl = app.querySelector(':scope > .t-hero');
+        if (heroEl) {
+          const hy = Math.min(220, clampedY);
+          heroEl.style.transform = 'translate3d(0, ' + (hy * 0.07).toFixed(2) + 'px, 0) scale(' + (1 - hy * 0.00016).toFixed(5) + ')';
+        }
         // 量化至 6° 步长才更新 :root 变量，避免每像素滚动触发整棵 DOM 样式重算
         const rimDeg = 126 + Math.round((clampedY * 0.45) / 6) * 6;
         if (rimDeg !== lastRimDeg) {
