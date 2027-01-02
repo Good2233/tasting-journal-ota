@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.13.3-local",
+  "version": "2.13.4-local",
   "minNativeVersion": 29,
-  "notes": "v2.13.3-local: 四大手势取消复位与停顿速度归零、theme-color首帧同步、产地筛条渐隐遮罩与标签防溢出",
-  "publishedAt": "2027-01-02T08:55:10.329Z",
+  "notes": "v2.13.4-local: 移除高频切页子卡片二次错落延迟，补齐减少透明度与高对比度双主题实底退化",
+  "publishedAt": "2027-01-02T08:57:59.988Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "b87c1ee4beaa91879ce3c9d65fc930c6c3413a0670345ef4f805b44a81e018b2",
+      "sha256": "bdc1fe6caf84b2e30b4b2106b4d53a168824953bac1a2f696f4c5e9d69322ee3",
       "size": 29247
     },
     {
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "f7871bb7a8b3d6ad8115091452ae986533a18f636d2f132021708415d6519679",
-      "size": 130320
+      "sha256": "12928d1404726c8648a0c59418c230a62823e639b0e381d4db6df453f3e94eef",
+      "size": 129244
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",
