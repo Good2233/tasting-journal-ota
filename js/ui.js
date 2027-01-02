@@ -590,9 +590,10 @@ window.TJ = window.TJ || {};
       + '</div>';
   }
 
-  function openColorSheet(inputId, onApply) {
-    const input = document.getElementById(inputId);
-    const current = TJ.safeColor(input ? input.value : '#C64A2E', '#C64A2E').toUpperCase();
+  function openColorSheet(inputId, onApply, opts) {
+    const input = inputId ? document.getElementById(inputId) : null;
+    const seedHex = (opts && opts.initialColor) || (input ? input.value : '#C64A2E');
+    const current = TJ.safeColor(seedHex, '#C64A2E').toUpperCase();
     activeColorTargetId = inputId;
     activeColorCallback = onApply || null;
     const hue = hexToHue(current);
@@ -960,6 +961,50 @@ window.TJ = window.TJ || {};
     if (inp) setTimeout(function () { inp.focus(); }, 60);
   }
 
+  function openOriginSheet(items, activeOrigin) {
+    const rows = [
+      '<button type="button" class="origin-sheet-row' + (!activeOrigin ? ' active' : '') + '" data-act="library-origin" data-origin="" data-close-modal="1">'
+      + '<span>全部产地</span><span class="origin-sheet-check">' + (!activeOrigin ? '✓' : '') + '</span></button>'
+    ].concat((items || []).map(function (entry) {
+      const on = entry.origin === activeOrigin;
+      return '<button type="button" class="origin-sheet-row' + (on ? ' active' : '') + '" data-act="library-origin" data-origin="' + esc(entry.origin) + '" data-close-modal="1">'
+        + '<span>' + esc(entry.origin) + '</span>'
+        + '<span class="origin-sheet-meta">' + entry.count + ' 款' + (on ? ' · ✓' : '') + '</span></button>';
+    }));
+    showModal(
+      '<div class="modal-sheet origin-sheet" role="dialog" aria-modal="true" aria-label="按产地筛选">'
+      + '<div class="sheet-handle"></div>'
+      + '<h3>按产地筛选</h3>'
+      + '<div class="origin-sheet-list">' + rows.join('') + '</div>'
+      + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel">关闭</button>'
+      + '</div>'
+    );
+  }
+
+  function openProductStyleSheet(item) {
+    if (!item) return;
+    const color = store.productColor(item);
+    const ct = TJ.colorTheme(color, '#8A5A3C');
+    showModal(
+      '<div class="modal-sheet style-sheet" role="dialog" aria-modal="true" aria-label="封面与配色">'
+      + '<div class="sheet-handle"></div>'
+      + '<h3>封面与配色</h3>'
+      + '<div class="style-sheet-preview" style="background:' + esc(ct.gradient) + ';color:' + esc(ct.ink) + '">'
+      + '<div class="style-sheet-bands"><i style="background:' + esc(ct.stopA) + '"></i><i style="background:' + esc(ct.base) + '"></i><i style="background:' + esc(ct.stopB) + '"></i></div>'
+      + '<span>' + esc(ct.base.toUpperCase()) + ' · ' + esc(item.coverPhotoId ? '已设封面图' : '默认主色卡片') + '</span>'
+      + '</div>'
+      + '<div class="style-sheet-actions">'
+      + '<button type="button" class="btn btn-primary full" data-act="upload-product-cover" data-id="' + esc(item.id) + '" data-close-modal="1">' + (item.coverPhotoId ? '更换封面 / 抠图贴纸' : '上传封面 / 抠图贴纸') + '</button>'
+      + '<button type="button" class="btn btn-ghost full" data-act="edit-product-color" data-id="' + esc(item.id) + '">调整卡片主色（色板）</button>'
+      + (item.coverPhotoId
+        ? '<button type="button" class="btn btn-ghost danger full" data-act="clear-product-cover" data-id="' + esc(item.id) + '" data-close-modal="1">移除封面图</button>'
+        : '')
+      + '</div>'
+      + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel" style="margin-top:8px">关闭</button>'
+      + '</div>'
+    );
+  }
+
   function closeModal() {
     if (window.TJ_STOP_SCANNER) window.TJ_STOP_SCANNER();
     if (window.TJ_RELEASE_COVER_STUDIO) window.TJ_RELEASE_COVER_STUDIO();
@@ -1295,6 +1340,8 @@ window.TJ = window.TJ || {};
     repurchasePicker: repurchasePicker,
     colorSwatches: colorSwatches,
     openColorSheet: openColorSheet,
+    openOriginSheet: openOriginSheet,
+    openProductStyleSheet: openProductStyleSheet,
     applyColorSheetValue: applyColorSheetValue,
     hslToHex: hslToHex,
     openSelectSheet: openSelectSheet,

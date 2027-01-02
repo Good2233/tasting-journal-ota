@@ -688,16 +688,6 @@ window.TJ = window.TJ || {};
       + '<button type="button" id="clear-library-search" class="link-btn' + (state.library.keyword ? '' : ' is-hidden') + '" data-act="clear-library-search">清除</button>'
       + '</div>'
       + ui.categoryChips(state.library.categoryId, 'library-category')
-      + '<div class="tasted-bar tasted-bar-spread" role="group" aria-label="品鉴状态筛选">'
-      + '<div class="tasted-group">'
-      + [['all', '全部'], ['untasted', '未品鉴'], ['tasted', '已品鉴']].map(function (pair) {
-        return '<button type="button" class="mini-pill' + (tasted === pair[0] ? ' active-dark' : '') + '" data-act="library-tasted" data-value="' + pair[0] + '">' + pair[1] + '</button>';
-      }).join('')
-      + '</div>'
-      + '<button type="button" class="mini-pill' + (pkMode ? ' active-accent' : '') + '" data-act="toggle-pk">' + (pkMode ? '取消 PK (' + pkCount + '/2)' : 'PK 对比') + '</button>'
-      + '<button type="button" class="mini-pill" data-act="open-barcode">扫条码</button>'
-      + '</div>'
-      + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较工艺、参数、配料表与风味。</div>' : '')
       + (function () {
         const originCounts = Object.create(null);
         store.products().forEach(function (item) {
@@ -705,19 +695,25 @@ window.TJ = window.TJ || {};
           const orig = String(item.origin || '').trim();
           if (orig) originCounts[orig] = (originCounts[orig] || 0) + 1;
         });
-        const topOrigins = Object.keys(originCounts).sort(function (a, b) {
-          return originCounts[b] - originCounts[a];
-        }).slice(0, 8);
-        if (topOrigins.length < 2) return '';
+        const topOrigins = Object.keys(originCounts);
         const activeOrig = state.library.origin || '';
-        return '<div class="origin-filter-strip" role="group" aria-label="按产地筛选">'
-          + '<span class="origin-lbl">产地</span>'
-          + topOrigins.map(function (orig) {
-            return '<button type="button" class="origin-chip' + (activeOrig === orig ? ' active' : '') + '" data-act="library-origin" data-origin="' + esc(orig) + '">'
-              + esc(orig) + '</button>';
+        const originBtn = topOrigins.length >= 2
+          ? '<button type="button" class="mini-pill' + (activeOrig ? ' active-accent' : '') + '" data-act="open-origin-sheet">'
+            + (activeOrig ? esc(activeOrig.slice(0, 6)) + ' ▾' : '产地 ▾') + '</button>'
+          : '';
+        return '<div class="tasted-bar tasted-bar-spread" role="group" aria-label="品鉴状态与工具">'
+          + '<div class="tasted-group">'
+          + [['all', '全部'], ['untasted', '未品鉴'], ['tasted', '已品鉴']].map(function (pair) {
+            return '<button type="button" class="mini-pill' + (tasted === pair[0] ? ' active-dark' : '') + '" data-act="library-tasted" data-value="' + pair[0] + '">' + pair[1] + '</button>';
           }).join('')
-          + '</div>';
+          + '</div>'
+          + '<div class="lib-tools-group">'
+          + originBtn
+          + '<button type="button" class="mini-pill' + (pkMode ? ' active-accent' : '') + '" data-act="toggle-pk">' + (pkMode ? 'PK ' + pkCount + '/2' : 'PK') + '</button>'
+          + '<button type="button" class="mini-pill" data-act="open-barcode">扫码</button>'
+          + '</div></div>';
       })()
+      + (pkMode ? '<div class="card pk-banner">点选 2 款产品即可并排比较工艺、参数、配料表与风味。</div>' : '')
       + '<div id="library-results">' + libraryResults(state) + '</div>';
   }
 
@@ -1216,19 +1212,20 @@ window.TJ = window.TJ || {};
       + '<button type="button" class="link-btn" data-act="duplicate-product" data-id="' + esc(id) + '">复制为新产品</button>'
       + '<button type="button" class="link-btn" data-act="quick-pk" data-id="' + esc(id) + '">同品类 PK</button>'
       + '</div>'
-      + '<div class="action-grid action-three">'
+      + '<div class="action-grid action-two-primary">'
       + '<button type="button" class="btn btn-primary" data-act="record-product" data-id="' + esc(id) + '">记一次品鉴</button>'
       + '<button type="button" class="btn btn-ghost' + (wished ? ' is-wished' : '') + '" data-act="toggle-wish" data-id="' + esc(id) + '">' + (wished ? '已在想尝' : '＋ 想尝') + '</button>'
-      + '<button type="button" class="btn btn-ghost" data-act="edit-product" data-id="' + esc(id) + '">编辑</button>'
+      + '<button type="button" class="btn btn-dark" data-act="product-poster" data-id="' + esc(id) + '">生成海报</button>'
+      + '<button type="button" class="btn btn-ghost" data-act="edit-product" data-id="' + esc(id) + '">编辑档案</button>'
       + '</div>'
       + (function () {
         const sct = TJ.colorTheme(store.productColor(item), '#8A5A3C');
-        return '<div class="swatch-ribbon" aria-hidden="true">'
+        return '<button type="button" class="swatch-ribbon is-interactive" data-act="open-product-style-sheet" data-id="' + esc(id) + '" aria-label="更换封面或调整卡片主色">'
           + '<i style="background:' + esc(sct.stopA) + '"></i>'
           + '<i style="background:' + esc(sct.base) + '"></i>'
           + '<i style="background:' + esc(sct.stopB) + '"></i>'
-          + '<span class="swatch-ribbon-code">' + esc(sct.base.toUpperCase()) + '</span>'
-          + '</div>';
+          + '<span class="swatch-ribbon-code">' + esc(sct.base.toUpperCase()) + ' · 封面/配色 ›</span>'
+          + '</button>';
       })()
       + '<section class="card detail-card">'
       + '<div class="card-head-inline"><h3>特征与参数</h3>'

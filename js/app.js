@@ -2338,9 +2338,27 @@ window.TJ = window.TJ || {};
       }
       if (act === 'clear-record-search') { state.records.keyword = ''; state.records.limit = 30; return renderCurrentOnly(); }
       if (act === 'library-category') { state.library.categoryId = id; state.library.origin = ''; state.library.limit = 30; runWithFlip('#library-results', function () { renderCurrentOnly(); }); return; }
+      if (act === 'open-origin-sheet') {
+        const originCounts = Object.create(null);
+        store.products().forEach(function (item) {
+          if (!store.inCategory(item.categoryId, state.library.categoryId)) return;
+          const orig = String(item.origin || '').trim();
+          if (orig) originCounts[orig] = (originCounts[orig] || 0) + 1;
+        });
+        const items = Object.keys(originCounts).sort(function (a, b) {
+          return originCounts[b] - originCounts[a];
+        }).map(function (orig) { return { origin: orig, count: originCounts[orig] }; });
+        return ui.openOriginSheet(items, state.library.origin || '');
+      }
       if (act === 'library-origin') {
         const nextOrig = el.dataset.origin || '';
-        state.library.origin = state.library.origin === nextOrig ? '' : nextOrig;
+        const fromModal = el.dataset.closeModal === '1';
+        if (fromModal) {
+          state.library.origin = nextOrig;
+          ui.closeModal();
+        } else {
+          state.library.origin = state.library.origin === nextOrig ? '' : nextOrig;
+        }
         state.library.limit = 30;
         runWithFlip('#library-results', function () { renderCurrentOnly(); });
         return;
@@ -2468,7 +2486,28 @@ window.TJ = window.TJ || {};
         });
         return;
       }
+      if (act === 'open-product-style-sheet') {
+        const prod = store.product(id);
+        if (prod) ui.openProductStyleSheet(prod);
+        return;
+      }
+      if (act === 'edit-product-color') {
+        const prod = store.product(id);
+        if (!prod) return;
+        const initHex = TJ.safeColor(store.productColor(prod), '#C64A2E').toUpperCase();
+        colorSheetValue = initHex;
+        return ui.openColorSheet('', function (hex) {
+          const fresh = store.product(prod.id);
+          if (!fresh) return;
+          fresh.color = hex;
+          fresh.manualColor = true;
+          store.saveProduct(fresh);
+          renderCurrentOnly();
+          TJ.toast('已更新卡片主色');
+        }, { initialColor: initHex });
+      }
       if (act === 'upload-product-cover') {
+        if (el.dataset.closeModal === '1') ui.closeModal();
         if (state.currentHead === 'record-edit') captureRecordDraft();
         else if (state.currentHead === 'product-edit') captureProductDraft();
         const targetId = id || '__draft__';
@@ -2757,6 +2796,7 @@ window.TJ = window.TJ || {};
         const renderOpts = { theme: ctx.theme };
         let job = null;
         if (ctx.kind === 'record') job = TJ.poster.renderRecordPoster(ctx.id, ctx.style, renderOpts);
+        else if (ctx.kind === 'product') job = TJ.poster.renderProductPoster(ctx.id, renderOpts);
         else if (ctx.kind === 'month') job = TJ.poster.renderMonthlyPoster(TJ.today().slice(0, 7), renderOpts);
         else if (ctx.kind === 'year') job = TJ.poster.renderYearPoster(TJ.today().slice(0, 4), renderOpts);
         else job = TJ.poster.renderComparePoster(ctx.idA, ctx.idB, renderOpts);
@@ -2787,7 +2827,7 @@ window.TJ = window.TJ || {};
         });
         return;
       }
-      if (act === 'record-poster' || act === 'month-poster' || act === 'year-poster' || act === 'compare-poster') {
+      if (act === 'record-poster' || act === 'product-poster' || act === 'month-poster' || act === 'year-poster' || act === 'compare-poster') {
         TJ.toast('正在生成海报…');
         const style = state.posterStyle || 'magazine';
         const theme = state.posterTheme || (store.isDarkResolved() ? 'dark' : 'light');
@@ -2799,6 +2839,10 @@ window.TJ = window.TJ || {};
           kind = 'record';
           job = TJ.poster.renderRecordPoster(id, style, renderOpts);
           title = '品鉴海报预览';
+        } else if (act === 'product-poster') {
+          kind = 'product';
+          job = TJ.poster.renderProductPoster(id, renderOpts);
+          title = '产品档案海报预览';
         } else if (act === 'month-poster') {
           kind = 'month';
           job = TJ.poster.renderMonthlyPoster(TJ.today().slice(0, 7), renderOpts);

@@ -20,7 +20,7 @@ window.TJ = window.TJ || {};
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-0.11);
-    const w = 66;
+    const w = String(label || '').length >= 3 ? 82 : 66;
     const h = 32;
     roundRect(ctx, -w / 2, -h / 2, w, h, 5);
     ctx.fillStyle = dark ? 'rgba(62, 28, 22, 0.88)' : 'rgba(255, 248, 242, 0.94)';
@@ -1245,8 +1245,261 @@ window.TJ = window.TJ || {};
     };
   }
 
+  async function renderProductPoster(productId, opts) {
+    const prod = store.product(productId);
+    if (!prod) return null;
+    const dark = resolveDark(opts);
+    const color = store.productColor(prod);
+    const pa = posterAccentFor(color, dark);
+    const paper = currentPaperSpec();
+    const ink = dark ? '#f4ede4' : paper.ink;
+    const muted = dark ? '#a89c8e' : paper.muted;
+    const accent = dark ? pa.fg : (paper.accent || pa.fg);
+    const ct = TJ.colorTheme(color, '#8A5A3C');
+    const own = store.recordsOf(productId);
+    const avg = store.averageScore(productId);
+
+    const w = 750;
+    const h = 1080;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    drawBackground(ctx, w, h, dark, color);
+    drawGlassCard(ctx, 48, 54, w - 96, h - 108, dark);
+
+    // 统一 L 形装帧角标刻度
+    ctx.save();
+    ctx.strokeStyle = dark ? 'rgba(255,232,208,0.26)' : 'rgba(132,118,98,0.32)';
+    ctx.lineWidth = 1.5;
+    [[74, 80, 1, 1], [w - 74, 80, -1, 1], [74, h - 80, 1, -1], [w - 74, h - 80, -1, -1]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.moveTo(c[0], c[1] + c[3] * 14);
+      ctx.lineTo(c[0], c[1]);
+      ctx.lineTo(c[0] + c[2] * 14, c[1]);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 顶部品牌与品类标头
+    ctx.fillStyle = accent;
+    ctx.font = '800 18px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('ARCHIVE CARD · 产品档案', 96, 102);
+
+    ctx.fillStyle = muted;
+    ctx.font = '600 19px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(store.categoryPath(prod.categoryId), w - 96, 100);
+
+    // 封面照片 / 抠图贴纸 / 渐变主色头块
+    let photoImg = null;
+    const isSticker = Boolean(prod.coverPhotoId && prod.coverMode === 'sticker');
+    if (prod.coverPhotoId) {
+      const dataUrl = await store.photoGet(prod.coverPhotoId);
+      if (dataUrl) photoImg = await loadImage(dataUrl);
+    }
+    const mediaX = 96;
+    const mediaY = 152;
+    const mediaW = w - 192;
+    const mediaH = 296;
+    ctx.save();
+    roundRect(ctx, mediaX, mediaY, mediaW, mediaH, 26);
+    ctx.clip();
+    if (photoImg && !isSticker) {
+      const imgRatio = photoImg.width / photoImg.height;
+      const boxRatio = mediaW / mediaH;
+      let sx = 0, sy = 0, sw = photoImg.width, sh = photoImg.height;
+      if (imgRatio > boxRatio) {
+        sw = photoImg.height * boxRatio;
+        sx = (photoImg.width - sw) / 2;
+      } else {
+        sh = photoImg.width / boxRatio;
+        sy = (photoImg.height - sh) / 2;
+      }
+      ctx.drawImage(photoImg, sx, sy, sw, sh, mediaX, mediaY, mediaW, mediaH);
+    } else {
+      const cg = ctx.createLinearGradient(mediaX, mediaY, mediaX + mediaW, mediaY + mediaH);
+      cg.addColorStop(0, ct.stopA);
+      cg.addColorStop(0.55, ct.base);
+      cg.addColorStop(1, ct.stopB);
+      ctx.fillStyle = cg;
+      ctx.fillRect(mediaX, mediaY, mediaW, mediaH);
+      ctx.fillStyle = ct.isLight ? 'rgba(36,29,23,0.08)' : 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      ctx.arc(mediaX + mediaW - 90, mediaY + 60, 150, 0, Math.PI * 2);
+      ctx.fill();
+      if (photoImg && isSticker) {
+        const fit = Math.min((mediaW * 0.78) / photoImg.width, (mediaH * 0.82) / photoImg.height);
+        const dw = photoImg.width * fit;
+        const dh = photoImg.height * fit;
+        ctx.save();
+        ctx.shadowColor = 'rgba(28, 20, 14, 0.28)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 10;
+        ctx.drawImage(photoImg, mediaX + (mediaW - dw) / 2, mediaY + (mediaH - dh) / 2, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = ct.ink;
+        ctx.font = '800 84px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(prod.brand || prod.name || '品').slice(0, 1), mediaX + mediaW / 2, mediaY + mediaH / 2 - 12);
+        ctx.font = '600 22px sans-serif';
+        ctx.fillStyle = ct.isLight ? 'rgba(36,29,23,0.78)' : 'rgba(255,255,255,0.9)';
+        ctx.fillText(store.categoryName(prod.categoryId), mediaX + mediaW / 2, mediaY + mediaH / 2 + 64);
+      }
+    }
+    ctx.restore();
+
+    // 品名与右侧均分/待品鉴朱砂印
+    const titleY = 482;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = ink;
+    ctx.font = '700 38px ' + SERIF;
+    const titleLines = wrapCjk(ctx, prod.name || store.productTitle(prod), 380, 2);
+    titleLines.forEach(function (ln, idx) {
+      ctx.fillText(ln, 96, titleY + idx * 50);
+    });
+    const subY = titleY + titleLines.length * 50 + 8;
+    const metaSub = [prod.brand, prod.origin, prod.designer].filter(Boolean).join(' · ');
+    if (metaSub) {
+      ctx.fillStyle = muted;
+      ctx.font = '500 20px sans-serif';
+      ctx.fillText(wrapCjk(ctx, metaSub, 380, 1)[0] || '', 96, subY);
+    }
+
+    if (avg) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = accent;
+      ctx.font = '700 66px ' + SERIF;
+      ctx.fillText(String(avg), w - 134, titleY - 6);
+      ctx.fillStyle = muted;
+      ctx.font = '600 22px sans-serif';
+      ctx.fillText('分', w - 96, titleY + 34);
+      ctx.fillStyle = muted;
+      ctx.font = '500 17px sans-serif';
+      ctx.fillText(own.length + ' 次品鉴', w - 96, titleY + 72);
+      if (Number(avg) >= 9) {
+        drawScoreSeal(ctx, w - 140, titleY + 114, '典藏', dark);
+      }
+    } else {
+      drawScoreSeal(ctx, w - 132, titleY + 34, '待品鉴', dark);
+    }
+
+    // 核心参数 2 列矩阵（规格、参考价 + 最多 4 项品类特征）
+    let y = Math.max(subY + 46, titleY + 128);
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.12)' : 'rgba(132,118,98,0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(96, y);
+    ctx.lineTo(w - 96, y);
+    ctx.stroke();
+    y += 22;
+
+    const specItems = [];
+    if (prod.spec) specItems.push(['规格', prod.spec]);
+    if (prod.price !== null && prod.price !== undefined && prod.price !== '') {
+      specItems.push(['参考价', TJ.formatPrice(prod.price, prod.currency, prod.priceUnit)]);
+    }
+    const pFields = store.fieldsFor(prod.categoryId, 'product') || [];
+    pFields.filter(function (f) {
+      if (!TJ.matchesFieldWhen(f, prod.fields || {}) || !prod.fields || !prod.fields[f.key]) return false;
+      const val = String(prod.fields[f.key]).trim();
+      if (prod.spec && val === String(prod.spec).trim() && TJ.cleanFieldLabel(f.label) === '形态') return false;
+      return true;
+    }).slice(0, Math.max(0, 6 - specItems.length)).forEach(function (f) {
+      specItems.push([TJ.cleanFieldLabel(f.label), String(prod.fields[f.key])]);
+    });
+
+    if (specItems.length) {
+      const colW = (w - 192 - 24) / 2;
+      specItems.slice(0, 6).forEach(function (pair, idx) {
+        const bx = 96 + (idx % 2) * (colW + 24);
+        const by = y + Math.floor(idx / 2) * 62;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = muted;
+        ctx.font = '600 16px sans-serif';
+        ctx.fillText(pair[0], bx, by);
+        ctx.fillStyle = ink;
+        ctx.font = '600 20px sans-serif';
+        ctx.fillText(wrapCjk(ctx, pair[1], colW, 1)[0] || '', bx, by + 24);
+      });
+      y += Math.ceil(Math.min(6, specItems.length) / 2) * 62 + 16;
+    }
+
+    // 配料表或简介摘录
+    const ingList = TJ.parseIngredients(prod.ingredients || '').slice(0, 8);
+    if (ingList.length && y < h - 210) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = ink;
+      ctx.font = '700 20px sans-serif';
+      ctx.fillText('配料表', 96, y);
+      y += 34;
+      let tx = 96;
+      ctx.font = '500 17px sans-serif';
+      ingList.forEach(function (ing) {
+        const label = wrapCjk(ctx, ing, 220, 1)[0];
+        const tw = ctx.measureText(label).width + 24;
+        if (tx + tw > w - 96) {
+          tx = 96;
+          y += 40;
+        }
+        if (y > h - 180) return;
+        roundRect(ctx, tx, y, tw, 31, 8);
+        ctx.fillStyle = dark ? 'rgba(255,244,232,0.08)' : 'rgba(132,118,98,0.1)';
+        ctx.fill();
+        ctx.fillStyle = dark ? '#dfd3c5' : '#4a4037';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, tx + 12, y + 16);
+        tx += tw + 10;
+      });
+      ctx.textBaseline = 'top';
+      y += 50;
+    } else if ((prod.intent || prod.description) && y < h - 200) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = dark ? '#dfd4c7' : '#4a4138';
+      ctx.font = '500 21px ' + SERIF;
+      wrapCjk(ctx, prod.intent || prod.description, w - 192, 3).forEach(function (ln, idx) {
+        ctx.fillText(ln, 96, y + idx * 34);
+      });
+    }
+
+    // 票据虚线底栏
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = dark ? 'rgba(255,238,220,0.18)' : 'rgba(132,118,98,0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(96, h - 122);
+    ctx.lineTo(w - 96, h - 122);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = muted;
+    ctx.font = '500 18px sans-serif';
+    ctx.fillText('品鉴手记 · 本地离线生成', 96, h - 82);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = accent;
+    ctx.font = '700 18px ' + SERIF;
+    ctx.fillText(TJ.today(), w - 96, h - 82);
+
+    return {
+      filename: 'tasting-product-' + TJ.today() + '.png',
+      dataUrl: canvas.toDataURL('image/png')
+    };
+  }
+
   TJ.poster = {
     renderRecordPoster: renderRecordPoster,
+    renderProductPoster: renderProductPoster,
     renderMonthlyPoster: renderMonthlyPoster,
     renderYearPoster: renderYearPoster,
     renderComparePoster: renderComparePoster
