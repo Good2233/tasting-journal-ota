@@ -2,7 +2,7 @@
 window.TJ = window.TJ || {};
 
 (function (TJ) {
-  TJ.APP_VERSION = '2.12.4-local';
+  TJ.APP_VERSION = '2.13.0-local';
   TJ.OTA_SOURCES = [
     { label: 'GitHub Raw（主源，已验证可用）', url: 'https://raw.githubusercontent.com/Good2233/tasting-journal-ota/main/manifest.json' },
     { label: 'GitHub Pages（备源）', url: 'https://good2233.github.io/tasting-journal-ota/manifest.json' }

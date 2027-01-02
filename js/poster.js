@@ -149,40 +149,47 @@ window.TJ = window.TJ || {};
   }
 
   function drawBackground(ctx, w, h, dark, accentHex) {
+    // 借鉴 Gradient Archive 边缘柔化晕染构图：保持画布中心干净通透，四角渗入克制的低饱和氛围光
     const base = ctx.createLinearGradient(0, 0, 0, h);
     const paper = currentPaperSpec();
     if (dark) {
-      base.addColorStop(0, '#181410');
-      base.addColorStop(0.55, '#120f0c');
-      base.addColorStop(1, '#1a1410');
+      base.addColorStop(0, '#171310');
+      base.addColorStop(0.52, '#110e0b');
+      base.addColorStop(1, '#16120e');
     } else {
       base.addColorStop(0, paper.stops[0]);
-      base.addColorStop(0.55, paper.stops[1]);
+      base.addColorStop(0.52, paper.stops[1]);
       base.addColorStop(1, paper.stops[2]);
     }
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
 
-    const g1 = ctx.createRadialGradient(w * 0.88, h * 0.08, 20, w * 0.88, h * 0.08, 420);
     const ac = TJ.colorTheme(accentHex || '#C64A2E', '#C64A2E').rgb;
-    g1.addColorStop(0, 'rgba(' + ac.r + ',' + ac.g + ',' + ac.b + ',' + (dark ? '0.32' : '0.28') + ')');
+    const g1 = ctx.createRadialGradient(w * 0.94, h * 0.04, 18, w * 0.94, h * 0.04, w * 0.62);
+    g1.addColorStop(0, 'rgba(' + ac.r + ',' + ac.g + ',' + ac.b + ',' + (dark ? '0.36' : '0.30') + ')');
+    g1.addColorStop(0.45, 'rgba(' + ac.r + ',' + ac.g + ',' + ac.b + ',' + (dark ? '0.12' : '0.10') + ')');
     g1.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, w, h);
 
-    const g2 = ctx.createRadialGradient(w * 0.1, h * 0.55, 20, w * 0.1, h * 0.55, 380);
-    g2.addColorStop(0, dark ? 'rgba(218,158,64,0.20)' : paper.orb2);
+    const g2 = ctx.createRadialGradient(w * 0.04, h * 0.14, 16, w * 0.04, h * 0.14, w * 0.56);
+    g2.addColorStop(0, dark ? 'rgba(222,162,74,0.20)' : paper.orb2);
     g2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
 
-    if (accentHex) {
-      const g3 = ctx.createRadialGradient(w * 0.82, h * 0.88, 20, w * 0.82, h * 0.88, 340);
-      g3.addColorStop(0, dark ? 'rgba(104,152,174,0.18)' : paper.orb3);
-      g3.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g3;
-      ctx.fillRect(0, 0, w, h);
-    }
+    const g3 = ctx.createRadialGradient(w * 0.06, h * 0.92, 16, w * 0.06, h * 0.92, w * 0.58);
+    g3.addColorStop(0, dark ? 'rgba(92,148,176,0.22)' : paper.orb3);
+    g3.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g3;
+    ctx.fillRect(0, 0, w, h);
+
+    const g4 = ctx.createRadialGradient(w * 0.92, h * 0.88, 16, w * 0.92, h * 0.88, w * 0.54);
+    g4.addColorStop(0, 'rgba(' + ac.r + ',' + ac.g + ',' + ac.b + ',' + (dark ? '0.20' : '0.16') + ')');
+    g4.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g4;
+    ctx.fillRect(0, 0, w, h);
+
     overlayPaperGrain(ctx, w, h, dark);
   }
 

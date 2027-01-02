@@ -81,25 +81,51 @@ window.TJ = window.TJ || {};
     };
   }
 
-  function rgbToHsl(r, g, b) {
-    const rn = r / 255, gn = g / 255, bn = b / 255;
-    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
-    const l = (max + min) / 2;
-    const d = max - min;
-    if (!d) return { h: 0, s: 0, l: l * 100 };
-    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h = 0;
-    if (max === rn) h = ((gn - bn) / d) + (gn < bn ? 6 : 0);
-    else if (max === gn) h = ((bn - rn) / d) + 2;
-    else h = ((rn - gn) / d) + 4;
-    return { h: h * 60, s: s * 100, l: l * 100 };
+  function srgbToLinear(c) {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   }
 
-  function hslStop(h, s, l) {
-    const hh = ((h % 360) + 360) % 360;
-    const ss = Math.max(0, Math.min(100, s));
-    const ll = Math.max(8, Math.min(95, l));
-    return 'hsl(' + hh.toFixed(0) + ', ' + ss.toFixed(0) + '%, ' + ll.toFixed(0) + '%)';
+  function linearToSrgb(c) {
+    const v = Math.max(0, Math.min(1, c));
+    const s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    return Math.round(Math.max(0, Math.min(255, s * 255)));
+  }
+
+  // 零依赖 sRGB ↔ OKLCH 感知色彩空间转换（参考 Color.js 核心算法，输出兼容全版本 WebView 的 #RRGGBB）
+  function rgbToOklch(rgb) {
+    const r = srgbToLinear(rgb.r);
+    const g = srgbToLinear(rgb.g);
+    const b = srgbToLinear(rgb.b);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    const C = Math.sqrt(a * a + bb * bb);
+    let H = (Math.atan2(bb, a) * 180) / Math.PI;
+    if (H < 0) H += 360;
+    return { L: L, C: C, H: H };
+  }
+
+  function oklchToHex(L, C, H) {
+    const lc = Math.max(0.04, Math.min(0.98, L));
+    const cc = Math.max(0, Math.min(0.37, C));
+    const hRad = (((H % 360) + 360) % 360) * (Math.PI / 180);
+    const a = cc * Math.cos(hRad);
+    const bb = cc * Math.sin(hRad);
+    const l_ = lc + 0.3963377774 * a + 0.2158037573 * bb;
+    const m_ = lc - 0.1055613458 * a - 0.0638541728 * bb;
+    const s_ = lc - 0.0894841775 * a - 1.2914855480 * bb;
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const s = s_ * s_ * s_;
+    const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    const b = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+    const hex = function (n) { return linearToSrgb(n).toString(16).padStart(2, '0'); };
+    return ('#' + hex(r) + hex(g) + hex(b)).toUpperCase();
   }
 
   function relativeLuminance(rgb) {
@@ -110,7 +136,7 @@ window.TJ = window.TJ || {};
     return 0.2126 * chan(rgb.r) + 0.7152 * chan(rgb.g) + 0.0722 * chan(rgb.b);
   }
 
-  // 根据主色自动计算 WCAG 可读文字色与和谐双色渐变（零依赖替代 Chroma.js 基础能力）
+  // 根据主色在 OKLCH 感知空间自动计算 WCAG 可读文字色与等亮高级渐变（黄不刺眼、蓝不发闷）
   function colorTheme(color, fallback) {
     const base = safeColor(color, fallback || '#8A5A3C');
     const rgb = hexToRgb(base) || hexToRgb(fallback || '#8A5A3C') || { r: 138, g: 90, b: 60 };
@@ -119,12 +145,15 @@ window.TJ = window.TJ || {};
     const darkLum = 0.013; // #241D17
     const darkRatio = (lum + 0.05) / (darkLum + 0.05);
     const isLight = whiteRatio < 3.05 && darkRatio > whiteRatio;
-    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-    const stopA = hslStop(hsl.h - (isLight ? 4 : 8), hsl.s + (isLight ? 2 : 5), hsl.l + (isLight ? 7 : 8));
-    const stopB = hslStop(hsl.h + (isLight ? 4 : 8), hsl.s + (isLight ? 2 : 5), hsl.l - (isLight ? 10 : 12));
+    const lch = rgbToOklch(rgb);
+    const isNeutral = lch.C < 0.025;
+    const hShift = isNeutral ? 0 : (isLight ? 3 : 6);
+    const stopA = oklchToHex(lch.L + (isLight ? 0.055 : 0.088), isNeutral ? lch.C : lch.C * 0.94, lch.H - hShift);
+    const stopB = oklchToHex(lch.L - (isLight ? 0.082 : 0.098), isNeutral ? lch.C : lch.C * 1.06, lch.H + hShift);
     return {
       base: base,
       rgb: rgb,
+      oklch: lch,
       softBg: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.20)',
       softBorder: 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.30)',
       isLight: isLight,
