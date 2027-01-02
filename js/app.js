@@ -1908,7 +1908,7 @@ window.TJ = window.TJ || {};
     let dx = 0;
 
     document.addEventListener('touchstart', function (e) {
-      if (prefersReducedMotion || !e.touches || e.touches.length !== 1) return;
+      if (active || prefersReducedMotion || !e.touches || e.touches.length !== 1) return;
       if (isTab(state.currentHead)) return;
       if (document.body && document.body.classList.contains('has-modal')) return;
       const sx = e.touches[0].clientX;
@@ -1952,13 +1952,17 @@ window.TJ = window.TJ || {};
       app.style.opacity = String(Math.max(0.72, 1 - dx / 920));
     }, { passive: false });
 
-    function finish() {
+    function finish(e) {
       if (!active) return;
       const wasLocked = lockedX;
       active = false;
       lockedX = false;
       if (!wasLocked || !app) return;
-      const shouldBack = dx > 96 || (vx > 0.42 && dx > 28);
+      const cancelled = Boolean(e && e.type === 'touchcancel');
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const effVx = (now - lastT > 50) ? 0 : vx;
+      const flickedBack = effVx < -0.15;
+      const shouldBack = !cancelled && !flickedBack && (dx > 96 || (effVx > 0.42 && dx > 28));
       if (shouldBack) {
         app.style.transition = 'transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s var(--ease-out)';
         app.style.transform = 'translate3d(42%, 0, 0)';

@@ -79,7 +79,7 @@ window.TJ = window.TJ || {};
     }
 
     sheet.addEventListener('touchstart', function (e) {
-      if (!e.touches || e.touches.length !== 1) return;
+      if (dragging || !e.touches || e.touches.length !== 1) return;
       const target = e.target;
       const inHandle = target.closest('.sheet-handle, .color-sheet-head, h3');
       if (!inHandle && sheet.scrollTop > 0) return;
@@ -126,11 +126,16 @@ window.TJ = window.TJ || {};
       }
     }, { passive: false });
 
-    function finish() {
+    function finish(e) {
       if (!dragging) return;
       dragging = false;
-      const shouldClose = dy > 88 || (vy > 0.45 && dy > 24);
-      const dur = shouldClose ? Math.max(0.14, Math.min(0.24, 0.24 - Math.max(0, vy - 0.3) * 0.08)) : 0.32;
+      const cancelled = Boolean(e && e.type === 'touchcancel');
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      // 手指停顿 >50ms 再松手视为零速度，反向回甩优先取消关闭
+      const effVy = (now - lastT > 50) ? 0 : vy;
+      const flickedBack = effVy < -0.15;
+      const shouldClose = !cancelled && !flickedBack && (dy > 88 || (effVy > 0.45 && dy > 24));
+      const dur = shouldClose ? Math.max(0.14, Math.min(0.24, 0.24 - Math.max(0, effVy - 0.3) * 0.08)) : 0.32;
       sheet.style.transition = shouldClose
         ? 'transform ' + dur.toFixed(2) + 's cubic-bezier(0.32, 0.72, 0, 1)'
         : 'transform 0.36s var(--spring-snappy)';
@@ -945,7 +950,7 @@ window.TJ = window.TJ || {};
       '<div class="modal-sheet qs-sheet" role="dialog" aria-modal="true" aria-label="全局搜索">'
       + '<div class="sheet-handle"></div>'
       + '<h3>全局速搜</h3>'
-      + '<input id="qs-input" class="search qs-search-input" type="search" placeholder="搜产品、品牌、配料、风味词或想尝…" autocomplete="off">'
+      + '<input id="qs-input" class="search qs-search-input" type="search" enterkeyhint="search" placeholder="搜产品、品牌、配料、风味词或想尝…" autocomplete="off">'
       + '<div id="qs-results" class="qs-results"><p class="hint">输入关键词即可同时检索图鉴、品鉴记录与想尝清单。</p></div>'
       + '<div class="modal-actions">'
       + '<button type="button" class="btn btn-ghost full" data-act="modal-cancel">关闭</button>'

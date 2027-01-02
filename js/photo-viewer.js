@@ -365,7 +365,7 @@ window.TJ = window.TJ || {};
         viewer.style.transition = 'none';
         return;
       }
-      if (e.touches.length !== 1) return;
+      if (e.touches.length !== 1 || dragging || pinching) return;
       pinching = false;
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       startX = lastX = e.touches[0].clientX;
@@ -458,8 +458,15 @@ window.TJ = window.TJ || {};
       dragging = false;
       img.style.transition = '';
       viewer.style.transition = '';
+      const cancelled = Boolean(e && e.type === 'touchcancel');
+      if (cancelled) {
+        resetImagePosition();
+        return;
+      }
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const effVx = (now - lastT > 50) ? 0 : vx;
+      const effVy = (now - lastT > 50) ? 0 : vy;
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
-        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
         if (now - lightbox.lastTapAt < 280) {
           lightbox.lastTapAt = 0;
           const pt = (e && e.changedTouches && e.changedTouches[0]) || { clientX: startX, clientY: startY };
@@ -469,15 +476,17 @@ window.TJ = window.TJ || {};
         lightbox.lastTapAt = now;
       }
       if (lightbox.scale > 1.1) return;
-      if (axis === 'x' && (Math.abs(dx) > 48 || (Math.abs(vx) > 0.42 && Math.abs(dx) > 20)) && lightbox.ids.length > 1) {
-        const delta = (Math.abs(vx) > 0.2 ? vx : dx) < 0 ? 1 : -1;
+      const flickBackX = Math.sign(effVx) === -Math.sign(dx) && Math.abs(effVx) > 0.15;
+      if (axis === 'x' && !flickBackX && (Math.abs(dx) > 48 || (Math.abs(effVx) > 0.42 && Math.abs(dx) > 20)) && lightbox.ids.length > 1) {
+        const delta = (Math.abs(effVx) > 0.2 ? effVx : dx) < 0 ? 1 : -1;
         const target = lightbox.index + delta;
         if (target >= 0 && target < lightbox.ids.length) {
           step(delta);
           return;
         }
       }
-      if (axis === 'y' && (dy > 88 || (vy > 0.42 && dy > 24))) {
+      const flickBackY = effVy < -0.15;
+      if (axis === 'y' && !flickBackY && (dy > 88 || (effVy > 0.42 && dy > 24))) {
         close();
         return;
       }

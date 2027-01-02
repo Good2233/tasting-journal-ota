@@ -15,8 +15,11 @@
     var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var p = readVal('tasting_paper_v1', 'amber');
     var paper = (p === 'amber' || p === 'matcha' || p === 'seasalt') ? p : 'amber';
+    var paperBg = { amber: '#f6efe4', matcha: '#eff3ea', seasalt: '#edf3f7' };
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     document.documentElement.setAttribute('data-paper', paper);
+    var meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
+    if (meta) meta.setAttribute('content', dark ? '#14110e' : (paperBg[paper] || '#f6efe4'));
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'auto');
     document.documentElement.setAttribute('data-paper', 'amber');

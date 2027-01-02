@@ -204,7 +204,7 @@ window.TJ = window.TJ || {};
     let dragging = false;
 
     el.addEventListener('touchstart', function (e) {
-      if (!e.touches || !e.touches[0]) return;
+      if (dragging || !e.touches || e.touches.length !== 1) return;
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       startX = lastX = e.touches[0].clientX;
       startY = lastY = e.touches[0].clientY;
@@ -241,19 +241,25 @@ window.TJ = window.TJ || {};
       el.style.opacity = String(fade);
     }, { passive: true });
 
-    function finish() {
+    function finish(e) {
       if (!dragging) return;
       dragging = false;
       el.classList.remove('is-dragging');
-      const flickX = Math.abs(vx) > 0.42 && Math.abs(dx) > 20;
-      const flickDown = vy > 0.38 && dy > 16;
-      const flickUp = vy < -0.45 && dy < -18;
-      if (Math.abs(dx) > 64 || dy > 36 || dy < -34 || flickX || flickDown || flickUp) {
+      const cancelled = Boolean(e && e.type === 'touchcancel');
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const effVx = (now - lastT > 50) ? 0 : vx;
+      const effVy = (now - lastT > 50) ? 0 : vy;
+      const flickX = Math.abs(effVx) > 0.42 && Math.abs(dx) > 20 && Math.sign(effVx) === Math.sign(dx);
+      const flickDown = effVy > 0.38 && dy > 16;
+      const flickUp = effVy < -0.45 && dy < -18;
+      const flickBackX = Math.abs(dx) > 64 && Math.sign(effVx) === -Math.sign(dx) && Math.abs(effVx) > 0.2;
+      const flickBackY = (dy > 36 && effVy < -0.2) || (dy < -34 && effVy > 0.2);
+      if (!cancelled && !flickBackX && !flickBackY && (Math.abs(dx) > 64 || dy > 36 || dy < -34 || flickX || flickDown || flickUp)) {
         if (flickUp || dy < -34) {
           el.style.transform = 'translate3d(-50%, -26px, 0) scale(0.9)';
           el.style.opacity = '0';
         } else if (flickX || Math.abs(dx) > 64) {
-          const dir = (Math.abs(vx) > 0.2 ? vx : dx) >= 0 ? 1 : -1;
+          const dir = (Math.abs(effVx) > 0.2 ? effVx : dx) >= 0 ? 1 : -1;
           el.style.transform = 'translate3d(calc(-50% + ' + (dir * 160) + 'px), ' + dy.toFixed(1) + 'px, 0) scale(0.9)';
           el.style.opacity = '0';
         } else {
