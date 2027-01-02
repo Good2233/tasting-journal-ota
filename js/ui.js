@@ -918,16 +918,17 @@ window.TJ = window.TJ || {};
     if (!root) return;
     modalConfirmHandler = opts.onShare || null;
     const activeTheme = opts.theme || (store.isDarkResolved() ? 'dark' : 'light');
-    const styleSwitch = opts.recordId
-      ? '<div class="seg-group poster-style-switch" role="group" aria-label="海报版式">'
-        + '<button type="button" class="seg-btn' + (opts.style !== 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="magazine" data-id="' + esc(opts.recordId) + '">杂志卡片</button>'
-        + '<button type="button" class="seg-btn' + (opts.style === 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="polaroid" data-id="' + esc(opts.recordId) + '">拍立得</button>'
+    const canStyle = opts.posterKind === 'record' || opts.posterKind === 'product' || Boolean(opts.recordId);
+    const styleSwitch = canStyle
+      ? '<div class="seg-group poster-compact-seg" role="group" aria-label="海报版式">'
+        + '<button type="button" class="seg-btn' + (opts.style !== 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="magazine" data-id="' + esc(opts.recordId || '') + '">杂志</button>'
+        + '<button type="button" class="seg-btn' + (opts.style === 'polaroid' ? ' active' : '') + '" data-act="poster-style" data-style="polaroid" data-id="' + esc(opts.recordId || '') + '">拍立得</button>'
         + '</div>'
       : '';
     const themeSwitch = opts.posterKind
-      ? '<div class="seg-group poster-theme-switch" role="group" aria-label="海报明暗">'
-        + '<button type="button" class="seg-btn' + (activeTheme === 'light' ? ' active' : '') + '" data-act="poster-theme" data-theme="light">浅色纸感</button>'
-        + '<button type="button" class="seg-btn' + (activeTheme === 'dark' ? ' active' : '') + '" data-act="poster-theme" data-theme="dark">深色暗调</button>'
+      ? '<div class="seg-group poster-compact-seg" role="group" aria-label="海报明暗">'
+        + '<button type="button" class="seg-btn' + (activeTheme === 'light' ? ' active' : '') + '" data-act="poster-theme" data-theme="light">浅色</button>'
+        + '<button type="button" class="seg-btn' + (activeTheme === 'dark' ? ' active' : '') + '" data-act="poster-theme" data-theme="dark">深色</button>'
         + '</div>'
       : '';
     const controls = (styleSwitch || themeSwitch)

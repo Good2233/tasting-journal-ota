@@ -2847,7 +2847,7 @@ window.TJ = window.TJ || {};
         const renderOpts = { theme: ctx.theme };
         let job = null;
         if (ctx.kind === 'record') job = TJ.poster.renderRecordPoster(ctx.id, ctx.style, renderOpts);
-        else if (ctx.kind === 'product') job = TJ.poster.renderProductPoster(ctx.id, renderOpts);
+        else if (ctx.kind === 'product') job = TJ.poster.renderProductPoster(ctx.id, Object.assign({ style: ctx.style }, renderOpts));
         else if (ctx.kind === 'month') job = TJ.poster.renderMonthlyPoster(TJ.today().slice(0, 7), renderOpts);
         else if (ctx.kind === 'year') job = TJ.poster.renderYearPoster(TJ.today().slice(0, 4), renderOpts);
         else job = TJ.poster.renderComparePoster(ctx.idA, ctx.idB, renderOpts);
@@ -2892,7 +2892,7 @@ window.TJ = window.TJ || {};
           title = '品鉴海报预览';
         } else if (act === 'product-poster') {
           kind = 'product';
-          job = TJ.poster.renderProductPoster(id, renderOpts);
+          job = TJ.poster.renderProductPoster(id, Object.assign({ style: style }, renderOpts));
           title = '产品档案海报预览';
         } else if (act === 'month-poster') {
           kind = 'month';

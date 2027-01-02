@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.15.0-local",
+  "version": "2.15.1-local",
   "minNativeVersion": 29,
-  "notes": "v2.15.0-local: 新增 AI Agent 操作接口（默认只读、四级权限、自动快照）与手机端 JSON 指令预览工作台",
-  "publishedAt": "2027-01-02T09:13:23.638Z",
+  "notes": "v2.15.1-local: 统一品鉴/图鉴海报版式与拍立得切换、自动补齐参数消灭留白、选项收拢为单行",
+  "publishedAt": "2027-01-02T09:20:05.001Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -32,8 +32,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "c31aae85b8ea9ae143b3d8a4f1b29406d514b887f72b06d8b36eb697fa2c45a0",
-      "size": 179474
+      "sha256": "e3737b3f5f0d62a41c19933a425cbafeef262671da29f3033d5404e08372cb5d",
+      "size": 179544
     },
     {
       "path": "js/barcode.js",
@@ -42,7 +42,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "c47d24de260c00c317a361edb3483adfdd7e73e5f44ad42b604cc2aa01ab498a",
+      "sha256": "ba64b5700b39b8f8ff7b9460348ec51ce748687657bcbe8c596c38129528f706",
       "size": 29247
     },
     {
@@ -57,8 +57,8 @@
     },
     {
       "path": "js/poster.js",
-      "sha256": "cd9127671c8fb36d00d6ac5f7505cbf249c68b45b14ef60450c8ad097dbb79fd",
-      "size": 57212
+      "sha256": "8bd32329c478f8dc869e8c76235a8467d7b12e5a96893bb5e475af4479fba7cb",
+      "size": 63094
     },
     {
       "path": "js/store.js",
@@ -72,8 +72,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "6ad58d54c878b61211a1bc0155477ba2f90a858b3e3985cba089d94c4c132da3",
-      "size": 75543
+      "sha256": "3c301a720d8ebbe784c52cb41071a01984c9fdc4852217630816b4c4504413c6",
+      "size": 75640
     },
     {
       "path": "js/utils.js",
@@ -87,8 +87,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "4b30de6299793311d1440c2a670568da495411d9e24c182306acbcf75368e40e",
-      "size": 131625
+      "sha256": "898ed7847b7de2f85108f1cd16ccd3ff074a5012c9d5d91ba7645f7386c4e02c",
+      "size": 131772
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",
