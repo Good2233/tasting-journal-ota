@@ -7,6 +7,8 @@ window.TJ = window.TJ || {};
 
   let modalConfirmHandler = null;
   let modalCloseTimer = null;
+  let modalLastTrigger = null;
+  let modalPendingRestore = null;
   let activeSelectEl = null;
   let activeColorTargetId = '';
   let activeColorCallback = null;
@@ -173,6 +175,15 @@ window.TJ = window.TJ || {};
   function showModal(html) {
     const root = document.getElementById('modal-root');
     if (!root) return;
+    const prevActive = document.activeElement;
+    if (prevActive && prevActive !== document.body && !root.contains(prevActive)) {
+      modalLastTrigger = prevActive;
+    } else if (!modalLastTrigger && modalPendingRestore) {
+      // 关闭途中被重新打开时保留原触发控件，最终关闭仍能回焦
+      modalLastTrigger = modalPendingRestore;
+    }
+    modalPendingRestore = null;
+    const alreadyVisible = root.classList.contains('show');
     clearTimeout(modalCloseTimer);
     root.style.backgroundColor = '';
     root.classList.remove('is-closing');
@@ -181,9 +192,19 @@ window.TJ = window.TJ || {};
     root.setAttribute('aria-hidden', 'false');
     setBackgroundInert(true);
     bindModalSheetDrag(root);
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(function () { syncSegThumbs(root); });
+    if (alreadyVisible) {
+      root.classList.add('is-open');
+      syncSegThumbs(root);
+    } else if (typeof requestAnimationFrame === 'function') {
+      void root.offsetWidth;
+      requestAnimationFrame(function () {
+        if (root.classList.contains('show') && !root.classList.contains('is-closing')) {
+          root.classList.add('is-open');
+        }
+        syncSegThumbs(root);
+      });
     } else {
+      root.classList.add('is-open');
       syncSegThumbs(root);
     }
   }
@@ -252,8 +273,8 @@ window.TJ = window.TJ || {};
         return '<svg ' + attrs + '>'
           + '<ellipse cx="32" cy="53" rx="11" ry="2.2" fill="rgba(40,26,14,0.16)"/>'
           + '<path d="M18 22h28l-3.6 26.5a3 3 0 0 1-3 2.5H24.6a3 3 0 0 1-3-2.5L18 22Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
-          + '<path d="M21 24h8l-1.5 25.4h-3.8L21 24Z" fill="rgba(255,255,255,0.20)"/>'
-          + '<path d="M36 24h8l-2.6 25.4H35L36 24Z" fill="rgba(0,0,0,0.14)"/>'
+          + '<path d="M21 24h7v25.4h-4.3L21 24Z" fill="rgba(255,255,255,0.20)"/>'
+          + '<path d="M36 24h8l-2.6 25.4H36Z" fill="rgba(0,0,0,0.14)"/>'
           + '<rect x="15" y="16" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.5"/>'
           + '<rect x="17.5" y="17.6" width="14" height="2.2" rx="1.1" fill="rgba(255,255,255,0.34)"/>'
           + '<rect x="25" y="12" width="14" height="4.5" rx="2" fill="#825A14" stroke="#FBF7F0" stroke-width="2"/>'
@@ -285,8 +306,8 @@ window.TJ = window.TJ || {};
           + '<path d="M23 14.5c0-2.6 2-3 2-5.6M32 13.5c0-2.6 2-3 2-5.6M41 14.5c0-2.6 2-3 2-5.6" stroke="#D4A553" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.9"/>'
           + '<path d="M17 20h30l-3.8 29a3 3 0 0 1-3 2.6H23.8a3 3 0 0 1-3-2.6L17 20Z" fill="#FBF7F0" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
           + '<path d="M18.6 28.5h26.8l-1.9 14.8H20.5l-1.9-14.8Z" fill="' + body + '"/>'
-          + '<path d="M19.8 28.5h7.8l-1 14.8h-5.6l-1.2-14.8Z" fill="rgba(255,255,255,0.22)"/>'
-          + '<path d="M37 28.5h8.2l-1.7 14.8h-5.8L37 28.5Z" fill="rgba(0,0,0,0.14)"/>'
+          + '<path d="M19.8 28.5h7.2v14.8h-5.3l-1.9-14.8Z" fill="rgba(255,255,255,0.22)"/>'
+          + '<path d="M37 28.5h8.2l-1.7 14.8H37Z" fill="rgba(0,0,0,0.14)"/>'
           + '<ellipse cx="32" cy="20" rx="15" ry="3.5" fill="#DFD3C3" stroke="#FBF7F0" stroke-width="2.2"/>'
           + '<ellipse cx="32" cy="20.4" rx="11" ry="1.6" fill="rgba(160,126,90,0.28)"/>'
           + '<rect x="26" y="32.5" width="12" height="7" rx="3.5" fill="#FBF7F0"/>'
@@ -297,9 +318,9 @@ window.TJ = window.TJ || {};
         + '<ellipse cx="32" cy="53.5" rx="13" ry="2.3" fill="rgba(40,26,14,0.16)"/>'
         + '<path d="M19 25c3.5-3.6 7.5-.4 11-3.8 3.2-3 7.5-.2 11.5-3.6" stroke="#D4A553" stroke-width="2.6" stroke-linecap="round"/>'
         + '<path d="M22 28c3.6-2.8 7.5.2 11.2-2.6 3.5-2.6 6.8-.2 9.5-2.4" stroke="#E8C27A" stroke-width="2" stroke-linecap="round"/>'
-        + '<line x1="38" y1="12" x2="54" y2="21" stroke="#6B4F3E" stroke-width="3.2" stroke-linecap="round"/>'
-        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#FBF7F0" stroke-width="5" stroke-linecap="round"/>'
-        + '<line x1="40.5" y1="8.5" x2="55.5" y2="17" stroke="#8C6A54" stroke-width="2.5" stroke-linecap="round"/>'
+        + '<line x1="38" y1="12" x2="53.6" y2="21" stroke="#6B4F3E" stroke-width="3.2" stroke-linecap="round"/>'
+        + '<line x1="40" y1="8" x2="55.6" y2="17" stroke="#FBF7F0" stroke-width="5" stroke-linecap="round"/>'
+        + '<line x1="40" y1="8" x2="55.6" y2="17" stroke="#8C6A54" stroke-width="2.5" stroke-linecap="round"/>'
         + '<rect x="21" y="47.2" width="22" height="5" rx="2" fill="#6F4C16" stroke="#FBF7F0" stroke-width="1.8"/>'
         + '<path d="M11 29h42c0 12.2-9 19.6-21 19.6S11 41.2 11 29Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
         + '<path d="M12.5 30.2h16c-1 8.5-4.5 14-10.5 16.2-3.4-3.6-5.5-9.2-5.5-16.2Z" fill="rgba(255,255,255,0.16)"/>'
@@ -355,8 +376,8 @@ window.TJ = window.TJ || {};
     return '<svg ' + attrs + '>'
       + '<ellipse cx="32" cy="53" rx="11" ry="2.2" fill="rgba(40,26,14,0.15)"/>'
       + '<path d="M18 21h28l-3.4 27a3 3 0 0 1-3 2.6H24.4a3 3 0 0 1-3-2.6L18 21Z" fill="' + body + '" stroke="#FBF7F0" stroke-width="3.2" stroke-linejoin="round"/>'
-      + '<path d="M21 23h8l-1.5 25.4h-3.8L21 23Z" fill="rgba(255,255,255,0.20)"/>'
-      + '<path d="M36 23h8l-2.6 25.4H35L36 23Z" fill="rgba(0,0,0,0.14)"/>'
+      + '<path d="M21 23h7v25.4h-4.3L21 23Z" fill="rgba(255,255,255,0.20)"/>'
+      + '<path d="M36 23h8l-2.6 25.4H36Z" fill="rgba(0,0,0,0.14)"/>'
       + '<rect x="15" y="15" width="34" height="7" rx="3" fill="#B88B42" stroke="#FBF7F0" stroke-width="2.4"/>'
       + '<circle cx="32" cy="35" r="5" fill="#FBF7F0"/>'
       + '<circle cx="32" cy="35" r="2.2" fill="' + dot + '"/>'
@@ -940,15 +961,24 @@ window.TJ = window.TJ || {};
     const root = document.getElementById('modal-root');
     if (!root || !root.classList.contains('show')) return;
     clearTimeout(modalCloseTimer);
+    const restoreEl = modalLastTrigger || modalPendingRestore;
+    modalLastTrigger = null;
+    modalPendingRestore = restoreEl;
+    root.classList.remove('is-open');
     root.classList.add('is-closing');
     modalConfirmHandler = null;
     activeSelectEl = null;
     modalCloseTimer = setTimeout(function () {
-      root.classList.remove('show', 'is-closing');
+      const targetFocus = modalPendingRestore;
+      modalPendingRestore = null;
+      root.classList.remove('show', 'is-open', 'is-closing');
       root.setAttribute('aria-hidden', 'true');
       root.innerHTML = '';
       setBackgroundInert(false);
-    }, 260);
+      if (targetFocus && targetFocus.isConnected && typeof targetFocus.focus === 'function') {
+        try { targetFocus.focus({ preventScroll: true }); } catch (err) { try { targetFocus.focus(); } catch (e2) {} }
+      }
+    }, 240);
   }
 
   function runModalConfirm() {

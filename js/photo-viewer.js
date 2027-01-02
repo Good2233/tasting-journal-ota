@@ -14,6 +14,7 @@ window.TJ = window.TJ || {};
     panY: 0,
     lastTapAt: 0,
     closing: false,
+    closeTimer: null,
     loadSeq: 0
   };
 
@@ -128,6 +129,8 @@ window.TJ = window.TJ || {};
     store.photoGet(ids[startIdx]).then(function (url) {
       if (seq !== lightbox.loadSeq) return;
       if (!url) return TJ.toast('照片不存在或已被清理');
+      clearTimeout(lightbox.closeTimer);
+      lightbox.closeTimer = null;
       lightbox.closing = false;
       lightbox.ids = ids;
       lightbox.index = startIdx;
@@ -139,6 +142,7 @@ window.TJ = window.TJ || {};
       lightbox.panX = 0;
       lightbox.panY = 0;
       viewer.style.backgroundColor = '';
+      viewer.classList.remove('is-closing');
       applyImage(url, 0);
       syncControls();
       viewer.classList.add('show');
@@ -216,10 +220,12 @@ window.TJ = window.TJ || {};
   }
 
   function finalizeClose() {
+    clearTimeout(lightbox.closeTimer);
+    lightbox.closeTimer = null;
     const viewer = document.getElementById('photo-viewer');
     const img = document.getElementById('photo-viewer-img');
     if (viewer) {
-      viewer.classList.remove('show');
+      viewer.classList.remove('show', 'is-closing');
       viewer.style.transition = '';
       viewer.style.backgroundColor = '';
     }
@@ -250,6 +256,8 @@ window.TJ = window.TJ || {};
     if (!viewer || !viewer.classList.contains('show') || lightbox.closing) return;
     lightbox.closing = true;
     lightbox.loadSeq += 1;
+    clearTimeout(lightbox.closeTimer);
+    viewer.classList.add('is-closing');
     const curPid = lightbox.ids[lightbox.index] || '';
     let matchOrigin = lightbox.originEl;
     if (curPid) {
@@ -271,11 +279,20 @@ window.TJ = window.TJ || {};
         img.style.transition = 'transform 0.26s var(--ease-drawer), opacity 0.22s var(--ease-out)';
         img.style.opacity = '0.25';
         img.style.transform = 'translate3d(' + d.dx.toFixed(1) + 'px, ' + d.dy.toFixed(1) + 'px, 0) scale(' + d.scale.toFixed(3) + ')';
-        setTimeout(finalizeClose, 260);
+        lightbox.closeTimer = setTimeout(finalizeClose, 260);
         return;
       }
     }
-    finalizeClose();
+    if (reducedMotion()) {
+      finalizeClose();
+      return;
+    }
+    if (img) {
+      img.style.transition = 'transform 0.18s var(--ease-out), opacity 0.18s var(--ease-out)';
+      img.style.opacity = '0';
+      img.style.transform = 'translate3d(0, 0, 0) scale(0.96)';
+    }
+    lightbox.closeTimer = setTimeout(finalizeClose, 190);
   }
 
   function isOpen() {

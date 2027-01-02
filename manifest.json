@@ -1,9 +1,9 @@
 {
   "app": "tasting-journal",
-  "version": "2.13.1-local",
+  "version": "2.13.2-local",
   "minNativeVersion": 29,
-  "notes": "Round 9：按 Emil Kowalski/DeepMind/Atmospheric Glass 全量深审重构 — 取消父级 --scroll-y 滚动变量改直写元素、扫码线/计时环/直方图/高分徽章全部切至纯 GPU 合成动画、UI 字号 ≥10px 易读底线、补齐动效性能自动化门禁",
-  "publishedAt": "2027-01-02T08:38:19.721Z",
+  "notes": "v2.13.2-local: 可打断弹层与大图淡出、关闭释放点击与焦点回还、移除日常列表滚动隐藏、SVG 几何精修",
+  "publishedAt": "2027-01-02T08:49:50.251Z",
   "files": [
     {
       "path": "data/coffee-products.js",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "1b0d108a451c2aa0bf77c1194faf87a29673634f22c6728b4304f9e92443c9fc",
-      "size": 175054
+      "sha256": "bc943ef8639fabfe0a1d0e010964b7992fbe7f57f2e3bea57f572c96a6f73cc6",
+      "size": 174331
     },
     {
       "path": "js/barcode.js",
@@ -37,7 +37,7 @@
     },
     {
       "path": "js/constants.js",
-      "sha256": "d66fda5b4fea7fc619fecdb19c3a60fa8e88d6025942ccfacb7237a46f43300b",
+      "sha256": "dcb7ad9ae4e76c6957e54f22b1d27ef242a53827834e5a6baafa52193adb786a",
       "size": 29247
     },
     {
@@ -47,8 +47,8 @@
     },
     {
       "path": "js/photo-viewer.js",
-      "sha256": "9e9bcb64a7ec94fc40228b30c153466ecb62fe23a81af037c681890c4082fc65",
-      "size": 18112
+      "sha256": "f2c5917838ee767b8434af950b7dcc4bbe25681b4fb26b52f31dfbe3cfb78b27",
+      "size": 18758
     },
     {
       "path": "js/poster.js",
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/ui.js",
-      "sha256": "3213b047261c372ceaae9ef7043d634a2b56055385987a2ec2a208004238bd8f",
-      "size": 69365
+      "sha256": "8a0de2526b20c97eb6234b2f89f0f4bdf9c6f7007dc5a726bfd20e62df9ab5e0",
+      "size": 70646
     },
     {
       "path": "js/utils.js",
@@ -82,8 +82,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "c4ace9f2303bdc8c77fe8d14e1ec81050376ca58e1c589a34045ddfb2ac1b085",
-      "size": 129123
+      "sha256": "5beb0effd95bc5dd75e62e5e722a4517fb7e2581393728feea7c43de02f1089c",
+      "size": 130009
     }
   ],
   "apkUrl": "https://github.com/Good2233/tasting-journal-ota/releases/download/v2.12.0-local/tasting-journal-2.12.0-local-debug.apk",

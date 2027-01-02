@@ -48,7 +48,6 @@ window.TJ = window.TJ || {};
   let specRaf = 0;
   let specPending = null;
   let drawSpinning = false;
-  let revealObserver = null;
   const searchTimers = Object.create(null);
   let recordInitialSnap = '';
   let productInitialSnap = '';
@@ -1710,7 +1709,6 @@ window.TJ = window.TJ || {};
       }
       if (head === 'settings' || head === 'categories') refreshPhotoStats();
       hydratePhotos();
-      observeCardReveals();
       updateScrollChrome();
     }
 
@@ -1845,23 +1843,36 @@ window.TJ = window.TJ || {};
       const clampedY = Math.round(Math.min(240, Math.max(0, y)));
       if (clampedY !== lastScrollY && app) {
         lastScrollY = clampedY;
-        // 直接写到顶部 1–2 个元素而非父级 --scroll-y，避免滚动时整棵 DOM 子树重算样式
+        // 直接写到顶部 1–2 个元素而非父级 --scroll-y；回到顶部时清空内联属性释放合成层
         const headEl = app.querySelector(':scope > .page-head');
         if (headEl) {
-          const headOp = 1 - Math.min(1, Math.max(0, (clampedY - 8) / 86)) * 0.45;
-          const headTy = Math.min(1, clampedY / 140) * -8;
-          headEl.style.opacity = headOp.toFixed(3);
-          headEl.style.transform = 'translate3d(0, ' + headTy.toFixed(2) + 'px, 0)';
+          if (clampedY === 0) {
+            headEl.style.opacity = '';
+            headEl.style.transform = '';
+          } else {
+            const headOp = 1 - Math.min(1, Math.max(0, (clampedY - 8) / 86)) * 0.45;
+            const headTy = Math.min(1, clampedY / 140) * -8;
+            headEl.style.opacity = headOp.toFixed(3);
+            headEl.style.transform = 'translate3d(0, ' + headTy.toFixed(2) + 'px, 0)';
+          }
         }
         const quickEl = app.querySelector(':scope > .t-quick');
         if (quickEl) {
-          const qy = Math.min(180, clampedY);
-          quickEl.style.transform = 'translate3d(0, ' + (qy * 0.08).toFixed(2) + 'px, 0) scale(' + (1 - qy * 0.00018).toFixed(5) + ')';
+          if (clampedY === 0) {
+            quickEl.style.transform = '';
+          } else {
+            const qy = Math.min(180, clampedY);
+            quickEl.style.transform = 'translate3d(0, ' + (qy * 0.08).toFixed(2) + 'px, 0) scale(' + (1 - qy * 0.00018).toFixed(5) + ')';
+          }
         }
         const heroEl = app.querySelector(':scope > .t-hero');
         if (heroEl) {
-          const hy = Math.min(220, clampedY);
-          heroEl.style.transform = 'translate3d(0, ' + (hy * 0.07).toFixed(2) + 'px, 0) scale(' + (1 - hy * 0.00016).toFixed(5) + ')';
+          if (clampedY === 0) {
+            heroEl.style.transform = '';
+          } else {
+            const hy = Math.min(220, clampedY);
+            heroEl.style.transform = 'translate3d(0, ' + (hy * 0.07).toFixed(2) + 'px, 0) scale(' + (1 - hy * 0.00016).toFixed(5) + ')';
+          }
         }
         // 量化至 6° 步长才更新 :root 变量，避免每像素滚动触发整棵 DOM 样式重算
         const rimDeg = 126 + Math.round((clampedY * 0.45) / 6) * 6;
@@ -1873,42 +1884,16 @@ window.TJ = window.TJ || {};
       if (state.currentHead === 'product' && !hasNativeScrollTimeline && y <= 260) {
         const sticker = document.querySelector('.hero-sticker-img');
         if (sticker) {
-          const shift = Math.min(28, Math.max(-6, y * 0.14));
-          const rot = 2.5 + Math.min(3.5, Math.max(-1, y * 0.015));
-          sticker.style.transform = 'translate3d(0, calc(-50% + ' + shift.toFixed(1) + 'px), 0) rotate(' + rot.toFixed(2) + 'deg)';
+          if (y <= 0) {
+            sticker.style.transform = '';
+          } else {
+            const shift = Math.min(28, Math.max(-6, y * 0.14));
+            const rot = 2.5 + Math.min(3.5, Math.max(-1, y * 0.015));
+            sticker.style.transform = 'translate3d(0, calc(-50% + ' + shift.toFixed(1) + 'px), 0) rotate(' + rot.toFixed(2) + 'deg)';
+          }
         }
       }
     }
-  }
-
-  // 下方列表项滚动入屏轻柔浮现（仅针对第 6 张之后，首屏零延迟）
-  function observeCardReveals() {
-    if (revealObserver) {
-      revealObserver.disconnect();
-      revealObserver = null;
-    }
-    if (prefersReducedMotion || typeof IntersectionObserver !== 'function') return;
-    const nodes = Array.prototype.slice.call(
-      document.querySelectorAll('#library-results > .hub-card, #record-results > .hub-row, #wishlist-results > .wish-row')
-    ).slice(5);
-    if (!nodes.length) return;
-    const vh = window.innerHeight || 844;
-    revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.remove('is-reveal-pending');
-          entry.target.classList.add('is-revealed');
-          if (revealObserver) revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: '0px 0px 40px 0px', threshold: 0.06 });
-    nodes.forEach(function (node) {
-      const r = node.getBoundingClientRect();
-      if (r.top >= vh) {
-        node.classList.add('is-reveal-pending');
-        revealObserver.observe(node);
-      }
-    });
   }
 
   // 子页左边缘右滑跟手返回（iOS Interactive Edge-Swipe Back）
@@ -3827,8 +3812,11 @@ window.TJ = window.TJ || {};
   document.addEventListener('keydown', function (event) {
     const viewerOpen = Boolean(TJ.photoViewer && TJ.photoViewer.isOpen());
     if (event.key === 'Escape') {
-      ui.closeModal();
-      if (TJ.photoViewer) TJ.photoViewer.close();
+      if (viewerOpen && TJ.photoViewer) {
+        TJ.photoViewer.close();
+      } else {
+        ui.closeModal();
+      }
     } else if (viewerOpen && event.key === 'ArrowLeft') {
       TJ.photoViewer.step(-1);
     } else if (viewerOpen && event.key === 'ArrowRight') {
